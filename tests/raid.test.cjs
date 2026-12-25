@@ -1507,3 +1507,289 @@ test('opening the interactive loot modal attaches item, silhouette, armor and me
   assert.equal(res.alts,true);
   assert.equal(res.hiddenLeaks,false);
 });
+
+test('chest artwork: chestArtURI returns distinct offline SVGs, chestArtKind maps tiers, and openLoot sets lootChestArt',()=>{
+  const res=run(`
+    const kinds=['wood','jade','gilded','dragon'];
+    const uris=kinds.map(k=>chestArtURI(k));
+    const cached=chestArtURI('wood')===uris[0]&&chestArtURI('dragon')===uris[3]&&chestArtURI({tier:3,zoneTier:2})===uris[3];
+    const mapped={
+      wood:chestArtKind({tier:0}),
+      jade:chestArtKind({tier:1}),
+      gilded:chestArtKind({tier:2}),
+      dragon:chestArtKind({tier:3,zoneTier:2})
+    };
+    interactiveLoot=true;enemies=[];
+    const samples=[
+      chests.find(c=>!c.zoneTier&&c.tier===0),
+      chests.find(c=>!c.zoneTier&&c.tier===1),
+      chests.find(c=>!c.zoneTier&&c.tier===2),
+      chests.find(c=>c.zoneTier===2&&c.tier===3)
+    ];
+    const modalChecks=samples.map(c=>{
+      c.items=[{name:'松烟墨',price:55,rarity:0,shown:true,taken:false}];
+      c.meds=0;c.armor=0;c.reveal=1;c.revealLeft=0;
+      openLoot(c);
+      const kind=chestArtKind(c);
+      const out={
+        kind,
+        srcMatch:$('lootChestArt').src===chestArtURI(kind),
+        objMatch:$('lootChestArt').src===chestArtURI(c),
+        cardKind:$('lootCard').dataset.kind,
+        alt:$('lootChestArt').alt
+      };
+      closeLoot();
+      return out;
+    });
+    return {uris,cached,mapped,modalChecks};
+  `);
+  const prefix='data:image/svg+xml;charset=utf-8,';
+  assert.equal(res.uris.length,4);
+  assert.equal(new Set(res.uris).size,4);
+  assert.equal(res.cached,true);
+  for(const uri of res.uris){
+    assert.ok(uri.startsWith(prefix));
+    const svg=decodeURIComponent(uri.slice(prefix.length));
+    assert.ok(svg.includes('<svg'));
+    assert.doesNotMatch(svg,/<script|<image|foreignObject|href=|@import/);
+    assert.equal(svg.replace('http://www.w3.org/2000/svg','').includes('http'),false);
+  }
+  assert.deepEqual(res.mapped,{wood:'wood',jade:'jade',gilded:'gilded',dragon:'dragon'});
+  assert.deepEqual(res.modalChecks,[
+    {kind:'wood',srcMatch:true,objMatch:true,cardKind:'wood',alt:''},
+    {kind:'jade',srcMatch:true,objMatch:true,cardKind:'jade',alt:''},
+    {kind:'gilded',srcMatch:true,objMatch:true,cardKind:'gilded',alt:''},
+    {kind:'dragon',srcMatch:true,objMatch:true,cardKind:'dragon',alt:''}
+  ]);
+});
+
+test('season story chain progresses sequentially, gates next chapter on claim, and awards bank silver',()=>{
+  const res=run(`
+    const missionCount=SEASON_MISSIONS.length;
+    season=seasonBlank();bank=0;
+    const earlyClaim=[claimSeasonReward(),bank,seasonActive()];
+
+    depart();
+    seasonEvent('chest',chests[0]);
+    const afterOne=[seasonProgress().progress.cur,seasonProgress().progress.need,seasonProgress().claimable,claimSeasonReward(),bank];
+
+    seasonEvent('chest',chests[1]);
+    const afterTwo=[seasonProgress().progress.cur,seasonProgress().claimable];
+
+    // Events for chapter 2 must not count while chapter 1 is unclaimed.
+    seasonEvent('counter');
+    const gated=[seasonActive(),season.p.counter];
+
+    const claimed1=[claimSeasonReward(),bank,SEASON_MISSIONS[0].reward,seasonActive(),seasonProgress().claimable,season.p.counter];
+    const extraClaim=[claimSeasonReward(),bank];
+
+    // Chapter 2 completes on counter and awards chapter 2 silver on claim.
+    seasonEvent('counter');
+    const ch2Ready=[seasonProgress().active,seasonProgress().progress.cur,seasonProgress().progress.need,seasonProgress().claimable];
+    const claimed2=[claimSeasonReward(),bank,SEASON_MISSIONS[0].reward+SEASON_MISSIONS[1].reward,seasonActive()];
+
+    // Alternate paths: chapter 1 via extract, chapter 2 via finish.
+    season=seasonBlank();
+    seasonEvent('extract');
+    const ch1Extract=seasonProgress().claimable;
+
+    season=seasonBlank();
+    season.done[0]=1;season.claimed[0]=1;
+    seasonEvent('finish');
+    const ch2Finish=[seasonActive(),seasonProgress().claimable];
+
+    return {missionCount,earlyClaim,afterOne,afterTwo,gated,claimed1,extraClaim,ch2Ready,claimed2,ch1Extract,ch2Finish};
+  `);
+  assert.equal(res.missionCount,6);
+  assert.deepEqual(res.earlyClaim,[false,0,0]);
+  assert.deepEqual(res.afterOne,[1,2,false,false,0]);
+  assert.deepEqual(res.afterTwo,[2,true]);
+  assert.deepEqual(res.gated,[0,0]);
+  assert.deepEqual(res.claimed1,[true,res.claimed1[2],res.claimed1[2],1,false,0]);
+  assert.deepEqual(res.extraClaim,[false,res.claimed1[2]]);
+  assert.deepEqual(res.ch2Ready,[1,1,1,true]);
+  assert.deepEqual(res.claimed2,[true,res.claimed2[2],res.claimed2[2],2]);
+  assert.equal(res.ch1Extract,true);
+  assert.deepEqual(res.ch2Finish,[1,true]);
+});
+
+test('season progress persists in localStorage under SEASON_KEY and recovers cleanly from corrupted storage',()=>{
+  const storage={};
+  const step1=run(`
+    seasonEvent('chest',chests[0]);
+    const s=seasonProgress();
+    return {key:SEASON_KEY,active:s.active,cur:s.progress.cur,need:s.progress.need,claimable:s.claimable};
+  `,{storage});
+  assert.equal(step1.key,'yunlan-season-s1');
+  assert.equal(Object.hasOwn(storage,'yunlan-season-s1'),true);
+  assert.deepEqual([step1.active,step1.cur,step1.need,step1.claimable],[0,1,2,false]);
+
+  const step2=run(`
+    const onBoot=seasonProgress();
+    season=seasonBlank();
+    loadSeason();
+    const afterReload=seasonProgress();
+    seasonEvent('chest',chests[1]);
+    const ready=seasonProgress().claimable;
+    const ok=claimSeasonReward();
+    return {
+      boot:[onBoot.active,onBoot.progress.cur,onBoot.claimable],
+      reloaded:[afterReload.active,afterReload.progress.cur,afterReload.progress.flags.entered,afterReload.claimable],
+      ready,ok,next:seasonActive()
+    };
+  `,{storage});
+  assert.deepEqual(step2.boot,[0,1,false]);
+  assert.deepEqual(step2.reloaded,[0,1,1,false]);
+  assert.equal(step2.ready,true);
+  assert.equal(step2.ok,true);
+  assert.equal(step2.next,1);
+
+  const step3=run(`
+    return [seasonActive(),season.claimed[0],seasonProgress().claimable];
+  `,{storage});
+  assert.deepEqual(step3,[1,1,false]);
+
+  const brokenBoot=run(`
+    const boot=[seasonActive(),season.p.chests,season.done.every(v=>v===0),season.claimed.every(v=>v===0)];
+    localStorage.setItem(SEASON_KEY,'{not-valid-json');
+    loadSeason();
+    const afterMidReload=[seasonActive(),season.p.entered,season.p.chests];
+    return {boot,afterMidReload};
+  `,{storage:{'yunlan-season-s1':'{broken'}});
+  assert.deepEqual(brokenBoot.boot,[0,0,true,true]);
+  assert.deepEqual(brokenBoot.afterMidReload,[0,0,0]);
+
+  const nullBoot=run(`
+    return [seasonActive(),season.p.chests,seasonProgress().claimable];
+  `,{storage:{'yunlan-season-s1':'null'}});
+  assert.deepEqual(nullBoot,[0,0,false]);
+});
+
+test('season chapter 6 enforces single-raid rule and awards final title on same-raid gold or haul plus lever extract',()=>{
+  const res=run(`
+    function setupCh6(){
+      season=seasonBlank();
+      for(let i=0;i<5;i++){season.done[i]=1;season.claimed[i]=1}
+      seasonActive();
+    }
+    setupCh6();bank=0;
+
+    // Raid 1: find gold item and leave via normal exit (no lever).
+    depart();
+    seasonGot({name:'玄铁重剑谱',price:550,rarity:3});
+    const r1Mid=[seasonActive(),seasonRaidGold,season.p.gold,seasonProgress().claimable];
+    seasonEvent('extract',{kind:'normal',haul:550,safe:[]});
+    const r1End=[seasonProgress().claimable,season.done[5]];
+
+    // Raid 2: depart resets per-raid flags; lever extract without gold or >=1200 haul must NOT complete ch6.
+    depart();
+    const r2Start=[seasonRaidGold,season.p.gold,season.p.haul,season.p.lever];
+    seasonEvent('extract',{kind:'lever',haul:400,safe:[]});
+    const r2End=[seasonProgress().claimable,season.done[5]];
+
+    // Raid 3: gold item + lever extract in the SAME raid completes ch6 and unlocks the final title.
+    depart();
+    seasonGot({name:'玄铁重剑谱',price:550,rarity:3});
+    seasonEvent('extract',{kind:'lever',haul:550,safe:[]});
+    const r3Ready=[seasonProgress().claimable,season.done[5]];
+    const claimed=claimSeasonReward();
+    const afterClaim={
+      claimed,
+      bank,
+      expectedReward:SEASON_MISSIONS[5].reward,
+      active:seasonActive(),
+      complete:seasonProgress().complete,
+      title:seasonProgress().title,
+      waypoint:seasonWaypoint()
+    };
+
+    // Alternate same-raid path: >=1200 haul + lever extract without a gold/red item.
+    setupCh6();
+    depart();
+    seasonEvent('extract',{kind:'lever',haul:1200,safe:[]});
+    const haulPath=seasonProgress().claimable;
+
+    return {r1Mid,r1End,r2Start,r2End,r3Ready,afterClaim,haulPath};
+  `);
+  assert.deepEqual(res.r1Mid,[5,true,1,false]);
+  assert.deepEqual(res.r1End,[false,0]);
+  assert.deepEqual(res.r2Start,[false,0,0,0]);
+  assert.deepEqual(res.r2End,[false,0]);
+  assert.deepEqual(res.r3Ready,[true,1]);
+  assert.deepEqual(res.afterClaim,{
+    claimed:true,
+    bank:400,
+    expectedReward:400,
+    active:6,
+    complete:true,
+    title:'云岚踏风客',
+    waypoint:null
+  });
+  assert.equal(res.haulPath,true);
+});
+
+test('tactical map ping clears on clearMapPing and depart, and seasonWaypoint stays in map bounds across chapters',()=>{
+  const res=run(`
+    const initialPing=mapPing;
+    // Without getBoundingClientRect on the stub, clickMap safely no-ops.
+    clickMap({clientX:120,clientY:120,shiftKey:false});
+    const afterNoRect=mapPing;
+
+    // With a bounding rect, clickMap places a ping inside the map.
+    $('bigMap').getBoundingClientRect=()=>({left:0,top:0,width:240,height:240});
+    clickMap({clientX:180,clientY:60,shiftKey:false});
+    const afterClick=mapPing?{x:mapPing.x,z:mapPing.z}:null;
+
+    // Direct mapPing assignment clears via clearMapPing and calls preventDefault.
+    mapPing={x:15,z:-20};
+    let prevented=false;
+    clearMapPing({preventDefault(){prevented=true}});
+    const afterClear=[mapPing,prevented];
+
+    // depart() clears any active mapPing.
+    mapPing={x:-10,z:25};
+    depart();
+    const afterDepart=mapPing;
+
+    // seasonWaypoint() returns finite in-bounds coordinates for chapters 1..6 and null after completion.
+    const waypoints=[];
+    for(let i=0;i<6;i++){
+      season=seasonBlank();
+      for(let k=0;k<i;k++){season.done[k]=1;season.claimed[k]=1}
+      seasonActive();
+      const wp=seasonWaypoint();
+      waypoints.push(wp?{
+        i,
+        finite:Number.isFinite(wp.x)&&Number.isFinite(wp.z),
+        inBounds:Math.abs(wp.x)<=64&&Math.abs(wp.z)<=64,
+        hasName:typeof wp.name==='string'&&wp.name.length>0
+      }:null);
+    }
+    lever.phase='idle';
+    const ch6Idle=seasonWaypoint();
+    lever.phase='open';
+    const ch6Open=seasonWaypoint();
+
+    season=seasonBlank();
+    for(let k=0;k<6;k++){season.done[k]=1;season.claimed[k]=1}
+    seasonActive();
+    const afterAllDone=seasonWaypoint();
+
+    return {
+      initialPing,afterNoRect,afterClick,afterClear,afterDepart,waypoints,
+      ch6SwitchMatch:ch6Idle.x===LEVER_SWITCH.x&&ch6Idle.z===LEVER_SWITCH.z,
+      ch6ExitMatch:ch6Open.x===LEVER_EXIT.x&&ch6Open.z===LEVER_EXIT.z,
+      afterAllDone
+    };
+  `);
+  assert.equal(res.initialPing,null);
+  assert.equal(res.afterNoRect,null);
+  assert.ok(res.afterClick&&Number.isFinite(res.afterClick.x)&&Number.isFinite(res.afterClick.z));
+  assert.ok(Math.abs(res.afterClick.x)<=64&&Math.abs(res.afterClick.z)<=64);
+  assert.deepEqual(res.afterClear,[null,true]);
+  assert.equal(res.afterDepart,null);
+  assert.deepEqual(res.waypoints,[0,1,2,3,4,5].map(i=>({i,finite:true,inBounds:true,hasName:true})));
+  assert.equal(res.ch6SwitchMatch,true);
+  assert.equal(res.ch6ExitMatch,true);
+  assert.equal(res.afterAllDone,null);
+});

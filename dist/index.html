@@ -432,19 +432,33 @@
 #forge{display:block;margin-top:5px;padding:5px 9px;font-size:12px}
 #forge:disabled,#atlas button:disabled{opacity:.58;cursor:default}
 #atlas{position:absolute;inset:0;background:#05161dd9;z-index:9;pointer-events:auto;display:grid;place-items:center}
-#atlas section{width:min(96vw,800px);max-height:96vh;overflow:auto;padding:20px;background:linear-gradient(115deg,#152d36,#0c1e29);border:1px solid #c69b60;color:#ffe9bd;touch-action:pan-y}
+#atlas section{width:min(97vw,1140px);max-height:min(96vh,780px);overflow:hidden;padding:12px 16px 10px;background:linear-gradient(115deg,#152d36,#0c1e29);border:1px solid #c69b60;color:#ffe9bd;touch-action:pan-y;display:flex;flex-direction:column}
 #atlas *:not(canvas){touch-action:pan-y}
-.chartHead,.chartBody{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.chartHead{padding-bottom:13px;border-bottom:1px solid #c59c5b66;margin-bottom:16px}
-.chartHead strong{font:700 26px KaiTi,serif}
+.chartHead,.chartBody{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chartHead{padding-bottom:8px;border-bottom:1px solid #c59c5b66;margin-bottom:10px;flex-shrink:0}
+.chartHead strong{font:700 22px KaiTi,serif;letter-spacing:.08em}
 .chartHead span{margin-right:auto;font-size:13px}
-.chartBody{align-items:flex-start}
-#bigMap{position:static;width:min(48%,55vh);height:auto;cursor:crosshair;border:1px solid #dbbd7d77}
-.charter{flex:1;font-size:13px;line-height:1.55}
-.charter h3{margin:15px 0 3px}
-.charter p{margin:4px 0 13px;color:#d6dfda}
+.chartBody{align-items:stretch;min-height:0;flex:1}
+#bigMap{position:static;width:min(58%,68vh);height:auto;max-height:68vh;cursor:crosshair;border:1px solid #dbbd7d77;background:#10180f;flex-shrink:0}
+.charter{flex:1;min-width:0;font-size:13px;line-height:1.45;overflow:auto;max-height:68vh}
+.charter h3{margin:10px 0 3px}
+.charter p{margin:4px 0 10px;color:#d6dfda}
 .routes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.routes button{padding:9px 4px}
+.routes button{padding:8px 4px}
+#mapSeason{padding:6px 10px;font-size:13px}
+.mapLegend{flex-shrink:0;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid #c59c5b55;font-size:11px;line-height:1.35;color:#e8d7b0}
+.mapLegend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.mapLegend i{display:inline-block;width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.mapLegend .lgRing{width:11px;height:11px;border-radius:50%;border:1.5px solid #f87171;background:repeating-linear-gradient(135deg,#ef444466 0 2px,transparent 2px 4px)}
+.mapLegend .lgRing.g{border-color:#fbbf24;background:repeating-linear-gradient(135deg,#fbbf2466 0 2px,transparent 2px 4px)}
+.mapLegend .lgExit{background:#61ffbd}
+.mapLegend .lgLever{background:#fb923c;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mapLegend .lgDrop{background:#38bdf8}
+.mapLegend .lgBoss{background:#ff6964;border-radius:50%}
+.mapLegend .lgChest{background:#fbbf24;transform:rotate(45deg);width:8px;height:8px}
+.mapLegend .lgLeft{background:transparent;border:1.5px solid #c084fc;transform:rotate(45deg);width:8px;height:8px}
+.mapLegend .lgSeason{background:#fbbf24;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.mapLegend .lgPing{background:#67e8f9;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
 #exitRoute{background:#97ddbd;color:#13272b}
 #notice{top:23%;font-size:18px}
 #use{bottom:24%;font-size:14px}
@@ -453,11 +467,11 @@
 @media(max-width:670px){
  #radar{top:81px;padding:3px}#radar #map{width:89px}#radar small{display:none}
  #brief{top:81px}#brief button{max-width:34vw;font-size:11px}#streak{font-size:18px}
- #atlas section{padding:12px}
- .chartBody{display:grid;justify-items:center;gap:12px}
- #bigMap{width:min(70vw,38vh)}
- .chartHead{gap:5px;margin-bottom:8px;padding-bottom:8px}.chartHead strong{font-size:19px}
- .charter{font-size:12px;width:100%}
+ #atlas section{padding:10px}
+ .chartBody{display:grid;justify-items:center;gap:10px}
+ #bigMap{width:min(78vw,42vh);max-height:42vh}
+ .chartHead{gap:5px;margin-bottom:8px;padding-bottom:8px}.chartHead strong{font-size:18px}
+ .charter{font-size:12px;width:100%;max-height:none}
  .charter p{margin:2px 0 6px}.charter h3{margin-top:8px}
  #notice{top:34%;font-size:15px}#bossBar{top:29%}
  #use{top:42%;bottom:auto;font-size:12px}
@@ -471,10 +485,18 @@
  #use{top:auto;bottom:31%}
  #stick{bottom:72px;left:18%}
  #notice{top:22%}
- #atlas section{padding:10px}
- #bigMap{width:min(39vw,65vh)}
- .chartHead{margin-bottom:7px;padding:4px}
- .charter p{margin:2px 0}.charter h3{margin:6px 0 2px}
+ #atlas section{padding:8px 10px;max-height:96vh}
+ #bigMap{width:min(46vw,58vh);max-height:58vh}
+ .chartHead{margin-bottom:6px;padding:2px 0}.chartHead strong{font-size:18px}
+ .charter{max-height:58vh}.charter p{margin:2px 0}.charter h3{margin:6px 0 2px}
+ .mapLegend{font-size:10px;gap:3px 8px;margin-top:6px;padding-top:5px}
+}
+@media(max-height:680px){
+ #atlas section{padding:8px 12px 7px;max-height:97vh}
+ .chartHead{padding-bottom:6px;margin-bottom:7px}.chartHead strong{font-size:19px}
+ #bigMap{width:min(54%,60vh);max-height:60vh}
+ .charter{font-size:12px;max-height:60vh}.charter p{margin:2px 0 7px}
+ .mapLegend{font-size:10px;gap:3px 8px;margin-top:6px}
 }
     /* HUD: hand-cut ink panels, lacquer and pale gold. */
 #ui{background:linear-gradient(180deg,#090f1e99,transparent 16%,transparent 72%,#071321db)}
@@ -688,15 +710,21 @@ button{border-radius:1px;background:#091922a6}
       /* Loot page, five rarity tiers and treasure-zone banner. */
       body.looting #stick,body.looting #touch,body.looting #cmd,body.looting #use{display:none!important}
       #lootModal{position:absolute;inset:0;z-index:8;pointer-events:auto;display:grid;place-items:center;padding:12px;background:radial-gradient(circle at 50% 50%,#07141c66,#040d14c4)}
-      #lootCard{width:min(470px,94vw);max-height:86vh;overflow-y:auto;touch-action:pan-y;padding:16px 18px;color:#fff3d6;background:linear-gradient(155deg,#132833f5,#0a1721fa);border:1px solid #dfb772aa;box-shadow:0 18px 50px #000b,inset 0 0 0 1px #ffebb81f}
+      #lootCard{width:min(470px,94vw);max-height:calc(100vh - 20px);overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;padding:12px 16px;color:#fff3d6;background:linear-gradient(155deg,#132833f5,#0a1721fa);border:1px solid #dfb772aa;box-shadow:0 18px 50px #000b,inset 0 0 0 1px #ffebb81f}
       #lootCard[data-zone="1"]{border-color:#fbbf24cc;box-shadow:0 18px 52px #291c05b0,0 0 20px #fbbf242b}
       #lootCard[data-zone="2"]{border-color:#ef4444cc;box-shadow:0 18px 56px #3a0808b0,0 0 24px #ef444433}
       #lootCard.jackpot{box-shadow:0 18px 56px #3a0808b0,0 0 38px #ef4444aa,inset 0 0 22px #fbbf2433}
-      .lootHead{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d5ae6a55}
+      .lootHead{display:flex;align-items:center;gap:12px;padding:8px 10px 12px;margin:-4px -4px 10px;border:1px solid #e8c27a66;border-bottom:1px solid #d5ae6a88;background:linear-gradient(120deg,#1a120ce8,#152430f2 42%,#1a1014e8);box-shadow:inset 0 0 0 1px #ffe7b222,0 8px 18px #0006}
       .lootHead div{flex:1;min-width:0}
-      #lootTitle{display:block;font:700 22px KaiTi,serif;letter-spacing:.12em;color:#ffebbd}
-      #lootSub{display:block;font-size:12px;color:#b8cdd4;letter-spacing:.06em;margin-top:2px}
-      #lootClose{padding:6px 10px;font-size:13px}
+      #lootTitle{display:block;font:700 22px KaiTi,serif;letter-spacing:.12em;color:#ffebbd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #lootSub{display:block;font-size:12px;color:#b8cdd4;letter-spacing:.06em;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #lootClose{padding:6px 10px;font-size:13px;flex-shrink:0}
+      .chestArt{flex-shrink:0;width:124px;height:94px;object-fit:contain;filter:drop-shadow(0 8px 10px #000c);pointer-events:none;user-select:none}
+      #lootCard[data-kind="wood"] .lootHead{background:linear-gradient(120deg,#2a1a10f0,#152430f2 48%,#1c140ef0);box-shadow:inset 0 0 18px #7c4a1e33,0 8px 18px #0006}
+      #lootCard[data-kind="jade"] .lootHead{background:linear-gradient(120deg,#0e2428f0,#132833f2 48%,#102028f0);border-color:#7dd3fcaa;box-shadow:inset 0 0 20px #38bdf833,0 8px 18px #0006}
+      #lootCard[data-kind="gilded"] .lootHead{background:linear-gradient(120deg,#24162ef0,#1a1828f2 48%,#2a1d10f0);border-color:#fbbf24bb;box-shadow:inset 0 0 22px #c084fc33,0 0 16px #fbbf2422,0 8px 18px #0006}
+      #lootCard[data-kind="dragon"] .lootHead{background:linear-gradient(120deg,#3a0c12f0,#241018f2 48%,#3a220ef0);border-color:#ef4444cc;box-shadow:inset 0 0 24px #ef444444,0 0 20px #fbbf2433,0 8px 18px #0006}
+      @media(max-width:760px),(max-height:680px){.chestArt{width:96px;height:72px}#lootTitle{font-size:20px}.lootHead{padding:6px 8px 8px;margin-bottom:8px}}
       #lootStats{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#ffdca0;margin-bottom:10px;flex-wrap:wrap}
       #lootList{display:grid;gap:8px}
       .lootSlot{--rc:#e5e7eb;--rbg:#18232ce6;position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #9ca3af44;border-left:4px solid var(--rc);background:var(--rbg);box-shadow:var(--rglow,none)}
@@ -747,7 +775,7 @@ button{border-radius:1px;background:#091922a6}
       #use.finisher{background:linear-gradient(90deg,#521015f2,#9e1c24e6);border-color:#ff7b7b;color:#fff0d1;animation:redPulse 1s ease-in-out infinite}
       /* Delta-style container grid, spinning search, safe box, haul HUD and raid report. */
       #lootCard{width:min(580px,96vw)}
-      #lootList{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(96px,auto);grid-auto-flow:dense;gap:6px;padding:6px;border:1px solid #d5ae6a33;background:#050e15b0}
+      #lootList{flex:1 1 auto;min-height:120px;overflow:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(122px,auto);grid-auto-flow:dense;gap:6px;padding:6px;border:1px solid #d5ae6a33;background:#050e15b0}
       .lootCell{flex-direction:column;align-items:stretch;justify-content:space-between;gap:3px;padding:7px 8px 7px 10px;min-width:0}
       .lootCell.w2{grid-column:span 2}.lootCell.h2{grid-row:span 2}
       .lootCell .lootBadge{align-self:flex-start;font-size:11px;padding:1px 5px}
@@ -781,7 +809,8 @@ button{border-radius:1px;background:#091922a6}
       @keyframes redBloom{0%{background:radial-gradient(circle at 50% 50%,#ef4444aa,#fbbf2444 45%,#040d14c4)}100%{background:radial-gradient(circle at 50% 50%,#07141c66,#040d14c4)}}
       #redBanner{position:relative;overflow:hidden;margin:0 0 10px;padding:7px 14px;text-align:center;font:700 17px KaiTi,serif;letter-spacing:.14em;color:#fff4cc;border:1px solid #fbbf24cc;background:linear-gradient(105deg,#5a0b12,#b91c1c 45%,#92400e 80%,#450a0a);box-shadow:0 0 24px #ef4444aa;text-shadow:0 0 10px #fbbf24}
       #redBanner::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#fde68a88 48%,transparent 70%);transform:translateX(-120%);animation:lootShimmer 1.5s ease-in-out infinite}
-      #lootSafe,#safeSection{margin:8px 0 4px;padding:7px 9px;border:1px solid #fbbf2466;background:#0a1822cc}
+      #lootSafe,#safeSection{flex-shrink:0;margin:8px 0 4px;padding:7px 9px;border:1px solid #fbbf2466;background:#0a1822cc}
+      .lootHead,#lootStats,#redBanner,#lootHint,.lootFoot{flex-shrink:0}
       .safeHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:#fde68a}
       .safeHead button{padding:3px 8px;font-size:11px;border-color:#fbbf2488;color:#fde68a}
       .safeSlots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -812,25 +841,65 @@ button{border-radius:1px;background:#091922a6}
       @media(max-width:520px){#lootList{grid-template-columns:repeat(2,minmax(0,1fr))}#info .repGrid{grid-template-columns:1fr}}
       .lootArt{display:block;flex:1 0 auto;width:100%;height:62px;min-height:0;object-fit:contain;filter:drop-shadow(0 4px 5px #000b);pointer-events:none;user-select:none}
       .lootCell.h2 .lootArt{height:120px}.lootCell.w2.h2 .lootArt{height:164px}
-      .lootCell.w2:not(.h2):not(.scan){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr auto auto;column-gap:6px;row-gap:3px}
-      .lootCell.w2:not(.h2) .lootBadge{grid-area:1/1;justify-self:start}.lootCell.w2:not(.h2) .lootName{grid-area:2/1;align-self:end}
-      .lootCell.w2:not(.h2) .lootPrice{grid-area:3/1}.lootCell.w2:not(.h2) .lootBtns{grid-area:4/1}
-      .lootCell.w2:not(.h2) .lootArt{grid-area:1/2/5/3;height:110px;align-self:center}
+      .lootCell.w2:not(.h2):not(.scan){display:grid;grid-template-columns:minmax(108px,.86fr) minmax(0,1.34fr);grid-template-rows:auto 1fr auto auto;column-gap:4px;row-gap:3px;overflow:hidden}
+      .lootCell.w2:not(.h2) .lootBadge{grid-area:1/1;justify-self:start;position:relative;z-index:2}.lootCell.w2:not(.h2) .lootName{grid-area:2/1;align-self:end;position:relative;z-index:2}
+      .lootCell.w2:not(.h2) .lootPrice{grid-area:3/1;position:relative;z-index:2}.lootCell.w2:not(.h2) .lootBtns{grid-area:4/1;position:relative;z-index:2}
+      .lootCell.w2:not(.h2){min-height:0;overflow:hidden}
+      .lootCell.w2:not(.h2) .lootArt{grid-area:1/2/5/3;width:100%;height:100%;min-height:0;max-height:100%;align-self:stretch;justify-self:stretch;object-fit:contain;object-position:center;transform:scale(1.12);transform-origin:center;z-index:0;margin:0}
       .lootSlot.r3 .lootArt{filter:drop-shadow(0 4px 5px #000b) drop-shadow(0 0 8px #fbbf2488)}
       .lootSlot.r4 .lootArt{filter:drop-shadow(0 4px 5px #000b) drop-shadow(0 0 10px #ef4444aa) drop-shadow(0 0 3px #fbbf2466)}
       .lootSlot.pop .lootArt{animation:artPop .55s ease-out}
       .lootSlot.r3.pop .lootArt{animation:artPop .8s ease-out}
       .lootSlot.r4.pop .lootArt{animation:artPop 1s cubic-bezier(.2,1.5,.4,1)}
       @keyframes artPop{0%{transform:scale(.5) rotate(-8deg);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
-      .lootGhost{display:block;flex:1 1 auto;width:100%;height:46px;min-height:0;object-fit:contain;opacity:.5;filter:grayscale(1) brightness(.85);pointer-events:none;user-select:none}
-      .scanWrap{width:56px;height:56px}.lootCell.w2 .scanWrap,.lootCell.h2 .scanWrap{width:76px;height:76px}.lootCell.w2.h2 .scanWrap{width:104px;height:104px}
-      .scanWrap .lootGhost{position:absolute;left:12%;top:12%;width:76%;height:76%;opacity:.6}
+      .lootGhost{display:block;flex:1 1 auto;width:100%;height:46px;min-height:0;object-fit:contain;opacity:.68;filter:grayscale(1) brightness(1.08) drop-shadow(0 0 3px #7dd3fc88) drop-shadow(0 0 7px #fde68a33);pointer-events:none;user-select:none}
+      .scanWrap{width:56px;height:56px;background:radial-gradient(circle at 50% 46%,#9ad7ff2e,#13243388 62%,transparent 74%);border-radius:50%}.lootCell.w2 .scanWrap,.lootCell.h2 .scanWrap{width:76px;height:76px}.lootCell.w2.h2 .scanWrap{width:104px;height:104px}
+      .scanWrap .lootGhost{position:absolute;left:10%;top:10%;width:80%;height:80%;opacity:.8}
       .lootIcon{flex-shrink:0;width:64px;height:64px;margin:-6px 0;object-fit:contain;filter:drop-shadow(0 2px 3px #000b);pointer-events:none}
       .bagChip{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;padding:1px 7px 1px 3px}
       .chipArt{flex-shrink:0;order:-1;width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}
       .safeSlot .chipArt{width:26px;height:26px;margin:-3px 0}.safeSlot.filled>span{flex:1;min-width:0}
       .hintSup{display:inline-flex;align-items:center;gap:3px;margin-left:10px;vertical-align:middle}
       .hintArt{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000a)}
+      /* Season story HUD and parchment mission scroll. */
+      #seasonHud{position:absolute;left:3vw;top:max(52px,7.1vh);z-index:3;pointer-events:auto;max-width:min(310px,36vw);padding:5px 12px;border:1px solid #e4c07a88;border-radius:999px;background:linear-gradient(90deg,#1a120cf2,#132430f5 55%,#1a120cf2);color:#ffe9bb;font:600 12px 'Microsoft YaHei',sans-serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 16px #0008,inset 0 0 0 1px #ffe7b21a;cursor:pointer}
+      #seasonHud[data-claim="1"]{border-color:#fbbf24cc;color:#fff4cc;box-shadow:0 0 14px #fbbf2455,0 6px 16px #0008}
+      #seasonBtn{padding:6px 10px;font-size:13px}
+      #seasonPanel{position:absolute;inset:0;z-index:9;pointer-events:auto;display:grid;place-items:center;padding:10px;background:radial-gradient(circle at 50% 40%,#1a120c88,#04080cf0)}
+      #seasonCard{width:min(860px,96vw);max-height:min(92vh,760px);display:flex;flex-direction:column;overflow:hidden;color:#3b2714;background:linear-gradient(165deg,#f3e2b8,#e6d09a 48%,#dcc48a);border:2px solid #8a5a22;box-shadow:0 22px 60px #000c,inset 0 0 0 1px #fff4cc88,inset 0 0 40px #c9a15a44}
+      #seasonBanner{flex-shrink:0;padding:12px 18px 10px;text-align:center;background:linear-gradient(90deg,#5a1a12,#8f2a1c 50%,#5a1a12);color:#ffe9b8;border-bottom:2px solid #c9a15a}
+      #seasonBanner strong{display:block;font:700 clamp(18px,2.2vw,26px) KaiTi,serif;letter-spacing:.18em}
+      #seasonBanner small{display:block;margin-top:3px;color:#f6d7a0;letter-spacing:.12em}
+      #seasonBody{display:grid;grid-template-columns:minmax(168px,220px) minmax(0,1fr);gap:0;min-height:0;flex:1;overflow:hidden}
+      #seasonList{margin:0;padding:10px 8px;overflow:auto;list-style:none;background:linear-gradient(#ead7a8,#e0c992);border-right:1px solid #b08948aa}
+      #seasonList li{padding:7px 8px;margin-bottom:6px;border:1px solid #b0894866;background:#f6e7c266;font-size:12px;line-height:1.45}
+      #seasonList li[data-state="locked"]{opacity:.48}
+      #seasonList li[data-state="active"]{border-color:#8f2a1c;background:#f8e8c8;box-shadow:inset 3px 0 0 #8f2a1c}
+      #seasonList li[data-state="done"]{border-color:#b45309;background:#f3ddb0}
+      #seasonList li[data-state="claimed"]{border-color:#3f6b3a;background:#e4efd4}
+      #seasonList b{display:block;font:700 13px KaiTi,serif;color:#5a2a12}
+      #seasonList small{color:#6b4a28;letter-spacing:0}
+      #seasonLetter{position:relative;min-width:0;overflow:auto;padding:14px 18px 12px;background:repeating-linear-gradient(#0000 0 27px,#c4a46a22 27px 28px)}
+      #seasonLetter h3{margin:0 0 8px;font:700 20px KaiTi,serif;letter-spacing:.12em;color:#5a1a12}
+      #seasonLetter p{margin:0 0 10px;font-size:13px;line-height:1.75;color:#3d2916}
+      #seasonLetter .seasonObj{margin:8px 0;padding:8px 10px;border:1px solid #b0894877;background:#f7ebcbcc}
+      #seasonLetter .seasonObj b{display:block;margin-bottom:4px;font-size:12px;color:#5a2a12}
+      #seasonBar{height:8px;margin-top:6px;background:#cbb27a;border:1px solid #8a5a2266;overflow:hidden}
+      #seasonBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f2a1c,#d4a017)}
+      #seasonReward{margin-top:8px;font-size:13px;color:#5a2a12}
+      #seasonSeal{position:absolute;right:16px;bottom:12px;width:62px;height:62px;display:grid;place-items:center;border:3px solid #9f1d1d;border-radius:50%;color:#9f1d1d;font:700 13px KaiTi,serif;letter-spacing:.08em;transform:rotate(-16deg);opacity:.82;pointer-events:none;background:#f3e2b855}
+      #seasonFoot{flex-shrink:0;display:flex;gap:10px;padding:10px 14px;border-top:1px solid #b08948aa;background:#e7d19c}
+      #seasonFoot button{flex:1;color:#3b2714;border-color:#8a5a22;background:#f6e7c2}
+      #seasonFoot button.on{background:linear-gradient(90deg,#8f2a1c,#b45309);color:#fff4d6;border-color:#f0cc8a}
+      #seasonFoot button:disabled{opacity:.45;cursor:default;background:#d9c396;color:#6b4a28}
+      @media(max-width:760px),(max-height:680px){
+        #seasonHud{top:max(46px,6.6vh);max-width:min(250px,42vw);font-size:11px;padding:4px 10px}
+        #seasonBody{grid-template-columns:minmax(132px,168px) minmax(0,1fr)}
+        #seasonLetter{padding:10px 12px}
+        #seasonLetter h3{font-size:17px}
+        #seasonLetter p{font-size:12px;line-height:1.6}
+        #seasonSeal{width:50px;height:50px;font-size:11px}
+      }
       </style>
   </head>
   <body>
@@ -844,7 +913,7 @@ button{border-radius:1px;background:#091922a6}
         <div id="state"></div>
         <div class="row">
           <button id="drill" title="T 进入试招场">试招</button><button id="demoBtn">自动演武</button><button id="view">观模</button
-          ><button id="menu">暂停</button>
+          ><button id="seasonBtn" title="N 赛季秘卷">秘卷</button><button id="menu">暂停</button>
         </div>
       </header>
       <div id="extras">
@@ -891,12 +960,12 @@ button{border-radius:1px;background:#091922a6}
 <div id="bossBar" hidden><span id="bossName"></span><div><i id="bossHp"></i></div></div>
 <div id="atlas" hidden>
  <section>
-  <div class="chartHead"><strong>云 岚 谷</strong><span id="chartTitle"></span><button id="closeMap">返回　×</button></div>
+  <div class="chartHead"><strong>战术地图 · 云岚谷</strong><span id="chartTitle"></span><button id="mapSeason">赛季秘卷</button><button id="closeMap">返回　×</button></div>
   <div class="chartBody">
-   <canvas id="bigMap" width="480" height="480" aria-label="点选行走目标"></canvas>
+   <canvas id="bigMap" width="640" height="640" aria-label="战术地图打标"></canvas>
    <div class="charter">
-    <small>点击地图行走 · 移动键接管</small>
-    <p>白 / 蓝 / 紫 / 金 / 红 宝箱品阶　绿框 撤离<br>橙 机关拉闸 → 金框 烽火暗闸（1.8 秒撤离）<br>青框 丢包密道（1.5 秒 · 只保安全箱）<br>红金虚线圈 高物资区 · 青菱 风印</p>
+    <small>左键 打标 · 右键 清除 · 双击 前往</small>
+    <p>白 / 蓝 / 紫 / 金 / 红 宝箱品阶　绿框 撤离<br>橙三角 烽火机关台 → 烽火暗闸（拉闸后开启）<br>青框 丢包密道（仅保底安全箱）<br>红金圈 极危区 · 金圈 高危区 · 琥珀菱 赛季任务 · 青标 战术标记</p>
     <div class="routes"><button id="lootRoute">最近宝箱</button><button id="huntRoute">讨伐镇山将</button><button id="iceRoute">前往听雪岭</button><button id="exitRoute"></button></div>
     <h3 id="carried"></h3><p id="contents"></p>
     <div id="safeSection"></div>
@@ -904,11 +973,23 @@ button{border-radius:1px;background:#091922a6}
     <p id="orders"></p>
    </div>
   </div>
+  <div class="mapLegend" id="mapLegend">
+   <span><i class="lgRing"></i>极危 · 藏锋秘藏殿</span>
+   <span><i class="lgRing g"></i>高危 · 听雪秘阁 / 芦洲宝库</span>
+   <span><i class="lgExit"></i>常规撤离</span>
+   <span><i class="lgLever"></i>拉闸撤离</span>
+   <span><i class="lgDrop"></i>丢包密道</span>
+   <span><i class="lgBoss"></i>镇山将</span>
+   <span><i class="lgChest"></i>未搜宝箱</span>
+   <span><i class="lgLeft"></i>剩物</span>
+   <span><i class="lgSeason"></i>赛季任务</span>
+   <span><i class="lgPing"></i>战术标记</span>
+  </div>
  </section>
 </div>
 <div id="lootModal" hidden>
  <section id="lootCard" role="dialog" aria-label="搜刮物资">
-  <div class="lootHead"><div><strong id="lootTitle"></strong><small id="lootSub"></small></div><button id="lootClose" title="Esc 关闭">关闭 ×</button></div>
+  <div class="lootHead" id="lootHead"><img class="chestArt" id="lootChestArt" alt=""><div><strong id="lootTitle"></strong><small id="lootSub"></small></div><button id="lootClose" title="Esc 关闭">关闭 ×</button></div>
   <div id="lootStats"><span id="lootBagInfo"></span><span id="lootTally"></span></div>
   <div id="redBanner" hidden></div>
   <div id="lootList"></div>
@@ -918,6 +999,14 @@ button{border-radius:1px;background:#091922a6}
  </section>
 </div>
 <div id="zoneBanner" hidden></div>
+<div id="seasonHud" hidden title="N 打开赛季秘卷"></div>
+<div id="seasonPanel" hidden>
+ <section id="seasonCard" role="dialog" aria-label="赛季秘卷">
+  <div id="seasonBanner"><strong>《S1 踏风秘卷 · 云岚劫》</strong><small>踏风阁掌柜 · 沈清辞 手书</small></div>
+  <div id="seasonBody"><ol id="seasonList"></ol><div id="seasonLetter"></div></div>
+  <div id="seasonFoot"><button id="seasonClaim" class="on">领取奖励 / 开启下一幕</button><button id="seasonClose">合上秘卷 (Esc)</button></div>
+ </section>
+</div>
       <div hidden id="panel">
         <h2 id="headline"></h2>
         <p id="info"></p>
@@ -2854,6 +2943,8 @@ let safeBox=[],lever={phase:'idle',timer:0},lastExtract='normal',dropped=[],safe
 let hudHaul=-1,hudSafe=-1,hudLever=null;
 // Browsers get the loot page; the DOM-less test harness keeps one-item auto loot.
 let interactiveLoot = typeof document.body?.nodeType === 'number';
+const SEASON_KEY='yunlan-season-s1';
+let seasonOpen=false,seasonHudText='',seasonRaidGold=false,seasonRaidHaul=0,seasonRaidLever=false;
 // Armor soaks hits before HP. Only real browsers start a raid wearing any, so headless HP maths stay exact.
 const ARMOR_TIERS=[
  {name:'无甲',short:'无',max:0,color:'#64748b',hex:0x64748b,segs:1},
@@ -3437,11 +3528,165 @@ function supplyArtURI(kind){
 // Unrevealed slots: one shared shrouded bundle, so neither name nor rarity leaks before the scan ends.
 function mysteryArtURI(){
  if(!artCache.has('?'))artCache.set('?',artSVG(`<ellipse cx="64" cy="110" rx="40" ry="6" fill="#000" opacity=".35"/>
-<path d="M22 106Q16 70 40 58Q52 52 50 42Q64 36 78 42Q76 52 88 58Q112 70 106 106Q64 116 22 106Z" fill="url(#shroud)" stroke="#475569" stroke-width="2"/>
-<path d="M50 42Q38 24 52 26Q58 30 60 39M78 42Q90 24 76 26Q70 30 68 39" fill="url(#shroud)" stroke="#475569" stroke-width="2"/>
+<ellipse cx="64" cy="70" rx="46" ry="40" fill="#7dd3fc" opacity=".08"/>
+<path d="M22 106Q16 70 40 58Q52 52 50 42Q64 36 78 42Q76 52 88 58Q112 70 106 106Q64 116 22 106Z" fill="url(#shroud)" stroke="#94a3b8" stroke-width="2.2"/>
+<path d="M50 42Q38 24 52 26Q58 30 60 39M78 42Q90 24 76 26Q70 30 68 39" fill="url(#shroud)" stroke="#94a3b8" stroke-width="2.2"/>
 <path d="M36 72Q46 84 42 100M92 72Q82 84 86 100M56 62Q64 70 72 62" stroke="#0b1320" stroke-width="2" fill="none"/>
-<path d="M54 70Q54 58 64 58Q74 58 74 66Q74 72 66 75V82" stroke="#94a3b8" stroke-opacity=".55" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="66" cy="92" r="3.4" fill="#94a3b8" fill-opacity=".55"/>`,0,'',true));
+<path d="M30 60Q40 52 52 56" stroke="#e0f2fe" stroke-opacity=".45" stroke-width="1.6" fill="none"/>
+<path d="M54 70Q54 58 64 58Q74 58 74 66Q74 72 66 75V82" stroke="#cbd5e1" stroke-opacity=".78" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="66" cy="92" r="3.4" fill="#cbd5e1" fill-opacity=".78"/>`,0,'',true));
  return artCache.get('?');
+}
+// Four cached wuxia chest illustrations for the loot page. Each SVG is its own document.
+const chestArtCache=new Map();
+function chestArtKind(c){
+ if(!c)return 'wood';
+ if(c.zoneTier===2&&c.tier===3||chestGrade(c)>=4)return 'dragon';
+ if(c.zoneTier||c.tier>=2||chestGrade(c)>=2)return 'gilded';
+ if(c.tier===1||chestGrade(c)===1)return 'jade';
+ return 'wood';
+}
+function chestSVG(kind){
+ if(kind==='jade')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120"><defs>
+<radialGradient id="jg" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#7dd3fc" stop-opacity=".5"/><stop offset=".55" stop-color="#67e8f9" stop-opacity=".12"/><stop offset="1" stop-color="#0b1c28" stop-opacity="0"/></radialGradient>
+<linearGradient id="jl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecfdf8"/><stop offset=".28" stop-color="#9ad4c4"/><stop offset=".7" stop-color="#4f9482"/><stop offset="1" stop-color="#2a6156"/></linearGradient>
+<linearGradient id="jb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b7e4d6"/><stop offset=".45" stop-color="#5aa08c"/><stop offset="1" stop-color="#24584c"/></linearGradient>
+<linearGradient id="js" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#e2e8f0"/><stop offset=".75" stop-color="#94a3b8"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+<linearGradient id="jp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d1fae5"/><stop offset="1" stop-color="#6ee7b7"/></linearGradient>
+<linearGradient id="jside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6eaea0"/><stop offset="1" stop-color="#1e4a42"/></linearGradient>
+</defs>
+<ellipse cx="80" cy="60" rx="72" ry="48" fill="url(#jg)"/>
+<ellipse cx="80" cy="108" rx="54" ry="7" fill="#000" opacity=".38"/>
+<path d="M26 58 L48 44 L136 44 L114 58 Z" fill="#1a4038"/>
+<path d="M26 58 H114 V100 Q114 104 110 104 H30 Q26 104 26 100 Z" fill="url(#jb)" stroke="#14352f" stroke-width="2"/>
+<path d="M114 58 L136 44 V88 L114 100 Z" fill="url(#jside)" stroke="#14352f" stroke-width="2"/>
+<path d="M26 58 L48 44 H136 L114 58 Z" fill="url(#jl)" stroke="#14352f" stroke-width="2"/>
+<path d="M34 52 L52 42 H128 L114 52 Z" fill="#c7f0e4" opacity=".35"/>
+<path d="M30 62 H110" stroke="url(#js)" stroke-width="4"/>
+<path d="M30 96 H110" stroke="url(#js)" stroke-width="4"/>
+<path d="M114 60 L132 48" stroke="#f8fafc" stroke-width="3.4"/>
+<path d="M32 64 V94" stroke="#f8fafc" stroke-width="3"/>
+<path d="M108 64 V94" stroke="#cbd5e1" stroke-width="3"/>
+<path d="M26 58 L34 50 L42 58 L34 66 Z" fill="url(#js)" stroke="#334155"/>
+<path d="M106 58 L114 50 L122 58 L114 66 Z" fill="url(#js)" stroke="#334155"/>
+<path d="M26 100 L34 92 L42 100 L34 108 Z" fill="url(#js)"/>
+<path d="M106 100 L114 92 L122 100 L114 108 Z" fill="url(#js)"/>
+<rect x="48" y="46" width="44" height="10" rx="2" fill="url(#jp)" stroke="#e2e8f0" stroke-width="1.4"/>
+<path d="M54 51 Q62 47 70 51 Q78 47 86 51" fill="none" stroke="#0f766e" stroke-width="1.3"/>
+<ellipse cx="70" cy="78" rx="18" ry="12" fill="#a7f3d0" stroke="#f8fafc" stroke-width="1.8"/>
+<ellipse cx="70" cy="78" rx="10" ry="6.5" fill="#67e8f9" opacity=".5"/>
+<circle cx="70" cy="78" r="3.2" fill="#ecfeff"/>
+<path d="M40 70 Q52 64 60 72" fill="none" stroke="#ecfeff" stroke-opacity=".7" stroke-width="2"/>
+<path d="M118 56 L128 50" stroke="#ecfeff" stroke-opacity=".65" stroke-width="1.6"/>
+<circle cx="38" cy="52" r="1.6" fill="#f8fafc"/><circle cx="122" cy="50" r="1.4" fill="#e0f2fe"/>
+</svg>`;
+ if(kind==='gilded')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120"><defs>
+<radialGradient id="gg" cx="50%" cy="48%" r="60%"><stop offset="0" stop-color="#fbbf24" stop-opacity=".5"/><stop offset=".4" stop-color="#c084fc" stop-opacity=".32"/><stop offset="1" stop-color="#1a1028" stop-opacity="0"/></radialGradient>
+<linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f3654"/><stop offset=".35" stop-color="#1c1628"/><stop offset="1" stop-color="#09070f"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d5d86"/><stop offset=".4" stop-color="#2a223c"/><stop offset="1" stop-color="#120e1a"/></linearGradient>
+<linearGradient id="go" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset=".28" stop-color="#fbbf24"/><stop offset=".62" stop-color="#b45309"/><stop offset="1" stop-color="#fde68a"/></linearGradient>
+<linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2440"/><stop offset="1" stop-color="#0c0914"/></linearGradient>
+</defs>
+<g stroke="#e9d5ff" stroke-opacity=".38" stroke-width="1.5">${[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>{let a=i*Math.PI/6,x=(80+64*Math.cos(a)).toFixed(1),y=(56+44*Math.sin(a)).toFixed(1);return `<line x1="80" y1="56" x2="${x}" y2="${y}"/>`}).join('')}</g>
+<g stroke="#fde68a" stroke-opacity=".28" stroke-width="1.2">${[0,1,2,3,4,5].map(i=>{let a=i*Math.PI/3+.3,x=(80+50*Math.cos(a)).toFixed(1),y=(56+34*Math.sin(a)).toFixed(1);return `<line x1="80" y1="56" x2="${x}" y2="${y}"/>`}).join('')}</g>
+<ellipse cx="80" cy="56" rx="70" ry="48" fill="url(#gg)"/>
+<ellipse cx="80" cy="108" rx="54" ry="7" fill="#000" opacity=".42"/>
+<path d="M28 60 L50 48 L132 48 L110 60 Z" fill="#100c18"/>
+<path d="M28 60 H110 V100 Q110 104 106 104 H32 Q28 104 28 100 Z" fill="url(#gb)" stroke="#07050c" stroke-width="2"/>
+<path d="M110 60 L132 48 V90 L110 100 Z" fill="url(#gs)" stroke="#07050c" stroke-width="2"/>
+<path d="M28 60 Q28 32 80 28 Q110 30 110 48 L110 60 Q80 50 28 60 Z" fill="url(#gl)" stroke="#07050c" stroke-width="2"/>
+<path d="M110 48 L132 38 Q134 46 132 48 L110 60 Z" fill="#3d3358" stroke="#07050c" stroke-width="1.6"/>
+<path d="M28 58 H110" stroke="url(#go)" stroke-width="4.2"/>
+<path d="M28 96 H110" stroke="url(#go)" stroke-width="4.2"/>
+<path d="M110 58 L132 46" stroke="url(#go)" stroke-width="3.4"/>
+<path d="M36 64 V94 M102 64 V94" stroke="url(#go)" stroke-width="3"/>
+<path d="M38 42 Q50 34 62 42 Q74 34 86 42 Q96 36 104 42" fill="none" stroke="url(#go)" stroke-width="2.1"/>
+<path d="M44 48 Q56 42 68 48 Q80 42 92 48" fill="none" stroke="#fde68a" stroke-opacity=".7" stroke-width="1.3"/>
+<rect x="46" y="70" width="46" height="20" rx="2" fill="#140f1c" stroke="url(#go)" stroke-width="1.8"/>
+<path d="M52 80 Q69 72 86 80" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+<circle cx="69" cy="80" r="7" fill="url(#go)"/>
+<circle cx="69" cy="80" r="3" fill="#1a1020"/>
+<path d="M32 62 L39 55 L46 62 L39 69 Z" fill="url(#go)"/>
+<path d="M92 62 L99 55 L106 62 L99 69 Z" fill="url(#go)"/>
+<path d="M114 54 L128 48" stroke="#fde68a" stroke-opacity=".75" stroke-width="1.5"/>
+<circle cx="46" cy="34" r="1.7" fill="#fde68a"/><circle cx="112" cy="32" r="1.5" fill="#e9d5ff"/><circle cx="126" cy="42" r="1.3" fill="#fbbf24"/>
+<circle cx="58" cy="30" r="1.1" fill="#f5d0fe"/>
+</svg>`;
+ if(kind==='dragon')return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120"><defs>
+<radialGradient id="dg" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="#fde68a" stop-opacity=".72"/><stop offset=".38" stop-color="#ef4444" stop-opacity=".4"/><stop offset="1" stop-color="#3a0808" stop-opacity="0"/></radialGradient>
+<linearGradient id="db" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dc2626"/><stop offset=".35" stop-color="#991b1b"/><stop offset="1" stop-color="#450a0a"/></linearGradient>
+<linearGradient id="dl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset=".4" stop-color="#b91c1c"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient>
+<linearGradient id="dgo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset=".28" stop-color="#fcd34d"/><stop offset=".62" stop-color="#d97706"/><stop offset="1" stop-color="#fde68a"/></linearGradient>
+<linearGradient id="ds" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9f1239"/><stop offset="1" stop-color="#3b0707"/></linearGradient>
+<linearGradient id="dpeak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fecaca"/><stop offset=".4" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+</defs>
+<g stroke="#fbbf24" stroke-opacity=".45" stroke-width="1.7">${[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>{let a=i*Math.PI/7,x=(80+66*Math.cos(a)).toFixed(1),y=(54+46*Math.sin(a)).toFixed(1);return `<line x1="80" y1="54" x2="${x}" y2="${y}"/>`}).join('')}</g>
+<ellipse cx="80" cy="54" rx="74" ry="52" fill="url(#dg)"/>
+<ellipse cx="80" cy="108" rx="58" ry="7.5" fill="#000" opacity=".45"/>
+<path d="M24 62 L46 50 L138 50 L116 62 Z" fill="#3b0707"/>
+<path d="M24 62 H116 V100 Q116 105 111 105 H29 Q24 105 24 100 Z" fill="url(#db)" stroke="#2a0606" stroke-width="2.2"/>
+<path d="M116 62 L138 50 V90 L116 100 Z" fill="url(#ds)" stroke="#2a0606" stroke-width="2.2"/>
+<path d="M24 62 L46 50 H138 L116 62 Z" fill="#7f1d1d"/>
+<path d="M28 62 L70 28 L112 62 Z" fill="url(#dpeak)" stroke="#2a0606" stroke-width="2"/>
+<path d="M70 28 L92 22 L138 50 L116 62 L112 62 Z" fill="#b91c1c" stroke="#2a0606" stroke-width="1.6"/>
+<path d="M70 28 L92 22" stroke="url(#dgo)" stroke-width="2.4"/>
+<path d="M36 58 L70 34 L104 58" fill="none" stroke="url(#dgo)" stroke-width="2.2"/>
+<path d="M24 60 H116" stroke="url(#dgo)" stroke-width="4.4"/>
+<path d="M24 96 H116" stroke="url(#dgo)" stroke-width="4.4"/>
+<path d="M116 60 L136 48" stroke="url(#dgo)" stroke-width="3.6"/>
+<path d="M32 66 V94 M108 66 V94" stroke="url(#dgo)" stroke-width="3.2"/>
+<path d="M28 100 L36 108 H44 L36 100 Z" fill="url(#dgo)"/>
+<path d="M96 100 L104 108 H112 L104 100 Z" fill="url(#dgo)"/>
+<path d="M40 78 Q48 70 56 78 Q64 86 72 76 Q80 68 90 78 Q98 86 104 76" fill="none" stroke="url(#dgo)" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M48 76 Q52 72 56 76 M64 78 Q68 74 72 78 M80 74 Q84 70 88 74" fill="none" stroke="#fff7c2" stroke-width="1.2"/>
+<path d="M38 74 Q32 70 34 64 Q40 66 42 72" fill="url(#dgo)"/>
+<circle cx="36" cy="68" r="1.5" fill="#7f1d1d"/>
+<path d="M34 66 L28 62 M34 70 L27 72" stroke="#fde68a" stroke-width="1.3"/>
+<path d="M38 64 L34 58 L40 62" fill="#fbbf24"/>
+<path d="M102 74 L112 68 L108 80 Z" fill="url(#dgo)"/>
+<circle cx="70" cy="86" r="8" fill="#5b0f0f" stroke="url(#dgo)" stroke-width="2.2"/>
+<circle cx="70" cy="86" r="3.4" fill="url(#dgo)"/>
+<path d="M28 64 L35 57 L42 64 L35 71 Z" fill="url(#dgo)"/>
+<path d="M98 64 L105 57 L112 64 L105 71 Z" fill="url(#dgo)"/>
+<path d="M120 56 L132 50" stroke="#fff7c2" stroke-opacity=".8" stroke-width="1.6"/>
+<circle cx="48" cy="30" r="1.7" fill="#fde68a"/><circle cx="118" cy="28" r="1.5" fill="#fecaca"/><circle cx="130" cy="40" r="1.3" fill="#fbbf24"/>
+</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120"><defs>
+<linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5530"/><stop offset=".38" stop-color="#5a3218"/><stop offset="1" stop-color="#2a160c"/></linearGradient>
+<linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4844a"/><stop offset=".4" stop-color="#7a4724"/><stop offset="1" stop-color="#3f2412"/></linearGradient>
+<linearGradient id="wi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset=".35" stop-color="#64748b"/><stop offset=".7" stop-color="#334155"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+<linearGradient id="ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4124"/><stop offset="1" stop-color="#2a160c"/></linearGradient>
+<linearGradient id="wr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f2412"/><stop offset=".5" stop-color="#8a5530"/><stop offset="1" stop-color="#2a160c"/></linearGradient>
+</defs>
+<ellipse cx="80" cy="108" rx="52" ry="7" fill="#000" opacity=".36"/>
+<path d="M30 62 L52 50 L128 50 L108 62 Z" fill="#24140c"/>
+<path d="M30 62 H108 V100 Q108 104 104 104 H34 Q30 104 30 100 Z" fill="url(#wb)" stroke="#1a0e08" stroke-width="2"/>
+<path d="M108 62 L128 50 V90 L108 100 Z" fill="url(#ws)" stroke="#1a0e08" stroke-width="2"/>
+<path d="M30 62 Q30 34 80 30 Q108 32 108 50 L108 62 Q80 52 30 62 Z" fill="url(#wl)" stroke="#1a0e08" stroke-width="2"/>
+<path d="M108 50 L128 40 Q130 48 128 50 L108 62 Z" fill="#9a5c32" stroke="#1a0e08" stroke-width="1.6"/>
+<path d="M38 76 Q52 72 68 78 M46 86 Q64 82 88 88 M36 70 Q50 66 60 72 M42 92 Q58 90 74 94" fill="none" stroke="#2a160c" stroke-opacity=".55" stroke-width="1.2"/>
+<path d="M114 60 Q122 70 118 86" fill="none" stroke="#1a0e08" stroke-opacity=".5" stroke-width="1.2"/>
+<path d="M40 44 Q70 36 100 44" fill="none" stroke="#e8b888" stroke-opacity=".5" stroke-width="1.7"/>
+<path d="M34 68 H104" stroke="url(#wr)" stroke-width="3" opacity=".55"/>
+<rect x="42" y="34" width="8" height="68" fill="url(#wi)" stroke="#0f172a" stroke-width="1"/>
+<rect x="88" y="34" width="8" height="68" fill="url(#wi)" stroke="#0f172a" stroke-width="1"/>
+<path d="M30 62 H44 V52 H36 V48 H30 Z" fill="url(#wi)" stroke="#0f172a"/>
+<path d="M108 62 H94 V52 H102 V48 H108 Z" fill="url(#wi)" stroke="#0f172a"/>
+<path d="M30 100 H44 V94 H36 V90 H30 Z" fill="url(#wi)" stroke="#0f172a"/>
+<path d="M108 100 H94 V94 H102 V90 H108 Z" fill="url(#wi)" stroke="#0f172a"/>
+<rect x="60" y="70" width="18" height="20" rx="2" fill="url(#wi)" stroke="#0f172a" stroke-width="1.4"/>
+<path d="M64 70 V65 Q69 59 74 65 V70" fill="none" stroke="#e2e8f0" stroke-width="2.1"/>
+<circle cx="69" cy="79" r="2.8" fill="#0b1220"/>
+<path d="M69 81.5 V86" stroke="#0b1220" stroke-width="1.6"/>
+<circle cx="46" cy="40" r="1.6" fill="#e2e8f0"/><circle cx="92" cy="40" r="1.6" fill="#e2e8f0"/>
+<circle cx="46" cy="96" r="1.6" fill="#94a3b8"/><circle cx="92" cy="96" r="1.6" fill="#94a3b8"/>
+<path d="M54 78 H60 M78 78 H86" stroke="#94a3b8" stroke-width="2"/>
+</svg>`;
+}
+function chestArtURI(kind){
+ if(kind&&typeof kind==='object')kind=chestArtKind(kind);
+ if(kind!=='jade'&&kind!=='gilded'&&kind!=='dragon')kind='wood';
+ if(!chestArtCache.has(kind))chestArtCache.set(kind,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(chestSVG(kind)));
+ return chestArtCache.get(kind);
 }
 function artImg(uri,cls){
  let e=document.createElement('img');
@@ -3461,6 +3706,7 @@ function lootZoneAt(x,z){
 }
 const EDGE = 64, SCALE = 112 / EDGE;
 let route = null, orbit = 0, cameraDrag = null, forge = 0, openingMode, wanted, earned, opened, bestHit, streak, lastHit, splashes = [], chartRoute;
+let mapPing=null,tacticalBase=null,lastMapPaint=0;
 const stations = [
  [-47,17,2],[-41,-11,2],[-43,-47,3],[0,-48,3],[41,-42,2],
  [46,-7,1],[46,21,2],[42,47,3],[0,49,1],[-40,47,2],[-20,37,1],[19,-39,2]
@@ -3570,7 +3816,7 @@ function walkRoute(){
  return [x,z];
 }
 function clearHunt(){
- orbit=0;cameraDrag=null;route=null;chartRoute=null;
+ orbit=0;cameraDrag=null;route=null;chartRoute=null;mapPing=null;
  opened=earned=bestHit=streak=0;lastHit=-5;splashes=[];
  wanted=null;lootZone=null;zoneBanner=0;zoneSeen={};
  lever.phase='idle';lever.timer=0;lastExtract='normal';dropped=[];safeMsg='';
@@ -3587,6 +3833,7 @@ function buildHunt(){
  for(let c of chests){c.zone=lootZoneAt(c.x,c.z);c.zoneTier=c.zone?c.zone.tier:0}
  wanted=enemies.find(e=>e.boss);
  wanted.special=2.3;
+ mapPing=null;
 }
 function prize(){
  return collected*100+(opened>=2?80:0)+(kills>=3?140:0)+(wanted&&wanted.hp<=0?360:0);
@@ -3815,6 +4062,10 @@ function depart(){
  let chosen = weapon ?? 0;
  reset();
  raid = true;
+ seasonRaidGold=false;seasonRaidHaul=0;seasonRaidLever=false;
+ if(seasonActive()===5){season.p.gold=0;season.p.haul=0;season.p.lever=0}
+ mapPing=null;
+ seasonEvent('depart');
  weapon = chosen;
  mode = 'ready';
  wave = 2;
@@ -3887,6 +4138,84 @@ function drawRelief(){
   g.fillStyle='#06182440';g.fillRect(0,0,240,240);
   seed=old;
 }
+function mapHas(g,n){return g&&typeof g[n]==='function'}
+function drawTacticalBase(){
+ let c=document.createElement('canvas');
+ if(!c||typeof c.getContext!=='function')return;
+ c.width=c.height=960;
+ let g=c.getContext('2d');
+ if(!mapHas(g,'fillRect'))return;
+ g.scale(4,4);
+ let old=seed;seed=41827;
+ if(mapHas(g,'createLinearGradient')){
+  let grad=g.createLinearGradient(0,0,0,240);
+  grad.addColorStop(0,'#1a3340');grad.addColorStop(.18,'#24382c');
+  grad.addColorStop(.42,'#2a3324');grad.addColorStop(.7,'#3a3320');grad.addColorStop(1,'#2c3324');
+  g.fillStyle=grad;
+ }else g.fillStyle='#243028';
+ g.fillRect(0,0,240,240);
+ if(mapHas(g,'createRadialGradient')&&mapHas(g,'save')){
+  const patch=(x,y,w,h,col)=>{
+   let rg=g.createRadialGradient(0,0,0,0,0,1);
+   rg.addColorStop(0,col);rg.addColorStop(1,col+'00');
+   g.save();g.translate(x,y);g.scale(w,h);g.fillStyle=rg;g.fillRect(-1,-1,2,2);g.restore();
+  };
+  patch(207,108,72,92,'#8a3a22');patch(48,112,67,90,'#0d4a48');patch(129,171,56,43,'#8a5a2c');
+  patch(120,36,70,48,'#4a6a78');patch(198,198,42,38,'#8a7030');
+ }
+ if(mapHas(g,'beginPath')&&mapHas(g,'stroke')){
+  for(let j=0;j<54;j++){
+   let x=rand()*240,y=rand()*240,r=rand()*11+3;
+   for(let i=1;i<5;i++){
+    g.strokeStyle=i%2?'#d7c38a28':'#8aa09022';g.lineWidth=.32;g.beginPath();
+    for(let n=0;n<36;n++){
+     let a=n*TAU/35,b=(r+1.7*i)*(1+.14*cos(a*3+x)+.06*sin(a*5+y));
+     g.lineTo(x+b*cos(a),y+.74*b*sin(a));
+    }
+    g.closePath();g.stroke();
+   }
+  }
+  for(let y of [120,186.5]){
+   for(let pass=0;pass<2;pass++){
+    g.lineWidth=pass?5.4:6.4;g.strokeStyle=pass?'#2a5d72':'#8fb4c0';g.beginPath();
+    for(let x=-1;x<243;x+=2)g.lineTo(x,y+.58*sin(x*.082));
+    g.stroke();
+   }
+  }
+ }
+ for(let pass=0;pass<2;pass++){
+  g.fillStyle=pass?'#efd99e88':'#1a151e55';let u=pass?1.15:2.2;
+  for(let j of [-44,-15,0,15,44])g.fillRect(120-u+j*SCALE,6,u*2,228);
+  for(let j of [-46,-18,18,46])g.fillRect(6,120-u+j*SCALE,228,u*2);
+ }
+ g.fillStyle='#f3d27a';
+ for(let w of walks)g.fillRect(120+w.x*SCALE-1.15,120-14*SCALE,2.3,24*SCALE);
+ for(let t of rooftops){
+  let x=120+t.x*SCALE,y=120+t.z*SCALE;
+  g.fillStyle='#241c1a';g.fillRect(x-3.8,y-2,7.6,4);
+  g.fillStyle='#b08958';g.fillRect(x-3.1,y-1.7,6.2,3);
+  g.fillStyle='#7a3b28';g.fillRect(x-3.1,y,6.2,1.35);
+ }
+ if(mapHas(g,'strokeRect')){g.lineWidth=1.1;g.strokeStyle='#e8d09a';g.strokeRect(4.5,4.5,231,231)}
+ if(mapHas(g,'fillText')){
+  g.textAlign='center';
+  const lab=(s,x,y,col,size)=>{
+   g.font='bold '+(size||9)+'px KaiTi,serif';
+   if(mapHas(g,'strokeText')){g.strokeStyle='#0b1216e6';g.lineWidth=2.6;g.strokeText(s,x,y)}
+   g.fillStyle=col||'#fff1c8';g.fillText(s,x,y);
+  };
+  lab('听雪岭',58,20,'#d7ecf6',11);
+  lab('芦花洲',54,232,'#f3e0a8',11);
+  lab('松风村',20,88,'#d7ead4',10);
+  lab('赤霞关',214,88,'#f0c7a4',10);
+  lab('藏锋寺',176,62,'#f6e2b4',9);
+  lab('南渡口',48,172,'#e8f0c8',9);
+  lab('石灯道',168,128,'#ffe7b0',10);
+  lab('古栈道',74,112,'#f6d27a',9);
+ }
+ seed=old;
+ tacticalBase=c;
+}
 
 // A player-centred minimap covers 46 metres. M still opens the full valley.
 function miniMap(g){
@@ -3933,70 +4262,226 @@ function miniMap(g){
     else if(o.gate){g.fillStyle='#122c28';g.fillRect(-3.5,-3.5,7,7)}
     g.restore()
   }
+  if(mapPing){
+    let d=dist(p,mapPing),r=d*SCALE*scale,a=angle(p,mapPing);
+    let px=sin(a)*min(104,r),pz=cos(a)*min(104,r);
+    if(typeof g.save==='function')g.save();
+    if(typeof g.translate==='function')g.translate(px,pz);
+    g.fillStyle='#67e8f9';
+    if(typeof g.beginPath==='function'&&typeof g.moveTo==='function'){
+      g.beginPath();g.moveTo(0,-8);g.lineTo(6,7);g.lineTo(0,4);g.lineTo(-6,7);g.closePath();
+      g.fill();
+      if(typeof g.stroke==='function'){g.strokeStyle='#083344';g.lineWidth=2;g.stroke()}
+    }else g.fillRect(-5,-5,10,10);
+    if(typeof g.restore==='function')g.restore();
+  }
   g.textAlign='center';g.font='bold 23px Georgia';g.fillStyle='#ffefbd';g.fillText('N',0,-91);
   g.rotate(-yaw);g.beginPath();g.moveTo(0,-18);g.lineTo(11,12);g.lineTo(0,7);g.lineTo(-11,12);g.closePath();
   g.fillStyle='#ffffee';g.strokeStyle='#112631';g.lineWidth=3;g.fill();g.stroke();
   g.restore()
 }
+function mapNow(){return (typeof performance!=='undefined'&&performance.now?performance.now():Date.now())/1000}
+function mapText(m,s,x,y,col){
+ if(mapHas(m,'strokeText')){m.strokeStyle='#0b1216e8';m.lineWidth=2.6;m.strokeText(s,x,y)}
+ if(mapHas(m,'fillText')){m.fillStyle=col;m.fillText(s,x,y)}
+}
+function leverMapStatus(){
+ if(lever.phase==='arming')return '倒计时 '+Math.ceil(lever.timer)+'秒';
+ if(lever.phase==='open')return '已开启 '+Math.ceil(lever.timer)+'秒';
+ return '未拉闸';
+}
+function hashZone(m,zx,zy,zr,col){
+ if(!mapHas(m,'clip')||!mapHas(m,'arc')||!mapHas(m,'stroke'))return;
+ m.save();m.beginPath();m.arc(zx,zy,zr,0,TAU);m.clip();
+   m.strokeStyle=col;m.lineWidth=.72;
+ if(mapHas(m,'setLineDash'))m.setLineDash([]);
+ for(let s=-zr*2.2;s<zr*2.2;s+=3.1){
+  m.beginPath();m.moveTo(zx-zr-2,zy+s);m.lineTo(zx+zr+2,zy+s-zr*1.6);m.stroke();
+ }
+ m.restore();
+}
 function paintMap(m,large){
- let k=large?2:1;
- m.save();m.scale(k,k);
- if(!relief)drawRelief();
- m.drawImage(relief,0,0,240,240);
+ if(!m||typeof m.save!=='function')return;
+ let k=large?(m.canvas&&m.canvas.width?m.canvas.width/240:640/240):1;
+ m.save();if(mapHas(m,'scale'))m.scale(k,k);
+ if(large){
+  if(!tacticalBase)drawTacticalBase();
+  if(tacticalBase&&mapHas(m,'drawImage'))m.drawImage(tacticalBase,0,0,240,240);
+  else{if(!relief)drawRelief();if(relief&&mapHas(m,'drawImage'))m.drawImage(relief,0,0,240,240)}
+ }else{
+  if(!relief)drawRelief();
+  if(relief&&mapHas(m,'drawImage'))m.drawImage(relief,0,0,240,240);
+ }
  for(const lz of LOOT_ZONES){
   let zx=120+lz.x*SCALE,zy=120+lz.z*SCALE,zr=lz.r*SCALE;
-  m.save();m.beginPath();m.arc(zx,zy,zr,0,TAU);m.fillStyle=lz.fill;m.fill();
-  m.setLineDash(large?[4,3]:[5,3]);m.strokeStyle=lz.stroke;m.lineWidth=large?1.4:1.8;m.stroke();m.setLineDash([]);
-  if(large){
-   m.textAlign='center';m.font='bold 8px KaiTi,serif';m.strokeStyle='#0d151be0';m.lineWidth=2.4;
-   let y=lz.z>0?zy+zr+8:zy+zr-3;
-   m.strokeText(lz.name,zx,y);m.fillStyle=lz.label;m.fillText(lz.name,zx,y);
+  m.save();
+  if(mapHas(m,'beginPath')&&mapHas(m,'arc')){
+   m.beginPath();m.arc(zx,zy,zr,0,TAU);m.fillStyle=lz.tier>1?'#ef444433':'#fbbf242e';m.fill();
+   hashZone(m,zx,zy,zr,lz.tier>1?'#fecaca88':'#fde68a77');
+   if(mapHas(m,'setLineDash'))m.setLineDash(large?[4,3]:[5,3]);
+   m.strokeStyle=lz.tier>1?'#fbbf24':'#fcd34d';m.lineWidth=large?1.7:1.8;
+   m.beginPath();m.arc(zx,zy,zr,0,TAU);if(mapHas(m,'stroke'))m.stroke();
+   if(mapHas(m,'setLineDash'))m.setLineDash([]);
+  }
+  if(large&&mapHas(m,'fillText')){
+   m.textAlign='center';m.font='bold 8px KaiTi,serif';
+   let lx=zx,ly=zy;
+   if(lz.id==='snow'){m.textAlign='left';lx=zx+zr+6;ly=zy-4}
+   else if(lz.id==='hall'){m.textAlign='right';lx=zx-zr-4;ly=zy-zr+2}
+   else{lx=zx-zr-18;ly=zy-2}
+   mapText(m,(lz.tier>1?'极危 · ':'高危 · ')+lz.name,lx,ly,lz.tier>1?'#fecaca':'#fde68a');
+   m.textAlign='center';
   }
   m.restore();
  }
- m.fillStyle='#fff1c8';m.font=large?'bold 10px KaiTi,serif':'bold 16px KaiTi,serif';
- for(let [s,x,y] of [['听雪岭',99,20],['芦花洲',98,231],['松风村',6,94],['赤霞关',195,94],['藏锋寺',104,70],['南渡口',101,171]]){
-  m.save();m.strokeStyle='#102127a0';m.lineWidth=2;m.strokeText(large?s:s.slice(0,1),x,y);m.fillText(large?s:s.slice(0,1),x,y);m.restore();
+ if(!large){
+  m.fillStyle='#fff1c8';m.font='bold 16px KaiTi,serif';
+  for(let [s,x,y] of [['听雪岭',99,20],['芦花洲',98,231],['松风村',6,94],['赤霞关',195,94],['藏锋寺',104,70],['南渡口',101,171]]){
+   m.save();m.strokeStyle='#102127a0';m.lineWidth=2;if(mapHas(m,'strokeText'))m.strokeText(s.slice(0,1),x,y);if(mapHas(m,'fillText'))m.fillText(s.slice(0,1),x,y);m.restore();
+  }
  }
  for(let [x,z,w] of walls){
   m.fillStyle='#dc9d5c';m.fillRect(120+(x-w)*SCALE,119+z*SCALE,w*SCALE*2,2);
  }
  let goal=route||chartRoute;
- if(goal) {
+ if(goal&&mapHas(m,'beginPath')){
   m.beginPath();m.moveTo(120+p.x*SCALE,120+p.z*SCALE);
   m.lineTo(120+goal.x*SCALE,120+goal.z*SCALE);
-  m.strokeStyle='#ffefa9';m.lineWidth=1.6;m.stroke();
+  m.strokeStyle='#ffefa9';m.lineWidth=1.6;if(mapHas(m,'stroke'))m.stroke();
   m.fillStyle='#ffefa9';m.fillRect(117+goal.x*SCALE,117+goal.z*SCALE,6,6);
  }
  if(large){
-  m.fillStyle='#f9cd86';for(let w of walks)m.fillRect(120+w.x*SCALE-1,120-14*SCALE,2,24*SCALE);mapSeals(m);
-  m.save();m.setLineDash([3,2]);m.strokeStyle='#fbbf24aa';m.lineWidth=1;m.beginPath();
-  m.moveTo(120+LEVER_SWITCH.x*SCALE,120+LEVER_SWITCH.z*SCALE);m.lineTo(120+LEVER_EXIT.x*SCALE,120+LEVER_EXIT.z*SCALE);m.stroke();
-  m.setLineDash([]);m.textAlign='center';m.font='bold 8px KaiTi,serif';m.strokeStyle='#0d151be0';m.lineWidth=2.4;
-  for(let [o,t] of [[LEVER_SWITCH,'机关'],[LEVER_EXIT,'暗闸撤'],[DROP_EXIT,'丢包撤']]){
-   let x=120+o.x*SCALE,y=120+o.z*SCALE+15;
-   m.strokeText(t,x,y);m.fillStyle=o.lever?'#fdba74':exitColor(o);m.fillText(t,x,y);
+  if(typeof mapSeals==='function')mapSeals(m);
+  m.save();
+  if(mapHas(m,'setLineDash'))m.setLineDash([3,2]);
+  m.strokeStyle='#fbbf24cc';m.lineWidth=1.15;
+  if(mapHas(m,'beginPath')){
+   m.beginPath();
+   m.moveTo(120+LEVER_SWITCH.x*SCALE,120+LEVER_SWITCH.z*SCALE);
+   m.lineTo(120+LEVER_EXIT.x*SCALE,120+LEVER_EXIT.z*SCALE);
+   if(mapHas(m,'stroke'))m.stroke();
   }
+  if(mapHas(m,'setLineDash'))m.setLineDash([]);
   m.restore();
  }
- for(let o of [...chests,...enemies,...exits,...specialExits,p]){
-  if(o.used||o.hp&&o!==p&&!o.boss&&dist(o,p)>13)continue;
-  let x=120+o.x*SCALE,y=120+o.z*SCALE,r=o.gate||o.lever?6:o===p||o.boss?4:large?2:2.6;
-  if(o.lever){
-   m.fillStyle='#132227';m.beginPath();m.moveTo(x,y-r-2);m.lineTo(x+r+2,y+r+1);m.lineTo(x-r-2,y+r+1);m.fill();
-   m.fillStyle=lever.phase==='idle'?'#fb923c':'#fde047';m.beginPath();m.moveTo(x,y-r);m.lineTo(x+r,y+r);m.lineTo(x-r,y+r);m.fill();
-   continue;
+ for(const c of chests){
+  let vault=c.zoneTier||c.tier>=2,left=c.searched&&!c.used;
+  if(c.used&&!large)continue;
+  let x=120+c.x*SCALE,y=120+c.z*SCALE,r=vault?(large?3.4:3):large?2.2:2.6;
+  let col=c.used?'#6b7280':RARITY[chestGrade(c)].color;
+  m.save();
+  if(mapHas(m,'translate'))m.translate(x,y);
+  if(mapHas(m,'rotate'))m.rotate(PI*.25);
+  if(left){
+   m.fillStyle='#132227';m.fillRect(-r-1.1,-r-1.1,2*r+2.2,2*r+2.2);
+   m.strokeStyle=col;m.lineWidth=1.3;if(mapHas(m,'strokeRect'))m.strokeRect(-r,-r,2*r,2*r);
+  }else{
+   m.fillStyle='#132227';m.fillRect(-r-1,-r-1,2*r+2,2*r+2);
+   m.fillStyle=col;m.fillRect(-r,-r,2*r,2*r);
   }
+  if(vault&&!c.used){m.strokeStyle='#fff4c8';m.lineWidth=.8;if(mapHas(m,'strokeRect'))m.strokeRect(-r-1.6,-r-1.6,2*r+3.2,2*r+3.2)}
+  m.restore();
+  if(large&&left&&vault&&mapHas(m,'fillText')){
+   m.textAlign='center';m.font='bold 7px KaiTi,serif';
+   mapText(m,'剩物',x,y-r-5,col);
+  }
+ }
+ for(const e of enemies){
+  if(!e.hp||e.dummy||(!e.boss&&dist(e,p)>13))continue;
+  let x=120+e.x*SCALE,y=120+e.z*SCALE;
+  if(e.boss){
+   m.fillStyle='#2a1212';
+   if(mapHas(m,'beginPath')&&mapHas(m,'arc')){m.beginPath();m.arc(x,y,5.2,0,TAU);m.fill()}
+   else m.fillRect(x-5,y-5,10,10);
+   m.fillStyle='#ff6964';
+   if(mapHas(m,'beginPath')&&mapHas(m,'arc')){m.beginPath();m.arc(x,y,4.1,0,TAU);m.fill()}
+   m.fillStyle='#1a0a0a';m.fillRect(x-2.1,y-1.2,1.5,1.5);m.fillRect(x+.6,y-1.2,1.5,1.5);
+   m.fillRect(x-1.4,y+1.2,2.8,1.1);
+   if(large&&mapHas(m,'fillText')){m.textAlign='left';m.font='bold 8px KaiTi,serif';m.textAlign='center';mapText(m,'镇山将',x,y+19,'#ffb4ae')}
+  }else{
+   m.fillStyle='#ff583c';m.fillRect(x-2,y-2,4,4);
+  }
+ }
+ for(const o of exits){
+  let x=120+o.x*SCALE,y=120+o.z*SCALE,r=large?5.2:6;
   m.fillStyle='#132227';m.fillRect(x-r-1,y-r-1,2*r+2,2*r+2);
-  m.fillStyle=o===p?'#fff':o.gate?(o.kind?exitColor(o):'#61ffbd'):o.boss?'#ff6964':o.hp?'#ff583c':RARITY[chestGrade(o)].color;
-  m.fillRect(x-r,y-r,2*r,2*r);
-  if(o.kind==='drop'){m.fillStyle='#0b2533';m.fillRect(x-4,y-3,8,2);m.fillRect(x-4,y+1,8,2)}
-  else if(o.kind==='lever'){m.fillStyle='#2a1a06';m.fillRect(x-1.5,y-4,3,8)}
-  else if(o.gate){m.fillStyle='#164c43';m.fillRect(x-3,y-3,6,6)}
-  if(o===p){
+  m.fillStyle='#61ffbd';m.fillRect(x-r,y-r,2*r,2*r);
+  m.fillStyle='#164c43';m.fillRect(x-3,y-3,6,6);
+  if(large&&mapHas(m,'fillText')){
+   m.textAlign='center';m.font='bold 7.5px KaiTi,serif';
+   let ly=o.name==='雪关'?y+15:o.name==='西渡口'?y+14:o.name==='北山门'?y-11:o.z>20?y+14:y-10;
+   let lx=o.name==='北山门'?x+16:o.name==='西渡口'?x-2:x;
+   if(o.name==='北山门')m.textAlign='left';
+   mapText(m,o.name,lx,ly,'#9dffd4');
+   m.textAlign='center';
+  }
+ }
+ {
+  let sw=LEVER_SWITCH,ex=LEVER_EXIT,drop=DROP_EXIT,st=leverMapStatus();
+  let sx=120+sw.x*SCALE,sy=120+sw.z*SCALE,gx=120+ex.x*SCALE,gy=120+ex.z*SCALE,dx=120+drop.x*SCALE,dy=120+drop.z*SCALE;
+  m.fillStyle='#132227';
+  if(mapHas(m,'beginPath')){m.beginPath();m.moveTo(sx,sy-8);m.lineTo(sx+8,sy+6);m.lineTo(sx-8,sy+6);m.fill()}
+  m.fillStyle=lever.phase==='idle'?'#fb923c':'#fde047';
+  if(mapHas(m,'beginPath')){m.beginPath();m.moveTo(sx,sy-6.4);m.lineTo(sx+6.4,sy+5);m.lineTo(sx-6.4,sy+5);m.fill()}
+  m.fillStyle='#132227';m.fillRect(gx-7,gy-7,14,14);
+  m.fillStyle=exitColor(ex);m.fillRect(gx-6,gy-6,12,12);
+  m.fillStyle='#2a1a06';m.fillRect(gx-1.5,gy-4,3,8);
+  m.fillStyle='#132227';m.fillRect(dx-7,dy-7,14,14);
+  m.fillStyle='#38bdf8';m.fillRect(dx-6,dy-6,12,12);
+  m.fillStyle='#0b2533';m.fillRect(dx-4,dy-3,8,2);m.fillRect(dx-4,dy+1,8,2);
+  if(large&&mapHas(m,'fillText')){
+   m.font='bold 7.5px KaiTi,serif';
+   m.textAlign='center';mapText(m,sw.name,sx,sy+16,'#fdba74');
+   m.textAlign='center';mapText(m,st,sx,sy+25,'#fde68a');
+   m.textAlign='center';mapText(m,ex.name+' · '+st,gx,gy-12,exitColor(ex));
+   m.textAlign='left';mapText(m,drop.name,dx+9,dy+2,'#7dd3fc');
+   m.textAlign='left';mapText(m,'仅保底安全箱',dx+9,dy+12,'#bae6fd');
+  }
+ }
+ if(large){
+  let wp=typeof seasonWaypoint==='function'?seasonWaypoint():null;
+  if(wp){
+   let x=120+wp.x*SCALE,y=120+wp.z*SCALE,pulse=.55+.45*sin(mapNow()*4.2),rr=7+4*pulse;
+   if(mapHas(m,'beginPath')){
+    m.strokeStyle='#fbbf24aa';m.lineWidth=1.2;
+    if(mapHas(m,'setLineDash'))m.setLineDash([4,3]);
+    m.beginPath();m.moveTo(120+p.x*SCALE,120+p.z*SCALE);m.lineTo(x,y);if(mapHas(m,'stroke'))m.stroke();
+    if(mapHas(m,'setLineDash'))m.setLineDash([]);
+    m.beginPath();m.arc(x,y,rr,0,TAU);m.strokeStyle='#fde68a';m.lineWidth=1.4;if(mapHas(m,'stroke'))m.stroke();
+    m.save();if(mapHas(m,'translate'))m.translate(x,y);if(mapHas(m,'rotate'))m.rotate(PI*.25);
+    m.fillStyle='#f59e0b';m.fillRect(-4.2,-4.2,8.4,8.4);
+    m.fillStyle='#fff7d6';m.fillRect(-1.6,-1.6,3.2,3.2);
+    m.restore();
+   }
+   if(mapHas(m,'fillText')){
+    let i=seasonActive(),title=i<6?SEASON_MISSIONS[i].title.replace(/^第.幕 · /,''):'赛季任务';
+    m.textAlign='left';m.font='bold 8px KaiTi,serif';
+    m.textAlign='right';mapText(m,'! '+title,x-11,y+4,'#fde68a');
+   }
+  }
+  if(mapPing){
+   let x=120+mapPing.x*SCALE,y=120+mapPing.z*SCALE;
+   if(mapHas(m,'beginPath')){
+    m.strokeStyle='#67e8f9aa';m.lineWidth=1.1;
+    if(mapHas(m,'setLineDash'))m.setLineDash([3,3]);
+    m.beginPath();m.moveTo(120+p.x*SCALE,120+p.z*SCALE);m.lineTo(x,y);if(mapHas(m,'stroke'))m.stroke();
+    if(mapHas(m,'setLineDash'))m.setLineDash([]);
+    m.fillStyle='#083344';m.beginPath();m.moveTo(x,y-9);m.lineTo(x+6,y+7);m.lineTo(x,y+3.5);m.lineTo(x-6,y+7);m.closePath();m.fill();
+    m.fillStyle='#67e8f9';m.beginPath();m.moveTo(x,y-7.2);m.lineTo(x+4.6,y+5.4);m.lineTo(x,y+2.4);m.lineTo(x-4.6,y+5.4);m.closePath();m.fill();
+   }else{m.fillStyle='#67e8f9';m.fillRect(x-4,y-4,8,8)}
+   if(mapHas(m,'fillText')){
+    m.textAlign='left';m.font='bold 8px KaiTi,serif';
+    mapText(m,'标记 '+Math.round(dist(p,mapPing))+'m',x+8,y+12,'#a5f3fc');
+   }
+  }
+ }
+ {
+  let x=120+p.x*SCALE,y=120+p.z*SCALE;
+  m.fillStyle='#fff';
+  if(mapHas(m,'beginPath')){
    m.beginPath();m.moveTo(x-5*co,y+5*si);m.lineTo(x-13*si,y-13*co);
    m.lineTo(x+5*co,y-5*si);m.fill();
-  }
+  }else m.fillRect(x-3,y-3,6,6);
  }
  m.restore();
 }
@@ -4010,6 +4495,7 @@ function showMap(){
  if(mode==='chart')return closeMap();
  if(!raid||!['run','ready'].includes(mode))return;
  closeLoot();
+ closeSeasonPanel();
  releaseMouseLook();
  openingMode=mode;chartRoute=route;clearInput();mode='chart';
  $('atlas').hidden=false;
@@ -4019,16 +4505,39 @@ function showMap(){
  $('exitRoute').textContent='前往'+closest(exits).name+' · '+Math.ceil(dist(p,closest(exits)))+' 米';
  $('lootRoute').disabled=!chests.some(c=>!c.used);
  $('huntRoute').disabled=!wanted||wanted.hp<=0;
- paintMap($('bigMap').getContext('2d'),true);
+ paintTactical();
 }
-function clickMap(e){
- let r=$('bigMap').getBoundingClientRect();
+function paintTactical(){
+ let el=$('bigMap');
+ if(!el||typeof el.getContext!=='function')return;
+ paintMap(el.getContext('2d'),true);
+}
+function mapFromEvent(e){
+ let el=$('bigMap');
+ if(!el||typeof el.getBoundingClientRect!=='function')return null;
+ let r=el.getBoundingClientRect();
+ if(!r||!r.width||!r.height)return null;
  let x=clamp(((e.clientX-r.left)/r.width*240-120)/SCALE,-63,63);
  let z=clamp(((e.clientY-r.top)/r.height*240-120)/SCALE,-63,63);
  let spot={x,z},picked=closest([...exits,...specialExits,...chests.filter(c=>!c.used)],spot);
- if(picked&&dist(spot,picked)<4.2)spot=picked;
+ if(picked&&dist(spot,picked)<4.2)spot={x:picked.x,z:picked.z,name:picked.name||region(picked.x,picked.z)};
  else for(let [u,v,w] of walls)if(abs(x-u)<w+.5&&abs(z-v)<.7)spot.z=v+1;
- closeMap(spot);
+ return spot;
+}
+function clickMap(e){
+ let spot=mapFromEvent(e);if(!spot)return;
+ if(e&&e.shiftKey){closeMap(spot);return}
+ mapPing={x:spot.x,z:spot.z};
+ if(mode==='chart')paintTactical();
+}
+function dblMap(e){
+ if(e&&typeof e.preventDefault==='function')e.preventDefault();
+ let spot=mapFromEvent(e);if(spot)closeMap(spot);
+}
+function clearMapPing(e){
+ if(e&&typeof e.preventDefault==='function')e.preventDefault();
+ mapPing=null;
+ if(mode==='chart')paintTactical();
 }
 function hudExtra(live){
  $('brief').hidden=!live;
@@ -4053,6 +4562,9 @@ $('lootRoute').onclick=()=>closeMap(closest(chests.filter(c=>!c.used)));
 $('huntRoute').onclick=()=>closeMap(wanted);
 $('iceRoute').onclick=()=>closeMap({x:0,z:-48,name:'听雪岭'});
 $('bigMap').onclick=clickMap;
+$('bigMap').ondblclick=dblMap;
+$('bigMap').oncontextmenu=clearMapPing;
+$('mapSeason').onclick=()=>openSeasonPanel();
 $('unfold').onclick=showMap;
 $('evac').onclick=()=>{if(canExtract())setRoute(closest(exits))};
 $('closeMap').onclick=()=>closeMap(chartRoute);
@@ -4170,12 +4682,13 @@ function bagHTML(){
 // Put an item in the bag. A full bag swaps out its cheapest item when the new one is worth more.
 function stow(it){
  let obj={name:it.name,price:it.price,rarity:it.rarity};
- if(bag.length<4+rank){bag.push(obj);return {gain:it.price,out:null}}
+ if(bag.length<4+rank){bag.push(obj);seasonGot(obj);return {gain:it.price,out:null}}
  let low=0;
  for(let i=1;i<bag.length;i++)if(bag[i].price<bag[low].price)low=i;
  let out=bag[low];
  if(it.price<=out.price)return null;
  bag[low]=obj;
+ seasonGot(obj);
  return {gain:it.price-out.price,out};
 }
 // Safe box: two slots kept through death, banked with the bag on any extraction.
@@ -4216,6 +4729,7 @@ function takeToSafe(i){
   safeBox[low]=obj;
   c.items[i]={name:out.name,price:out.price,rarity:out.rarity||0,shown:true,taken:false};
  }else{safeBox.push(obj);it.taken=true}
+ seasonGot(obj);seasonEvent('safe',obj);
  safeClink();
  lootHint('🔒 '+it.name+' 锁入安全箱'+(out?' · '+out.name+' 退回箱中':'')+' · 阵亡亦不丢失',it.rarity>=3?'r'+it.rarity:'');
  if(!settleChest(c))renderLoot();
@@ -4230,6 +4744,7 @@ function bagToSafe(ref){
   if(it.price<=safeBox[low].price){invHint('安全箱已满 · '+it.name+' 不及箱中最廉之物');tone(220,180,.12,.03);refreshInv();return false}
   bag[i]=safeBox[low];safeBox[low]=it;
  }
+ seasonEvent('safe',it);
  safeClink();invHint('🔒 '+it.name+' 存入安全箱');refreshInv();
  return true;
 }
@@ -4390,6 +4905,8 @@ function renderLoot(){
  $('lootTitle').textContent=chestName(c)+' · '+RARITY[chestGrade(c)].label;
  $('lootSub').textContent=(c.zone?c.zone.name+' · '+c.zone.tag:region(c.x,c.z)+' · 外围')+'　剩 '+left.length+' 件';
  $('lootCard').dataset.zone=c.zoneTier||0;
+ let kind=chestArtKind(c);$('lootCard').dataset.kind=kind;
+ let chestArt=$('lootChestArt');if(chestArt){chestArt.src=chestArtURI(kind);chestArt.alt=''}
  $('lootBagInfo').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两　'+rarityText(bag);
  $('lootTally').textContent=seen.length?'箱中 '+rarityText(seen):'';
  let list=$('lootList');list.replaceChildren();lootBar=null;lootPct=-1;
@@ -4538,18 +5055,271 @@ function lootKey(k,e){
 $('lootAll').onclick=takeAll;
 $('lootClose').onclick=$('lootLeave').onclick=()=>closeLoot();
 $('lootModal').onclick=e=>{if(e.target===$('lootModal'))closeLoot()};
+$('seasonBtn').onclick=()=>toggleSeasonPanel();
+$('seasonHud').onclick=()=>openSeasonPanel();
+$('seasonClose').onclick=()=>closeSeasonPanel();
+$('seasonClaim').onclick=()=>claimSeasonReward();
+ $('seasonPanel').onclick=e=>{if(e.target===$('seasonPanel'))closeSeasonPanel()};
+if($('mapSeason'))$('mapSeason').onclick=()=>openSeasonPanel();
 function zoneWatch(dt){
  zoneBanner=max(0,zoneBanner-dt);
  let z=lootZoneAt(p.x,p.z);
  if(z===lootZone)return;
  if(lootZone)zoneSeen[lootZone.id]=clock;
  lootZone=z;
+ if(z)seasonEvent('zone',z);
  if(!z||clock-(zoneSeen[z.id]??-99)<8)return;
  zoneBanner=2.8;
  $('zoneBanner').textContent='踏入高物资区 · '+z.name+'　'+z.tag;
  $('zoneBanner').dataset.tier=z.tier;
  tone(z.tier>1?196:262,z.tier>1?294:392,.34,.042,'triangle');
 }
+const SEASON_MISSIONS=[
+ {title:'第一幕 · 初入云岚',reward:80,objs:['踏入云岚谷并搜刮任意 2 个宝箱','或成功撤离 1 次'],
+  brief:'客官远来，先听老朽一言。云岚谷近来夜夜起风，落霞台上的旧匣被人翻过，连守匣的木闩都断了。踏风阁不问出身，只问你敢不敢走进谷口。先搜两只寻常宝箱，认一认这谷里的斤两；若觉得锋芒未露，也可寻一处绿圈撤离，把命带回来，再谈后面的事。',
+  epi:'沈清辞抚须一笑：匣开了，路也认了。云岚谷不留闲人，从今日起，你已算踏风阁的记名客。下一幕，该听刀了。'},
+ {title:'第二幕 · 听风辨刃',reward:120,objs:['战局中以红光振刀成功振刀敌人 1 次','或处决敌人 1 次'],
+  brief:'谷中守卫并非寻常山贼。他们会蓄起蓝光，那是霸体一击，寻常招架挡不住。踏风阁的规矩是：见红光起，便以振刀相迎——Z 或鼠标中键，在蓝光落下前截住对方。若已缴械，再按 F 处决，也算听懂了这谷里的刃语。刀要快，心要比刀更快。',
+  epi:'沈清辞将一枚铜钱按在案上：好。你听见了。红光一闪，不是杀机，是破绽。往后禁地里的刀，只会更密。'},
+ {title:'第三幕 · 禁地探秘',reward:160,objs:['踏入藏锋秘藏殿、听雪秘阁或芦洲宝库','并获得 1 件紫品及以上物资'],
+  brief:'云岚有三处禁地：北面藏锋秘藏殿，西岭听雪秘阁，东洲芦洲宝库。那里的箱子不再是寻常木匣，守军也更狠。老朽要你亲自踏进去，并且把一件紫品或更好的东西拿到手里——入囊或锁进安全箱都算。只看见不算，摸过箱盖也不算。禁地的风，会把胆怯的人吹出来。',
+  epi:'沈清辞展开一张旧图：紫气入囊，说明你已摸到云岚的骨。可骨上还有锁。下一幕，教你把真正值钱的东西藏进不会丢掉的地方。'},
+ {title:'第四幕 · 绝境藏锋',reward:200,objs:['将 1 件蓝品及以上物资存入安全箱','并通过任意撤离点安全带出（含拉闸或丢包）'],
+  brief:'搜打撤最怕的不是遇敌，是功亏一篑。安全箱只有两格，阵亡也不掉。老朽要你把一件蓝品及以上的物资锁进去，再从任意撤离点离开——西渡口、北山门、雪关、芦洲码头均可，拉闸后的烽火暗闸、丢包密道也算。人可以空手，锋必须带出。',
+  epi:'沈清辞点头：藏得住，才走得远。安全箱里的东西，才是你在这谷里真正的家底。可谷心还有一位镇山将，他守着龙渊赤金宝匣。'},
+ {title:'第五幕 · 镇山破阵',reward:280,objs:['击败主殿 Boss 镇山将','并开启其龙渊赤金宝匣'],
+  brief:'藏锋殿深处，镇山将披金甲而立。他不是赏金榜上的普通守卫，是这座山自己立下的阵眼。击败他，再打开他身后那只龙渊赤金宝匣——秘藏殿里唯一的红匣。刀要硬，甲要厚，药要留。破了这阵，云岚的门才算真正向你打开。',
+  epi:'沈清辞沉默片刻，才道：镇山将倒了，赤金匣也开了。谷中老人说，能做到这一步的，十年未必有一个。最后一幕，是问鼎。'},
+ {title:'第六幕 · 踏风问鼎',reward:400,titleUnlock:'云岚踏风客',objs:['单局带出总价值达到 1200 两，或搜获 1 件金/红秘宝','并完成拉闸撤离'],
+  brief:'最终一幕，不问胆量，问手段。你须在同一局里，带出总价值一千二百两，或者真正拿到一件金品、红品秘宝；并且走拉闸之路——先到烽火机关台拉闸，等暗闸开启，再从烽火暗闸撤出。绿圈太安稳，配不上这一季的终章。做成了，踏风阁便授你称号「云岚踏风客」。',
+  epi:'沈清辞郑重一揖：秘卷至此合页。云岚的风会记住你的名字。从今往后，江湖上若有人问起踏风阁的客，老朽便答——云岚踏风客，已经出山。'}
+];
+function seasonBlank(){
+ return {v:1,active:0,done:[0,0,0,0,0,0],claimed:[0,0,0,0,0,0],title:'',
+  p:{entered:0,chests:0,extracted:0,counter:0,finish:0,zone:0,purple:0,safeBlue:0,escaped:0,boss:0,vault:0,haul:0,gold:0,lever:0}};
+}
+let season=seasonBlank();
+function seasonInt(v){v=floor(+v);return Number.isFinite(v)?clamp(v,0,1e6):0}
+function loadSeason(){
+ season=seasonBlank();
+ try{
+  let raw=JSON.parse(localStorage.getItem(SEASON_KEY)||'null');
+  if(!raw||typeof raw!=='object')return season;
+  let d=seasonBlank();
+  d.active=clamp(seasonInt(raw.active),0,6);
+  for(let i=0;i<6;i++){d.done[i]=raw.done&&raw.done[i]?1:0;d.claimed[i]=raw.claimed&&raw.claimed[i]?1:0}
+  d.title=raw.title==='云岚踏风客'?'云岚踏风客':'';
+  if(raw.p&&typeof raw.p==='object')for(let k of Object.keys(d.p))d.p[k]=seasonInt(raw.p[k]);
+  let n=0;while(n<6&&d.claimed[n])n++;
+  d.active=n;
+  if(n>=6)d.title='云岚踏风客';
+  season=d;
+ }catch{season=seasonBlank()}
+ return season;
+}
+function saveSeason(){
+ try{localStorage.setItem(SEASON_KEY,JSON.stringify(season))}catch{}
+}
+function seasonActive(){
+ let i=0;while(i<6&&season.claimed[i])i++;
+ season.active=i;return i;
+}
+function seasonNeed(){
+ let i=seasonActive(),p=season.p;
+ if(i===0)return (p.entered&&p.chests>=2)||p.extracted?1:0;
+ if(i===1)return p.counter||p.finish?1:0;
+ if(i===2)return p.zone&&p.purple?1:0;
+ if(i===3)return p.safeBlue&&p.escaped?1:0;
+ if(i===4)return p.boss&&p.vault?1:0;
+ if(i===5)return (p.lever||seasonRaidLever)&&((p.haul>=1200||seasonRaidHaul>=1200)||p.gold||seasonRaidGold)?1:0;
+ return 1;
+}
+function seasonMark(){
+ let i=seasonActive();
+ if(i>=6||season.done[i]||season.claimed[i])return;
+ if(!seasonNeed())return;
+ season.done[i]=1;saveSeason();
+ if(interactiveLoot)say('赛季秘卷 · '+SEASON_MISSIONS[i].title+' 可领取',2.2,'#fde68a');
+}
+function seasonGot(it){
+ if(!it)return;
+ if((it.rarity||0)>=3)seasonRaidGold=true;
+ seasonEvent('item',it);
+}
+function seasonEvent(type,data){
+ if(!season||typeof season!=='object')loadSeason();
+ let i=seasonActive();
+ if(i>=6||season.claimed[i]||season.done[i])return;
+ let p=season.p;
+ if(i===0){
+  if(type==='depart')p.entered=1;
+  if(type==='chest')p.chests=min(2,p.chests+1);
+  if(type==='extract')p.extracted=1;
+ }else if(i===1){
+  if(type==='counter')p.counter=1;
+  if(type==='finish')p.finish=1;
+ }else if(i===2){
+  if(type==='zone')p.zone=1;
+  if(type==='item'&&(data?.rarity||0)>=2)p.purple=1;
+ }else if(i===3){
+  if(type==='safe'&&(data?.rarity||0)>=1)p.safeBlue=1;
+  if(type==='extract'){
+   let box=data?.safe||safeBox;
+   if(box&&box.some(a=>(a.rarity||0)>=1))p.safeBlue=1;
+   p.escaped=1;
+  }
+ }else if(i===4){
+  if(type==='boss')p.boss=1;
+  if(type==='chest'&&data&&data.zoneTier===2&&data.tier===3)p.vault=1;
+ }else if(i===5){
+  if(type==='item'&&(data?.rarity||0)>=3){seasonRaidGold=true;p.gold=1}
+  if(type==='extract'){
+   p.gold=seasonRaidGold?1:0;
+   p.haul=data?.haul||0;
+   p.lever=data?.kind==='lever'?1:0;
+   seasonRaidHaul=p.haul;seasonRaidLever=!!p.lever;
+  }
+ }
+ saveSeason();
+ seasonMark();
+}
+function seasonProgress(){
+ let i=seasonActive(),p=season.p,m=SEASON_MISSIONS[i]||null,cur=0,need=1,label='';
+ if(i===0){cur=p.extracted?2:min(2,p.chests);need=2;label=cur+'/2'}
+ else if(i===1){cur=p.counter||p.finish?1:0;need=1;label=cur+'/1'}
+ else if(i===2){cur=(p.zone?1:0)+(p.purple?1:0);need=2;label=cur+'/2'}
+ else if(i===3){cur=(p.safeBlue?1:0)+(p.escaped?1:0);need=2;label=cur+'/2'}
+ else if(i===4){cur=(p.boss?1:0)+(p.vault?1:0);need=2;label=cur+'/2'}
+ else if(i===5){cur=((p.lever||seasonRaidLever)?1:0)+(((p.haul>=1200||seasonRaidHaul>=1200)||p.gold||seasonRaidGold)?1:0);need=2;label=cur+'/2'}
+ else{cur=1;need=1;label='完成'}
+ return {active:i,done:season.done.slice(),claimed:season.claimed.slice(),title:season.title,complete:i>=6,
+  chapter:m,progress:{cur,need,label,flags:{...p}},claimable:i<6&&!!season.done[i]&&!season.claimed[i]};
+}
+function seasonChime(){
+ noteAt(0,523,528,.14,.05,'triangle');noteAt(.08,659,664,.16,.052,'triangle');
+ noteAt(.16,784,790,.2,.055);noteAt(.26,1046,1054,.36,.06);burstSound(4800,.22,.05,true);
+}
+function claimSeasonReward(){
+ let i=seasonActive();
+ if(i>=6||!season.done[i]||season.claimed[i])return false;
+ season.claimed[i]=1;
+ bank+=SEASON_MISSIONS[i].reward;
+ if(i===5)season.title='云岚踏风客';
+ season.p=seasonBlank().p;
+ seasonActive();
+ save();saveSeason();seasonChime();
+ if(interactiveLoot)say(i===5?'赛季完成 · 称号「云岚踏风客」':'领取 '+SEASON_MISSIONS[i].reward+' 两 · 下一幕已开启',2.2,'#fde68a');
+ if(seasonOpen)renderSeasonPanel();
+ return true;
+}
+function seasonWaypoint(){
+ let i=seasonActive();
+ if(i>=6)return null;
+ if(i===0){
+  let open=chests.filter(c=>!c.used&&!c.searched);
+  let c=open.length?closest(open):null;
+  return c?{x:c.x,z:c.z,name:chestName(c)}:{x:0,z:19,name:'云岚谷口'};
+ }
+ if(i===1){
+  let live=enemies.filter(e=>e.hp>0&&!e.dummy);
+  let e=live.length?closest(live):wanted;
+  return e?{x:e.x,z:e.z,name:e.boss?'镇山将':'守卫'}: {x:0,z:-21,name:'镇山将'};
+ }
+ if(i===2){
+  let z=lootZone||LOOT_ZONES[0];
+  return {x:z.x,z:z.z,name:z.name};
+ }
+ if(i===3){
+  let all=[...exits,LEVER_EXIT,DROP_EXIT],e=closest(all);
+  return e?{x:e.x,z:e.z,name:e.name}:{x:exits[0].x,z:exits[0].z,name:exits[0].name};
+ }
+ if(i===4){
+  let c=chests.find(c=>c.zoneTier===2&&c.tier===3)||{x:0,z:-22};
+  return {x:c.x,z:c.z,name:wanted&&wanted.hp>0?'镇山将':'龙渊赤金宝匣'};
+ }
+ return lever.phase==='open'?{x:LEVER_EXIT.x,z:LEVER_EXIT.z,name:LEVER_EXIT.name}:{x:LEVER_SWITCH.x,z:LEVER_SWITCH.z,name:LEVER_SWITCH.name};
+}
+function seasonHudLine(){
+ let i=seasonActive();
+ if(i>=6)return '赛季完成 · 云岚踏风客';
+ let m=SEASON_MISSIONS[i],p=season.p,label='';
+ if(season.done[i])return m.title+'　可领取　·　N 赛季秘卷';
+ if(i===0)label=(p.extracted?2:min(2,p.chests))+'/2';
+ else if(i===1)label=(p.counter||p.finish?1:0)+'/1';
+ else if(i===2)label=((p.zone?1:0)+(p.purple?1:0))+'/2';
+ else if(i===3)label=((p.safeBlue?1:0)+(p.escaped?1:0))+'/2';
+ else if(i===4)label=((p.boss?1:0)+(p.vault?1:0))+'/2';
+ else label=(((p.lever||seasonRaidLever)?1:0)+(((p.haul>=1200||seasonRaidHaul>=1200)||p.gold||seasonRaidGold)?1:0))+'/2';
+ return m.title+'　'+label+'　·　N 赛季秘卷';
+}
+function updateSeasonHud(live){
+ let el=$('seasonHud');if(!el)return;
+ let show=interactiveLoot&&live&&raid&&mode!=='chart'&&!seasonOpen;
+ el.hidden=!show;
+ if(!show)return;
+ let t=seasonHudLine();
+ if(seasonHudText!==t){seasonHudText=t;el.textContent=t}
+ let claim=seasonActive()<6&&season.done[season.active]?'1':'0';
+ if(el.dataset.claim!==claim)el.dataset.claim=claim;
+}
+function seasonFillLetter(){
+ let box=$('seasonLetter');if(!box)return;
+ box.replaceChildren();
+ let s=seasonProgress(),i=s.active,m=SEASON_MISSIONS[min(i,5)];
+ let show=i>=6?SEASON_MISSIONS[5]:m;
+ box.appendChild(elt('h3','',i>=6?'赛季完成 · 云岚踏风客':show.title));
+ box.appendChild(elt('p','',i>=6?SEASON_MISSIONS[5].epi:show.brief));
+ if(i<6&&season.done[i])box.appendChild(elt('p','',show.epi));
+ if(i>=6)box.appendChild(elt('p','','称号已解锁：「云岚踏风客」'));
+ else{
+  let obj=elt('div','seasonObj');
+  obj.appendChild(elt('b','','目标 · '+s.progress.label));
+  for(const line of show.objs)obj.appendChild(elt('div','',line));
+  let bar=elt('div','seasonBar');bar.id='seasonBar';
+  let fill=elt('i','');fill.style.width=Math.round(100*s.progress.cur/s.progress.need)+'%';
+  bar.appendChild(fill);obj.appendChild(bar);box.appendChild(obj);
+  box.appendChild(elt('div','seasonReward','奖励　'+show.reward+' 两'+(show.titleUnlock?'　·　称号「'+show.titleUnlock+'」':'')));
+ }
+ box.appendChild(elt('div','','沈清辞'));
+ let seal=elt('div','','沈清辞');seal.id='seasonSeal';box.appendChild(seal);
+}
+function renderSeasonPanel(){
+ let list=$('seasonList');if(!list)return;
+ list.replaceChildren();
+ let s=seasonProgress();
+ SEASON_MISSIONS.forEach((m,i)=>{
+  let state=season.claimed[i]?'claimed':season.done[i]?'done':i===s.active?'active':i<s.active?'claimed':'locked';
+  let li=elt('li','');li.dataset.state=state;
+  li.appendChild(elt('b','',m.title));
+  li.appendChild(elt('small','',state==='locked'?'未启':state==='active'?(season.done[i]?'可领取':'进行中'):state==='done'?'可领取':'已领取'));
+  list.appendChild(li);
+ });
+ seasonFillLetter();
+ let btn=$('seasonClaim');
+ if(btn){
+  let ready=s.claimable;
+  btn.disabled=!ready;
+  btn.className=ready?'on':'';
+  btn.textContent=s.complete?'赛季已完成':ready?(s.active===5?'领取奖励 / 解锁称号':'领取奖励 / 开启下一幕'):'领取奖励 / 开启下一幕';
+ }
+}
+function openSeasonPanel(){
+ if(seasonOpen)return;
+ if(lootChest)closeLoot();
+ if(mode==='chart')closeMap();
+ releaseMouseLook();clearInput();
+ seasonOpen=true;
+ renderSeasonPanel();
+ $('seasonPanel').hidden=false;
+}
+function closeSeasonPanel(){
+ if(!seasonOpen)return;
+ seasonOpen=false;
+ $('seasonPanel').hidden=true;
+ clearInput();
+}
+function toggleSeasonPanel(){seasonOpen?closeSeasonPanel():openSeasonPanel()}
+loadSeason();
 // Regular gates and chests always win F; special exits answer only when nothing else is in reach.
 function nearby(){
  if(p.y>.2||pull)return null;
@@ -4612,6 +5382,7 @@ function extract(c){
  lastExtract=c.kind||'normal';dropped=[];
  if(c.kind==='drop'){dropped=bag;bag=[]}
  earned=total()+safeTotal()+prize();bank+=earned;extracts++;save();
+ seasonEvent('extract',{kind:lastExtract,haul:haulTotal(),safe:safeBox});
  tone(432,990,.59,.067);pause('won');
 }
 function heal(){
@@ -4639,6 +5410,7 @@ function advanceRaid(dt){
   if(c.gate)extract(c);
   else{
    c.searched=true;opened++;populateChest(c);lootRev++;
+   seasonEvent('chest',c);
    let sup=takeSupplies(c);
    if(interactiveLoot){openLoot(c);if(sup)supplyHint(sup)}else autoLoot(c,sup);
   }
@@ -5510,6 +6282,7 @@ function triggerCounter(e){
   ripples.push({x:e.x,z:e.z,y:.9,life:.37,max:3.1,m:weapon,dir:p.dir,motion:'counter',tint:RED_TINT});
   sparks(e,0xff3b30,26);sparks(p,0xffe08a,12);
   damage(e,28,true);
+  seasonEvent('counter',e);
   say(e.hp>0?'振刀缴械 · 按 F 处决！':'振刀绝杀！',1.8,'#ff6b6b');
 }
 // Finishers reuse each weapon's charged motion with their own damage; arts[] keeps its 18 entries.
@@ -5533,6 +6306,7 @@ function executeFinisher(e){
   cueMove(art.name,4,weapon,art.duration);
   tempo=max(tempo,.35);zoomPulse=.9;redFlash=max(redFlash,.25);
   tone(320,960,.22,.055,'triangle');burstSound(4800,.28,.18,true);
+  seasonEvent('finish',e);
   say('处 决 · '+art.name,1.2,'#ff7373');
 }
 function finisherStrike(cast,hit){
@@ -6062,6 +6836,7 @@ $('heavy').textContent=compact?'变招':'K 变招';
 $('focusBtn').textContent=(compact?'':'X ')+(lock?'解锁':'锁敌');
 $('focusBtn').className=lock?'hot':'';
 hudExtra(live);
+ updateSeasonHud(live);
  if(raid&&!model&&!live)$('state').textContent=zone()+'　击败 '+kills;
  if(!live){$('state').style.color='';$('zoneBanner').hidden=true;return}
  let t=max(0,Math.ceil(deadline-clock)),c=nearby();
@@ -6097,6 +6872,24 @@ hudExtra(live);
    let label=(sp?(o.lever?'机关':o.kind==='drop'?'丢包撤':lever.phase==='open'?'暗闸 · 开':'暗闸'):o.gate?'撤离':o.searched?'剩物':chestName(o))+' '+Math.round(d)+'m';
    ctx.font='bold 15px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#120c0acc';ctx.strokeText(label,x-28,y);
    ctx.fillStyle=o.lever?'#fdba74':o.kind?exitColor(o):o.gate?'#8dffdc':RARITY[chestGrade(o)].color;ctx.fillText(label,x-28,y)
+  }
+ }
+ if(mapPing){
+  let d=dist(p,mapPing),label='标记 '+Math.round(d)+'m';
+  let [x,y,k]=project(mapPing.x,1.7,mapPing.z);
+  ctx.font='bold 15px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#08202acc';
+  if(k>0&&x>18&&x<W-18&&y>18&&y<H-18){
+   ctx.strokeText(label,x-28,y);ctx.fillStyle='#67e8f9';ctx.fillText(label,x-28,y);
+   ctx.fillStyle='#083344';ctx.beginPath();ctx.moveTo(x,y-22);ctx.lineTo(x+7,y-8);ctx.lineTo(x,y-12);ctx.lineTo(x-7,y-8);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x+5,y-10);ctx.lineTo(x,y-13);ctx.lineTo(x-5,y-10);ctx.closePath();ctx.fill();
+  }else{
+   let ang=atan2((mapPing.x-p.x)*co-(mapPing.z-p.z)*si,(mapPing.x-p.x)*si+(mapPing.z-p.z)*co);
+   let ex=clamp(W*.5+sin(ang)*(W*.42),28,W-28),ey=clamp(H*.48-cos(ang)*(H*.34),36,H-48);
+   ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);
+   ctx.fillStyle='#083344';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(9,10);ctx.lineTo(0,5);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(6.5,7);ctx.lineTo(0,3);ctx.lineTo(-6.5,7);ctx.closePath();ctx.fill();
+   ctx.restore();
+   ctx.strokeText(label,ex-28,ey+22);ctx.fillStyle='#a5f3fc';ctx.fillText(label,ex-28,ey+22);
   }
  }
  ctx.restore();
@@ -6278,6 +7071,7 @@ function actor(x, z, kind, hp) {
       if (!document.fullscreenEnabled) $('fullBtn').hidden = true;
       function reset() {
         closeLoot();
+        closeSeasonPanel();
         releaseMouseLook();
         clearHunt();
  raid=false;bag=[];safeBox=[];meds=freeze=kick=armorPowders=0;pending=job=armorJob=null;numbers=[];grappleSpools=SPOOL_MAX;
@@ -6331,6 +7125,7 @@ function actor(x, z, kind, hp) {
       }
       function pause(t) {
         closeLoot();
+        closeSeasonPanel();
         releaseMouseLook();
         if (
           mode == 'model' ||
@@ -6490,6 +7285,7 @@ function actor(x, z, kind, hp) {
         if (e.hp <= 0) {
           kills++;if(raid)loot(e.boss?3:e.kind===2?2:1);
           let spool=addSpools(e.boss?2:1);if(spool)message+=' · 线轴 +'+spool;
+          if(raid&&e.boss)seasonEvent('boss',e);
           if(raid&&e.boss&&p.armorMax>0){equipArmor(4);armorPowders=min(POWDER_MAX,armorPowders+2);armorFlash=.3;say('斩镇山将 · 换上金甲',1.8,'#fbbf24')}
           sparks(e, 0xff6835, 21);
           p.r = max(0, p.r - 1);
@@ -6927,6 +7723,12 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
       window.addEventListener('keydown', e => {
         if (e.repeat) return;
         let k=e.code;
+        if(seasonOpen){
+          if(k==='Escape'||k==='KeyN'){e.preventDefault?.();closeSeasonPanel()}
+          else e.preventDefault?.();
+          return;
+        }
+        if(k==='KeyN'){e.preventDefault?.();toggleSeasonPanel();return}
         if(lootChest&&lootKey(k,e))return;
         if(mode==='chart'){
           if(['KeyM','Escape','KeyB'].includes(k))closeMap(chartRoute);
@@ -7009,7 +7811,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
         } else if (e.pointerType === 'mouse' && mode === 'run') aimAt(e);
       };
       screenEl.onpointerdown = e => {
-        if (lootChest) return;
+        if (lootChest||seasonOpen) return;
         if (mode === 'model') {
           drag = e.clientX;
           dragPointer = e.pointerId;
@@ -7168,6 +7970,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
         }
         // A frozen scene is redrawn only when entering it, after input, or after a resize.
         if (idle && idleMode === mode && !idleDirty) {
+          if(mode==='chart'&&ms-lastMapPaint>48){lastMapPaint=ms;paintTactical()}
           last = ms;
           requestAnimationFrame(loop);
           return;
