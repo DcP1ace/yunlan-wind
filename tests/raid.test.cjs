@@ -2370,3 +2370,88 @@ test('drawSwordArray and flowFX render flying swords only while ultimate is acti
   assert.ok(res.flowCalls>=res.expectedCalls,'flowFX calls '+res.flowCalls);
   assert.equal(res.flowFinite,true);
 });
+
+test('glCanvas exists and Node stub boots in graceful 2D fallback where draw() does not throw',()=>{
+  const html=readFileSync(resolve(__dirname,'../dist/index.html'),'utf8');
+  assert.ok(html.includes('id="glCanvas"'));
+  const res=run(`
+    const stub2d=g=>Object.assign(g,{
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      createLinearGradient:()=>({addColorStop(){}}),
+      createRadialGradient:()=>({addColorStop(){}}),
+      fillRect(){},strokeRect(){},clearRect(){},putImageData(){},drawImage(){},
+      save(){},restore(){},translate(){},rotate(){},scale(){},
+      beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},rect(){},roundRect(){},
+      quadraticCurveTo(){},bezierCurveTo(){},clip(){},fill(){},stroke(){},fillText(){},strokeText(){},setLineDash(){}
+    });
+    const origCreate=document.createElement;
+    document.createElement=(...a)=>{const el=origCreate(...a);const g=stub2d({});el.getContext=()=>g;return el};
+    stub2d(ctx);stub2d(sky);
+    const mapCtx=stub2d({});$('map').getContext=()=>mapCtx;
+    const bootActive=window.__glActive;
+    const bootReason=window.__glStats.fallbackReason;
+    resize();
+    const afterResizeActive=window.__glActive;
+    draw();
+    start();
+    draw();
+    window.__glDebug.force2D(true);
+    return {bootActive,bootReason,afterResizeActive,afterForceActive:window.__glActive};
+  `);
+  assert.equal(res.bootActive,false);
+  assert.equal(res.bootReason,'no-webgl2');
+  assert.equal(res.afterResizeActive,false);
+  assert.equal(res.afterForceActive,false);
+});
+
+test('WebGL shaderSources() returns vertex and fragment shaders with void main for all programs',()=>{
+  const src=run(`return window.__glTest.shaderSources()`);
+  for(const name of ['shadow','sky','lit','water','vfx']){
+    for(const stage of ['VS','FS']){
+      const key=name+stage;
+      assert.equal(typeof src[key],'string',key+' must be a string');
+      assert.ok(src[key].includes('void main'),key+' must contain void main');
+    }
+  }
+});
+
+test('WebGL staticSummary() reports finite buffers with positive solid, water and raid vertex counts',()=>{
+  const summary=run(`return window.__glTest.staticSummary()`);
+  assert.equal(summary.finite,true);
+  assert.ok(summary.solidVerts>0,'solidVerts '+summary.solidVerts);
+  assert.ok(summary.waterVerts>0,'waterVerts '+summary.waterVerts);
+  assert.ok(summary.raidVerts>0,'raidVerts '+summary.raidVerts);
+  assert.ok(summary.staticTris>0,'staticTris '+summary.staticTris);
+});
+
+test('WebGL dynamic frame, hero and boss mesh builders produce finite non-empty geometry',()=>{
+  const res=run(`
+    depart();start();
+    const dyn=window.__glTest.buildDynamicFrameData(false);
+    const hero=window.__glTest.buildHeroTris(false);
+    const boss=window.__glTest.buildBossTris();
+    return {
+      solidFinite:window.__glTest.checkFinite(dyn.solidVerts),
+      doubleFinite:window.__glTest.checkFinite(dyn.doubleVerts),
+      vfxFinite:window.__glTest.checkFinite(dyn.vfxVerts),
+      solidCount:dyn.solidCount,
+      doubleCount:dyn.doubleCount,
+      heroSolidSpan:dyn.ranges.heroSolid1-dyn.ranges.heroSolid0,
+      bossSolidSpan:dyn.ranges.bossSolid1-dyn.ranges.bossSolid0,
+      hero,
+      boss
+    };
+  `);
+  assert.equal(res.solidFinite,true);
+  assert.equal(res.doubleFinite,true);
+  assert.equal(res.vfxFinite,true);
+  assert.ok(res.solidCount>0,'solidCount '+res.solidCount);
+  assert.ok(res.doubleCount>0,'doubleCount '+res.doubleCount);
+  assert.ok(res.heroSolidSpan>0,'heroSolidSpan '+res.heroSolidSpan);
+  assert.ok(res.bossSolidSpan>0,'bossSolidSpan '+res.bossSolidSpan);
+  assert.equal(res.hero.finite,true);
+  assert.ok(res.hero.tris>0,'hero.tris '+res.hero.tris);
+  assert.equal(res.boss.finite,true);
+  assert.ok(res.boss.tris>0,'boss.tris '+res.boss.tris);
+});

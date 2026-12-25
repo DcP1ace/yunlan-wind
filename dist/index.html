@@ -12,7 +12,10 @@
       .showroom #menu,
       .showroom #stick,
       .showroom #touch,
-      .showroom #stats {
+      .showroom #stats,
+      .showroom #radar,
+      .showroom #brief,
+      .showroom #cmd {
         display: none;
       }
       .showroom footer {
@@ -52,6 +55,14 @@
         width: 100%;
         height: 100%;
         display: block;
+      }
+      #glCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
       }
       #ui {
         pointer-events: none;
@@ -1354,6 +1365,7 @@ button{border-radius:1px;background:#091922a6}
       </style>
   </head>
   <body>
+    <canvas id="glCanvas" aria-hidden="true"></canvas>
     <canvas id="screen"></canvas>
     <div id="ui">
       <header>
@@ -1488,6 +1500,7 @@ button{border-radius:1px;background:#091922a6}
       'use strict';
       const $ = id => document.getElementById(id),
         screenEl = $('screen'),
+        glCanvasEl = $('glCanvas'),
         ctx = screenEl.getContext('2d'),
         bg = document.createElement('canvas'),
         sky = bg.getContext('2d');
@@ -1541,7 +1554,16 @@ button{border-radius:1px;background:#091922a6}
         buf = new Uint32Array(frame.data.buffer);
         Z = new Float32Array(W * H);
         buildAtlas();
-        paintSky();
+        const glDpr = clamp(min(devicePixelRatio || 1, 1.75) * (typeof glScale === 'number' ? glScale : 1), 0.75, 1.75);
+        if (glCanvasEl) {
+          glCanvasEl.width = max(1, Math.round(innerWidth * glDpr));
+          glCanvasEl.height = max(1, Math.round(innerHeight * glDpr));
+        }
+        try { if (typeof glEnsure === 'function') glEnsure(); } catch (err) {
+          if (typeof glRenderer !== 'undefined' && glRenderer) glRenderer.fallback(err && err.message ? String(err.message) : 'init');
+        }
+        if (!window.__glActive) paintSky();
+        else if (typeof glRenderer !== 'undefined' && glRenderer) glRenderer.resize(glCanvasEl.width, glCanvasEl.height, W, H, F);
       }
 // A repeating stone, cedar and moss atlas sampled in world space.
 // Each scanline shares the same ground-plane depth, even with camera rotation.
@@ -1555,7 +1577,7 @@ function buildAtlas(){
   const tile=document.createElement('canvas');
   tile.width=tile.height=512;
   const g=tile.getContext('2d',{willReadFrequently:true});
-  const swatches=['#747d4d','#453e40','#56352a','#247e88','#c4dded','#bf964e','#405f54','#a05633','#52615e','#988052'];
+  const swatches=['#5f8a3a','#3d3836','#4a2c22','#1a5c64','#e8f4fc','#c9a04a','#2f6a4c','#b04a28','#4a5854','#a88848'];
   const pick=a=>a[floor(rand()*a.length)];
   // Draw f at every wrapped copy that touches the tile, so features cross the seams cleanly.
   const wrap=(x,y,r,f)=>{
@@ -1587,7 +1609,7 @@ function buildAtlas(){
       blot(rand()*512,rand()*512,40+rand()*90,26+rand()*60,rand()<.5?'#100a1c10':'#fff3c80c');
     if(k===1){
       for(let y=0;y<512;y+=32)slabRow(y,32,[48,64,80,64],(x,y,w,h)=>{
-        g.fillStyle=pick(['#8a7871','#8f7d71','#a2917d','#978479','#a49282','#857673']);
+        g.fillStyle=pick(['#9a8478','#a89080','#b8a08c','#8e786e','#c0a890','#7e6c64']);
         g.beginPath();g.roundRect(x+1,y+1,w-2,h-2,2+rand()*2);g.fill();
         g.fillStyle=pick(['#1a102012','#fff0c812']);g.beginPath();g.ellipse(x+w*(.3+.4*rand()),y+h*.5,w*.32,h*.3,0,0,TAU);g.fill();
         g.fillStyle='#ffe0ad4c';g.fillRect(x+2.5,y+1.5,w-5,1.5);g.fillRect(x+1.5,y+2.5,1.3,h-5);
@@ -1619,7 +1641,7 @@ function buildAtlas(){
       }
     }else if(k===8){
       for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){
-        g.fillStyle=pick(['#4e5e5e','#546564','#475658','#596966']);
+        g.fillStyle=pick(['#3e5250','#465c58','#384844','#4e6460']);
         g.fillRect(x+1.5,y+1.5,125,125);
         g.fillStyle='#c5ded82c';g.fillRect(x+2,y+2,124,2);g.fillRect(x+2,y+2,2,124);
         g.fillStyle='#1b242864';g.fillRect(x+2,y+124,124,2.5);g.fillRect(x+124,y+2,2.5,124);
@@ -1635,13 +1657,13 @@ function buildAtlas(){
     }else if(k===4){
       for(let i=0;i<60;i++){
         let x=rand()*512,y=rand()*512,w=50+rand()*100,a=-.35+rand()*.2;
-        dash(x,y+3,w,2.5,a,'#7a9ab826');
-        dash(x,y,w*.92,3+rand()*3,a,'#f4fbff40');
+        dash(x,y+3,w,2.5,a,'#8ab4d428');
+        dash(x,y,w*.92,3+rand()*3,a,'#f7fcff55');
       }
-      for(let i=0;i<300;i++){let x=rand()*512,y=rand()*512;g.fillStyle=rand()<.8?'#ffffff8a':'#bfe4ff70';g.fillRect(x,y,1.4,1.4)}
+      for(let i=0;i<420;i++){let x=rand()*512,y=rand()*512;g.fillStyle=rand()<.8?'#ffffffaa':'#d4eeff88';g.fillRect(x,y,1.5,1.5)}
     }else if(k===3){
-      for(let i=0;i<220;i++)blot(rand()*512,rand()*512,4+rand()*10,2.5+rand()*6,rand()<.5?'#13505a38':'#3a92952a');
-      for(let i=0;i<700;i++)dash(rand()*512,rand()*512,14+rand()*30,1.1,0,rand()<.5?'#12485220':'#b8f6f81a');
+      for(let i=0;i<260;i++)blot(rand()*512,rand()*512,4+rand()*10,2.5+rand()*6,rand()<.5?'#0c384058':'#2a7a7c32');
+      for(let i=0;i<700;i++)dash(rand()*512,rand()*512,14+rand()*30,1.1,0,rand()<.5?'#0e3c4428':'#9eefef22');
     }else if(k===7){
       for(let i=0;i<60;i++){let y=rand()*512;g.fillStyle=rand()<.5?'#6a2e1d2a':'#d8854e26';g.fillRect(0,y,512,3+rand()*8)}
       for(let i=0;i<90;i++)blot(rand()*512,rand()*512,2+rand()*5,1.5+rand()*3,rand()<.5?'#5a2a1c60':'#d99a6a50');
@@ -1652,7 +1674,7 @@ function buildAtlas(){
       for(let i=0;i<60;i++)blot(rand()*512,rand()*512,6+rand()*16,4+rand()*10,k?'#22382e2a':'#5a5a3026');
       for(let i=0;i<1600;i++){
         let a=-PI/2+rand()*1.2-.6;
-        dash(rand()*512,rand()*512,3+rand()*7,1,a,k?pick(['#27443a40','#5c82662c','#1b2e2640']):pick(['#586a3838','#8c985828','#3e4a2638']));
+        dash(rand()*512,rand()*512,3+rand()*7,1,a,k?pick(['#1e4a3848','#4e8a5a38','#16382848']):pick(['#4a7a2c48','#7aaa3840','#2e5a2240']));
       }
       if(k===6)for(let i=0;i<120;i++){
         let x=rand()*512,y=rand()*512,a=rand()*TAU,l=6+rand()*7;
@@ -1672,14 +1694,22 @@ function buildAtlas(){
       else {g.beginPath();g.ellipse(x,y,r,r*.51,rand()*PI,0,TAU);g.fill()}
     }
     // Fallen maple leaves, skipped on snow, water and reeds.
-    if(k!==3&&k!==4&&k!==5)for(let j=0;j<(k===1||k===8?24:k===2?14:k===9?90:60);j++){
+    if(k!==3&&k!==4&&k!==5)for(let j=0;j<(k===1||k===8?48:k===2?22:k===9?140:96);j++){
       let x=rand()*512,y=rand()*512;
-      for(let i=0;i<5;i++)leaf(x+rand()*26,y+rand()*18,1.6+rand()*2.2,pick(['#923322b0','#e9a048cc','#aa4e21c0','#e37325b8']));
+      for(let i=0;i<5;i++)leaf(x+rand()*26,y+rand()*18,1.7+rand()*2.4,pick(['#b4281ecc','#f0a040dd','#c43a18d0','#ee5a20cc','#8c1c18c4']));
     }
     let data=g.getImageData(0,0,512,512),amp=k===3||k===4?9:k===1||k===8?15:17;
     for(let i=0;i<data.data.length;i+=4){
       let n=(rand()-.5)*amp;
       for(let j=0;j<3;j++)data.data[i+j]+=n;
+    }
+    for(let i=0;i<data.data.length;i+=4){
+      let r=data.data[i],gch=data.data[i+1],b=data.data[i+2];
+      let lum=0.299*r+0.587*gch+0.114*b;
+      const sat=k===4?1.08:k===3?1.22:1.28, con=k===4?1.06:1.16;
+      r=lum+(r-lum)*sat; gch=lum+(gch-lum)*sat; b=lum+(b-lum)*sat;
+      r=(r-128)*con+128; gch=(gch-128)*con+128; b=(b-128)*con+128;
+      data.data[i]=clamp(r,0,255); data.data[i+1]=clamp(gch,0,255); data.data[i+2]=clamp(b,0,255);
     }
     atlas.push(new Uint32Array(data.data.buffer));
   });
@@ -4422,6 +4452,7 @@ function halo(x,y,k,r,a){
 function sunlitMist(){
   ctx.save();
   ctx.globalCompositeOperation='screen';
+  if(!window.__glActive){
   lanternHalo();
   for(let z of [-22,-13,-4,4,11,17])for(let a of [-3.7,3.7]){
     projectTo(haloV,a,2.11,z+.14);
@@ -4440,6 +4471,7 @@ function sunlitMist(){
     projectTo(haloV,wanted.x,1.75+(wanted.fly||0),wanted.z);
     const x=haloV[0],y=haloV[1],k=haloV[2],hot=wanted.enraged||wanted.mark;
     halo(x,y,k*.95,F*k*(hot?1.5:1.05)*(.92+.08*sin(time*9.5)),hot?.62:.34);
+  }
   }
   ctx.globalAlpha=1;
   if(zone()!=='听雪岭'){
@@ -7359,17 +7391,19 @@ function overlayFX(){
     overlayCache={w:W,h:H,sky,shade};
   }
   // The sky glow follows the sun painted into the panorama as the camera turns.
-  let sun=panoW*.5+min(W*.18,H*.32)-floor((panoW-W)*(.5-.48*sin(yaw*.98)))-W*.71;
-  if(abs(sun)<W*.9){
-    ctx.globalCompositeOperation='screen';ctx.fillStyle=overlayCache.sky;
-    ctx.translate(sun,0);ctx.fillRect(-sun,0,W,H*.76);ctx.translate(-sun,0);
+  if(!window.__glActive){
+    let sun=panoW*.5+min(W*.18,H*.32)-floor((panoW-W)*(.5-.48*sin(yaw*.98)))-W*.71;
+    if(abs(sun)<W*.9){
+      ctx.globalCompositeOperation='screen';ctx.fillStyle=overlayCache.sky;
+      ctx.translate(sun,0);ctx.fillRect(-sun,0,W,H*.76);ctx.translate(-sun,0);
+    }
   }
   ctx.globalCompositeOperation='source-over';
   ctx.fillStyle=overlayCache.shade;ctx.fillRect(0,0,W,H);
   if(raid)for(let z of [5,-17,32,-38]){
     if(!inFront(0,z,1)||cos(yaw)<.82)continue;
     let [x,y,v]=project(0,4.02,z+.55);
-    if(v<=0||v>.16||v*F<20||cos(yaw)<.6||Z[(y|0)*W+(x|0)]>v+.002)continue;
+    if(v<=0||v>.16||v*F<20||cos(yaw)<.6||(window.__glActive?v<0.025:Z[(y|0)*W+(x|0)]>v+.002))continue;
     ctx.save();ctx.translate(x,y);ctx.scale(cos(yaw),1);
     ctx.fillStyle='#ffdf9b';ctx.font='bold '+max(10,floor(v*F*.45))+'px KaiTi,serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(z===5?'云 岚 谷':z===-17?'藏 锋 寺':z===32?'芦 花 洲':'听 雪 岭',0,0,1.52*v*F);
@@ -7950,7 +7984,7 @@ function actor(x, z, kind, hp) {
         mode = 'model';
         zoomBefore = zoom;
         zoom = 0.90;
-        turntable = PI + 0.31;
+        turntable = 0.31;
         autoSpin = true;
         $('view').textContent = prevMode === 'ready' ? '返回山谷' : '继续战斗';
         document.body.classList.add('showroom');
@@ -8255,6 +8289,2942 @@ function actor(x, z, kind, hp) {
           }
         }
       }
+      // ===== WebGL2 hardware renderer (Pass 2) =====
+      let glScale = 1, glInitTried = false, glRenderer = null;
+      const GL_SUN = (() => {
+        const x = 0.52, y = 0.62, z = -0.59, l = Math.hypot(x, y, z) || 1;
+        return [x / l, y / l, z / l];
+      })();
+      const GL_STRIDE = 15, GL_VFX_STRIDE = 9, GL_WATER_STRIDE = 4;
+      function isRealGL2Context(gl) {
+        return Boolean(
+          gl &&
+            typeof gl.createShader === 'function' &&
+            typeof gl.createVertexArray === 'function' &&
+            typeof gl.texStorage3D === 'function' &&
+            typeof gl.drawArrays === 'function' &&
+            typeof gl.getParameter === 'function'
+        );
+      }
+      function glForce2D() {
+        return Boolean(
+          window.__force2D ||
+            (typeof location !== 'undefined' && /[?&]render=2d(?:&|$)/.test(location.search || ''))
+        );
+      }
+      function rgbFromHex(c, f = 1) {
+        return [
+          clamp(((c >> 16) & 255) * f / 255, 0, 1),
+          clamp(((c >> 8) & 255) * f / 255, 0, 1),
+          clamp((c & 255) * f / 255, 0, 1),
+        ];
+      }
+      function rgbFromBGR(c, f = 1) {
+        return [
+          clamp((c & 255) * f / 255, 0, 1),
+          clamp(((c >> 8) & 255) * f / 255, 0, 1),
+          clamp(((c >> 16) & 255) * f / 255, 0, 1),
+        ];
+      }
+      function buildCameraVP(out, cx, cy, cz, si, co, st, ct, W, H, F, near = 0.25, far = 220) {
+        const sx = (2 * F) / W, sy = (2 * F) / H;
+        const invRange = 1 / (far - near);
+        const A = -(far + near) * invRange;
+        const Bz = -(2 * far * near) * invRange;
+        const tx = -(co * cx - si * cz);
+        const ty = si * st * cx - ct * cy + co * st * cz;
+        const tz = -(si * ct * cx + st * cy + co * ct * cz);
+        out[0] = sx * co; out[4] = 0; out[8] = -sx * si; out[12] = sx * tx;
+        out[1] = -sy * si * st; out[5] = sy * ct; out[9] = -sy * co * st; out[13] = sy * ty;
+        out[2] = A * si * ct; out[6] = A * st; out[10] = A * co * ct; out[14] = A * tz + Bz;
+        out[3] = -si * ct; out[7] = -st; out[11] = -co * ct; out[15] = -tz;
+        return out;
+      }
+      function buildShadowVP(out, px, pz, shadowRes) {
+        const R = 32, texel = (2 * R) / shadowRes;
+        const Bx = GL_SUN[0], By = GL_SUN[1], Bz = GL_SUN[2];
+        let Rx = Bz, Ry = 0, Rz = -Bx;
+        let rl = Math.hypot(Rx, Ry, Rz) || 1;
+        Rx /= rl; Ry /= rl; Rz /= rl;
+        let Ux = By * Rz - Bz * Ry, Uy = Bz * Rx - Bx * Rz, Uz = Bx * Ry - By * Rx;
+        let ul = Math.hypot(Ux, Uy, Uz) || 1;
+        Ux /= ul; Uy /= ul; Uz /= ul;
+        const lx = Math.floor((px * Rx + pz * Rz) / texel) * texel;
+        const ly = Math.floor((px * Ux + pz * Uz) / texel) * texel;
+        const lz = px * Bx + pz * Bz;
+        const invR = 1 / R, invSpan = 1 / 104;
+        out[0] = Rx * invR; out[4] = Ry * invR; out[8] = Rz * invR; out[12] = -lx * invR;
+        out[1] = Ux * invR; out[5] = Uy * invR; out[9] = Uz * invR; out[13] = -ly * invR;
+        out[2] = -2 * Bx * invSpan; out[6] = -2 * By * invSpan; out[10] = -2 * Bz * invSpan;
+        out[14] = 1 + 2 * (lz - 52) * invSpan;
+        out[3] = 0; out[7] = 0; out[11] = 0; out[15] = 1;
+        return out;
+      }
+      function projectPointByVP(vp, x, y, z, W, H) {
+        const cx_ = vp[0] * x + vp[4] * y + vp[8] * z + vp[12];
+        const cy_ = vp[1] * x + vp[5] * y + vp[9] * z + vp[13];
+        const cz_ = vp[2] * x + vp[6] * y + vp[10] * z + vp[14];
+        const cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+        const iw = cw !== 0 ? 1 / cw : 0;
+        return [W * 0.5 * (1 + cx_ * iw), H * 0.5 * (1 - cy_ * iw), cz_ * iw, cw];
+      }
+      function mat4Mul(out, a, b) {
+        for (let c = 0; c < 4; c++) {
+          const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+          out[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+          out[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+          out[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+          out[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+        }
+        return out;
+      }
+
+      const GLShaders = {
+        shadowVS: `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=3) in vec2 aUv;
+layout(location=4) in vec4 aMat;
+uniform mat4 uLightVP;
+uniform float uTime;
+void main(){
+  vec3 pos=aPos;
+  if(aMat.w>16.5){
+    float sway=clamp(aUv.y,0.0,1.0)*0.065;
+    pos.x+=sin(uTime*2.1+pos.z*0.7+pos.x*0.5)*sway;
+    pos.z+=cos(uTime*1.7+pos.x*0.6)*sway*0.6;
+  }
+  gl_Position=uLightVP*vec4(pos,1.0);
+}`,
+        shadowFS: `#version 300 es
+precision mediump float;
+void main(){}`,
+        skyVS: `#version 300 es
+precision highp float;
+uniform vec3 uCamR;
+uniform vec3 uCamU;
+uniform vec3 uCamFwd;
+uniform vec2 uProjScale;
+out vec3 vDir;
+void main(){
+  vec2 p=vec2((gl_VertexID==1)?3.0:-1.0,(gl_VertexID==2)?3.0:-1.0);
+  gl_Position=vec4(p,0.999,1.0);
+  vDir=normalize(uCamFwd+uCamR*(p.x/uProjScale.x)+uCamU*(p.y/uProjScale.y));
+}`,
+        skyFS: `#version 300 es
+precision highp float;
+in vec3 vDir;
+uniform vec3 uSunDir;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyMid;
+uniform vec3 uSkyHorizon;
+uniform vec3 uFogCol;
+uniform float uShowroom;
+uniform float uTime;
+out vec4 fragColor;
+float hash(float n){return fract(sin(n)*43758.5453);}
+void main(){
+  vec3 rd=normalize(vDir);
+  if(uShowroom>0.5){
+    float r=length(rd.xy);
+    vec3 col=mix(vec3(0.06,0.07,0.08),vec3(0.18,0.13,0.08),clamp(rd.y*0.42+0.52,0.0,1.0));
+    col+=vec3(0.38,0.26,0.12)*smoothstep(0.85,0.0,r)*0.22;
+    float vig=smoothstep(0.22,1.18,r);
+    col*=mix(1.0,0.42,vig);
+    fragColor=vec4(col,1.0);
+    return;
+  }
+  float h=clamp(rd.y,0.0,1.0);
+  vec3 col=mix(uSkyHorizon,uSkyMid,smoothstep(0.0,0.28,h));
+  col=mix(col,uSkyZenith,smoothstep(0.22,0.92,h));
+  float sunDot=dot(rd,uSunDir);
+  col+=vec3(1.0,0.92,0.62)*smoothstep(0.9991,0.9996,sunDot);
+  col+=vec3(1.0,0.78,0.38)*pow(max(sunDot,0.0),8.0)*0.28;
+  col+=vec3(1.0,0.88,0.55)*pow(max(sunDot,0.0),64.0)*0.85;
+  float az=atan(rd.x,-rd.z);
+  vec3 mcol[4];
+  mcol[0]=vec3(0.86,0.60,0.52); mcol[1]=vec3(0.71,0.48,0.46);
+  mcol[2]=vec3(0.41,0.34,0.44); mcol[3]=vec3(0.17,0.23,0.33);
+  for(int l=0;l<4;l++){
+    float b=az*12.0+float(l)*73.0;
+    float peak=0.49+0.21*cos(b)+0.22*sin(1.88*b)+0.096*cos(6.4*b);
+    float ridge=peak*(0.41-float(l)*0.052)+0.105-float(l)*0.048;
+    float mask=smoothstep(ridge+0.012,ridge-0.01,rd.y)*smoothstep(-0.02,0.04,rd.y+0.02);
+    col=mix(col,mcol[l],mask*(0.55+0.12*float(l)));
+  }
+  float clouds=0.5+0.5*sin(az*3.0+uTime*0.03)*cos(rd.y*8.0+az);
+  col=mix(col,uSkyHorizon,smoothstep(0.55,0.92,clouds)*smoothstep(0.02,0.28,rd.y)*0.22);
+  col=mix(uFogCol,col,smoothstep(-0.04,0.08,rd.y));
+  fragColor=vec4(col,1.0);
+}`,
+        litVS: `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNorm;
+layout(location=2) in vec3 aCol;
+layout(location=3) in vec2 aUv;
+layout(location=4) in vec4 aMat;
+uniform mat4 uVP;
+uniform mat4 uLightVP;
+uniform float uTime;
+out vec3 vWorldPos;
+out vec3 vNorm;
+out vec3 vCol;
+out vec2 vUv;
+out vec4 vMat;
+out vec4 vShadowCoord;
+void main(){
+  vec3 pos=aPos;
+  if(aMat.w>16.5){
+    float sway=clamp(aUv.y,0.0,1.0)*0.065;
+    pos.x+=sin(uTime*2.1+pos.z*0.7+pos.x*0.5)*sway;
+    pos.z+=cos(uTime*1.7+pos.x*0.6)*sway*0.6;
+  }
+  vWorldPos=pos; vNorm=aNorm; vCol=aCol; vUv=aUv; vMat=aMat;
+  vec3 n=normalize(aNorm);
+  vec3 shadowPos=pos+n*0.045;
+  vShadowCoord=uLightVP*vec4(shadowPos,1.0);
+  gl_Position=uVP*vec4(pos,1.0);
+}`,
+        litFS: `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+precision highp sampler2DShadow;
+in vec3 vWorldPos;
+in vec3 vNorm;
+in vec3 vCol;
+in vec2 vUv;
+in vec4 vMat;
+in vec4 vShadowCoord;
+uniform vec3 uCamPos;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform vec3 uSkyAmb;
+uniform vec3 uGroundAmb;
+uniform vec3 uFogCol;
+uniform float uFogDensity;
+uniform float uShowroom;
+uniform vec4 uLightPos[8];
+uniform vec4 uLightCol[8];
+uniform int uLightCount;
+uniform vec3 uRimTint;
+uniform float uRimBoost;
+uniform sampler2DArray uAtlas;
+uniform sampler2DShadow uShadowMap;
+uniform vec2 uShadowTexel;
+uniform float uShadowOn;
+out vec4 fragColor;
+float sampleShadow(vec4 sc,float ndl){
+  if(uShadowOn<0.5) return 1.0;
+  vec3 proj=sc.xyz/sc.w;
+  proj=proj*0.5+0.5;
+  if(proj.x<=0.005||proj.x>=0.995||proj.y<=0.005||proj.y>=0.995||proj.z>=1.0) return 1.0;
+  float bias=max(0.0009*(1.0-ndl),0.00025);
+  float sum=0.0;
+  for(int dy=-1;dy<=1;dy++){
+    for(int dx=-1;dx<=1;dx++){
+      sum+=texture(uShadowMap,vec3(proj.xy+vec2(float(dx),float(dy))*uShadowTexel,proj.z-bias));
+    }
+  }
+  float edge=max(abs(proj.x-0.5),abs(proj.y-0.5));
+  float fade=smoothstep(0.42,0.495,edge);
+  return mix(sum/9.0,1.0,fade);
+}
+void main(){
+  // Maple leaves right against the camera (lock-on swing into a canopy) would cover the fight; fade them out.
+  if(vMat.w>16.5 && vMat.w<17.5 && length(uCamPos-vWorldPos)<1.7) discard;
+  vec3 N=normalize(vNorm);
+  if(!gl_FrontFacing) N=-N;
+  vec3 V=normalize(uCamPos-vWorldPos);
+  float metallic=clamp(vMat.x,0.0,1.0);
+  float roughness=clamp(vMat.y,0.08,1.0);
+  float emissive=vMat.z;
+  float matType=vMat.w;
+  vec3 albedo=vCol;
+  if(matType<9.5){
+    vec3 texCol=texture(uAtlas,vec3(vUv,floor(matType+0.5))).rgb;
+    vec3 detail=mix(vec3(dot(texCol,vec3(0.333))),texCol,1.35);
+    albedo=pow(max(detail,0.0),vec3(1.18))*vCol*1.12;
+  }else if(matType<15.5){
+    vec3 texCol=texture(uAtlas,vec3(vUv,floor(matType+0.5))).rgb;
+    albedo=vCol*mix(vec3(1.0),texCol*1.18,0.52);
+  }
+  float ndlRaw=dot(N,uSunDir);
+  float ndl=max(ndlRaw,0.0);
+  float wrapDiff=clamp((ndlRaw+0.25)/1.25,0.0,1.0);
+  float shadow=sampleShadow(vShadowCoord,ndl);
+  vec3 H=normalize(uSunDir+V);
+  float shininess=mix(104.0,9.0,roughness*roughness);
+  float specPow=pow(max(dot(N,H),0.0),shininess);
+  vec3 specCol=mix(vec3(0.05),albedo,metallic);
+  vec3 sunSpec=specCol*specPow*(0.85+metallic*2.1)*uSunCol*shadow*step(0.0,ndlRaw);
+  float hemi=N.y*0.5+0.5;
+  vec3 ambient=albedo*mix(uGroundAmb,uSkyAmb,hemi)*(0.68-metallic*0.22);
+  vec3 color=ambient+albedo*uSunCol*(mix(0.16,1.0,shadow)*wrapDiff*1.05)+sunSpec;
+  for(int i=0;i<8;i++){
+    if(i>=uLightCount) break;
+    vec3 toL=uLightPos[i].xyz-vWorldPos;
+    float distSq=dot(toL,toL);
+    float invR2=uLightPos[i].w;
+    if(distSq*invR2>=1.0) continue;
+    float d=sqrt(distSq+1e-5);
+    vec3 L=toL/d;
+    float win=clamp(1.0-distSq*invR2,0.0,1.0);
+    float att=(win*win)/(1.0+0.28*distSq);
+    float pNdl=max(dot(N,L),0.0)*0.85+0.15;
+    vec3 pH=normalize(L+V);
+    float pSpec=pow(max(dot(N,pH),0.0),shininess*0.5)*(0.25+metallic*0.8);
+    vec3 lCol=uLightCol[i].rgb*uLightCol[i].a*att;
+    color+=(albedo*pNdl+specCol*pSpec)*lCol;
+  }
+  float fresnel=pow(1.0-max(dot(N,V),0.0),3.2);
+  vec3 rimBase=mix(uSunCol*0.22,vec3(0.95,0.82,0.58)*0.36,uShowroom);
+  color+=rimBase*fresnel*(0.38+0.62*(1.0-roughness));
+  if(uRimBoost>0.001) color+=uRimTint*pow(1.0-max(dot(N,V),0.0),2.4)*uRimBoost;
+  color+=albedo*emissive;
+  if(uShowroom<0.5){
+    float dist=length(uCamPos-vWorldPos);
+    float fogFactor=clamp(1.0-exp(-pow(max(0.0,dist-8.0)*uFogDensity,1.35)),0.0,0.9);
+    color=mix(color,uFogCol,fogFactor);
+  }else{
+    color+=vec3(0.04,0.08,0.08)*fresnel;
+  }
+  color=color/(color+vec3(0.42))*1.18;
+  color=pow(max(color,0.0),vec3(0.95));
+  fragColor=vec4(color,1.0);
+}`,
+        waterVS: `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in float aBank;
+uniform mat4 uVP;
+out vec3 vWorldPos;
+out float vBank;
+void main(){
+  vWorldPos=aPos; vBank=aBank;
+  gl_Position=uVP*vec4(aPos,1.0);
+}`,
+        waterFS: `#version 300 es
+precision highp float;
+in vec3 vWorldPos;
+in float vBank;
+uniform vec3 uCamPos;
+uniform vec3 uSunDir;
+uniform vec3 uSkyMid;
+uniform vec3 uSkyHorizon;
+uniform vec3 uFogCol;
+uniform float uFogDensity;
+uniform float uTime;
+uniform vec4 uLightPos[8];
+uniform vec4 uLightCol[8];
+uniform int uLightCount;
+out vec4 fragColor;
+void main(){
+  vec3 V=normalize(uCamPos-vWorldPos);
+  float t=uTime;
+  vec3 N=normalize(vec3(
+    0.18*sin(vWorldPos.x*1.7+t*1.6)+0.11*sin(vWorldPos.z*2.4-t*1.1)+0.06*sin(vWorldPos.x*4.2+vWorldPos.z*3.1+t*2.4),
+    1.0,
+    0.16*cos(vWorldPos.x*1.3-t*1.4)+0.09*cos(vWorldPos.z*2.8+t*0.9)
+  ));
+  float ndv=max(dot(N,V),0.0);
+  float fres=0.06+0.94*pow(1.0-ndv,4.0);
+  vec3 deep=mix(vec3(0.078,0.329,0.376),vec3(0.141,0.494,0.533),0.45+0.2*sin(vWorldPos.x*0.35+t));
+  vec3 sky=mix(uSkyHorizon,uSkyMid,clamp(reflect(-V,N).y,0.0,1.0));
+  vec3 col=mix(deep,sky,fres);
+  vec3 R=reflect(-V,N);
+  col+=vec3(1.0,0.86,0.48)*pow(max(dot(R,uSunDir),0.0),96.0)*1.4;
+  for(int i=0;i<8;i++){
+    if(i>=uLightCount) break;
+    vec3 toL=uLightPos[i].xyz-vWorldPos;
+    float distSq=dot(toL,toL);
+    if(distSq*uLightPos[i].w>=1.0) continue;
+    vec3 L=normalize(toL);
+    vec3 H=normalize(L+V);
+    col+=uLightCol[i].rgb*uLightCol[i].a*pow(max(dot(N,H),0.0),48.0)*0.35;
+  }
+  float bank=abs(vBank);
+  float foam=smoothstep(0.78,0.98,bank)*(0.45+0.25*sin(vWorldPos.x*3.0+t*2.2));
+  float pier=0.0;
+  float ax=abs(abs(vWorldPos.x)-44.0); ax=min(ax,abs(abs(vWorldPos.x)-15.0)); ax=min(ax,abs(vWorldPos.x));
+  pier=smoothstep(2.4,0.6,ax)*smoothstep(0.55,1.6,bank);
+  col=mix(col,vec3(0.86,0.93,0.90),clamp(foam+pier*0.35,0.0,0.7));
+  float dist=length(uCamPos-vWorldPos);
+  float fogFactor=clamp(1.0-exp(-pow(max(0.0,dist-8.0)*uFogDensity,1.35)),0.0,0.92);
+  col=mix(col,uFogCol,fogFactor);
+  col=col/(col+vec3(0.26))*1.1;
+  float alpha=mix(0.90,0.74,smoothstep(0.35,1.0,bank));
+  fragColor=vec4(col,alpha);
+}`,
+        vfxVS: `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aCol;
+layout(location=2) in float aAlpha;
+layout(location=3) in vec2 aUv;
+uniform mat4 uVP;
+out vec3 vCol;
+out float vAlpha;
+out vec2 vUv;
+void main(){
+  vCol=aCol; vAlpha=aAlpha; vUv=aUv;
+  gl_Position=uVP*vec4(aPos,1.0);
+}`,
+        vfxFS: `#version 300 es
+precision highp float;
+in vec3 vCol;
+in float vAlpha;
+in vec2 vUv;
+out vec4 fragColor;
+void main(){
+  float a=vAlpha;
+  if(vUv.x<0.0){
+    vec2 q=vec2(abs(vUv.x)-1.0,vUv.y);
+    a*=exp(-dot(q,q)*3.5);
+  }else{
+    a*=sin(clamp(vUv.y,0.0,1.0)*3.14159265);
+  }
+  if(a<0.01) discard;
+  fragColor=vec4(vCol,a);
+}`,
+      };
+
+      function GLBatch(stride, cap) {
+        this.stride = stride;
+        this.cap = cap;
+        this.data = new Float32Array(cap * stride);
+        this.n = 0;
+        this.mPool = [new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])];
+        this.mTop = 0;
+        this.aPool = [{ lean: 0, sw: 1, sh: 1 }];
+        this.col = [1, 1, 1];
+        this.mat = [0, 0.72, 0, 16];
+        this._p = [0, 0, 0];
+        this._q = [0, 0, 0];
+        this._r = [0, 0, 0];
+        this._n0 = [0, 1, 0];
+        this._n1 = [0, 1, 0];
+        this._n2 = [0, 1, 0];
+      }
+      GLBatch.prototype.grow = function (add) {
+        if (this.n + add <= this.cap) return;
+        let cap = this.cap;
+        while (this.n + add > cap) cap *= 2;
+        const next = new Float32Array(cap * this.stride);
+        next.set(this.data);
+        this.data = next;
+        this.cap = cap;
+      };
+      GLBatch.prototype.reset = function () {
+        this.n = 0;
+        this.mTop = 0;
+        this.ident();
+        this.aPool[0].lean = 0;
+        this.aPool[0].sw = 1;
+        this.aPool[0].sh = 1;
+      };
+      GLBatch.prototype.ident = function () {
+        const m = this.mPool[0];
+        m[0] = 1; m[1] = 0; m[2] = 0; m[3] = 0;
+        m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0;
+        m[8] = 0; m[9] = 0; m[10] = 1; m[11] = 0;
+        m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1;
+      };
+      GLBatch.prototype.pushMatrix = function () {
+        const src = this.mPool[this.mTop];
+        const as = this.aPool[this.mTop];
+        this.mTop++;
+        let dst = this.mPool[this.mTop];
+        if (!dst) this.mPool[this.mTop] = dst = new Float32Array(16);
+        dst.set(src);
+        let ad = this.aPool[this.mTop];
+        if (!ad) this.aPool[this.mTop] = ad = { lean: 0, sw: 1, sh: 1 };
+        ad.lean = as.lean; ad.sw = as.sw; ad.sh = as.sh;
+      };
+      GLBatch.prototype.popMatrix = function () {
+        if (this.mTop > 0) this.mTop--;
+      };
+      GLBatch.prototype.setPose = function (x, y, z, yaw) {
+        const C = Math.cos(yaw), S = Math.sin(yaw), m = this.mPool[this.mTop], a = this.aPool[this.mTop];
+        m[0] = C; m[1] = 0; m[2] = -S; m[3] = 0;
+        m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0;
+        m[8] = S; m[9] = 0; m[10] = C; m[11] = 0;
+        m[12] = x; m[13] = y; m[14] = z; m[15] = 1;
+        a.lean = 0; a.sw = 1; a.sh = 1;
+      };
+      GLBatch.prototype.setActor = function (x, y, z, yaw, lean, sw, sh) {
+        this.setPose(x, y, z, yaw);
+        const a = this.aPool[this.mTop];
+        a.lean = lean || 0;
+        a.sw = sw || 1;
+        a.sh = sh || 1;
+      };
+      GLBatch.prototype.xformTo = function (out, x, y, z, isDir) {
+        const a = this.aPool[this.mTop];
+        if (!isDir) {
+          x *= a.sw; z *= a.sw; y *= a.sh;
+          if (a.lean) {
+            const dy = y - 1, tc = Math.cos(a.lean), ts = Math.sin(a.lean);
+            y = 0.33 + tc * (dy + 0.67) + ts * z;
+            z = tc * z - ts * dy;
+          }
+        } else if (a.lean) {
+          const tc = Math.cos(a.lean), ts = Math.sin(a.lean);
+          const yy = tc * y + ts * z, zz = tc * z - ts * y;
+          y = yy; z = zz;
+        }
+        const m = this.mPool[this.mTop];
+        if (isDir) {
+          out[0] = m[0] * x + m[4] * y + m[8] * z;
+          out[1] = m[1] * x + m[5] * y + m[9] * z;
+          out[2] = m[2] * x + m[6] * y + m[10] * z;
+        } else {
+          out[0] = m[0] * x + m[4] * y + m[8] * z + m[12];
+          out[1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+          out[2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        }
+        return out;
+      };
+      GLBatch.prototype.xform = function (x, y, z, isDir) {
+        return this.xformTo([0, 0, 0], x, y, z, isDir);
+      };
+      GLBatch.prototype.setMat = function (metallic, roughness, emissive, matType) {
+        this.mat[0] = metallic; this.mat[1] = roughness; this.mat[2] = emissive; this.mat[3] = matType;
+      };
+      GLBatch.prototype.setColorHex = function (hex, shade = 1) {
+        const f = shade == null ? 1 : shade, c = this.col;
+        c[0] = clamp(((hex >> 16) & 255) * f / 255, 0, 1);
+        c[1] = clamp(((hex >> 8) & 255) * f / 255, 0, 1);
+        c[2] = clamp((hex & 255) * f / 255, 0, 1);
+      };
+      GLBatch.prototype.setColor = function (r, g, b) {
+        this.col[0] = r; this.col[1] = g; this.col[2] = b;
+      };
+      GLBatch.prototype.emit = function (p, n, u, v) {
+        this.grow(1);
+        const i = this.n * this.stride, d = this.data, c = this.col, m = this.mat;
+        d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2];
+        d[i + 3] = n[0]; d[i + 4] = n[1]; d[i + 5] = n[2];
+        d[i + 6] = c[0]; d[i + 7] = c[1]; d[i + 8] = c[2];
+        d[i + 9] = u; d[i + 10] = v;
+        d[i + 11] = m[0]; d[i + 12] = m[1]; d[i + 13] = m[2]; d[i + 14] = m[3];
+        this.n++;
+      };
+      GLBatch.prototype.glTriN = function (p0, p1, p2, n0, n1, n2, uv0, uv1, uv2) {
+        const a = this.xformTo(this._p, p0[0], p0[1], p0[2]);
+        const b = this.xformTo(this._q, p1[0], p1[1], p1[2]);
+        const c = this.xformTo(this._r, p2[0], p2[1], p2[2]);
+        const na = this.xformTo(this._n0, n0[0], n0[1], n0[2], true);
+        const nb = this.xformTo(this._n1, n1[0], n1[1], n1[2], true);
+        const nc = this.xformTo(this._n2, n2[0], n2[1], n2[2], true);
+        const la = Math.hypot(na[0], na[1], na[2]) || 1, lb = Math.hypot(nb[0], nb[1], nb[2]) || 1, lc = Math.hypot(nc[0], nc[1], nc[2]) || 1;
+        na[0] /= la; na[1] /= la; na[2] /= la;
+        nb[0] /= lb; nb[1] /= lb; nb[2] /= lb;
+        nc[0] /= lc; nc[1] /= lc; nc[2] /= lc;
+        this.emit(a, na, uv0[0], uv0[1]);
+        this.emit(c, nc, uv2[0], uv2[1]);
+        this.emit(b, nb, uv1[0], uv1[1]);
+      };
+      GLBatch.prototype.glTri = function (p0, p1, p2) {
+        const a = this.xformTo(this._p, p0[0], p0[1], p0[2]);
+        const b = this.xformTo(this._q, p1[0], p1[1], p1[2]);
+        const c = this.xformTo(this._r, p2[0], p2[1], p2[2]);
+        let nx = (c[1] - a[1]) * (b[2] - a[2]) - (c[2] - a[2]) * (b[1] - a[1]);
+        let ny = (c[2] - a[2]) * (b[0] - a[0]) - (c[0] - a[0]) * (b[2] - a[2]);
+        let nz = (c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0]);
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        const n = this._n0;
+        n[0] = nx; n[1] = ny; n[2] = nz;
+        this.emit(a, n, a[0] * 0.25, a[2] * 0.25);
+        this.emit(c, n, c[0] * 0.25, c[2] * 0.25);
+        this.emit(b, n, b[0] * 0.25, b[2] * 0.25);
+      };
+      GLBatch.prototype.glQuad = function (p0, p1, p2, p3) {
+        this.glTri(p0, p1, p2);
+        this.glTri(p0, p2, p3);
+      };
+      GLBatch.prototype.glQuadUV = function (p0, p1, p2, p3, uv0, uv1, uv2, uv3) {
+        const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+        const bx = p3[0] - p0[0], by = p3[1] - p0[1], bz = p3[2] - p0[2];
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        const n = [nx, ny, nz];
+        this.glTriN(p0, p1, p2, n, n, n, uv0, uv1, uv2);
+        this.glTriN(p0, p2, p3, n, n, n, uv0, uv2, uv3);
+      };
+      GLBatch.prototype.glBox = function (cx, y0, cz, hw, h, hd) {
+        const x0 = cx - hw, x1 = cx + hw, y1 = y0 + h, z0 = cz - hd, z1 = cz + hd;
+        this.glQuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
+        this.glQuad([x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]);
+        this.glQuad([x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [x1, y0, z1]);
+        this.glQuad([x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z0]);
+        this.glQuad([x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [x1, y0, z0]);
+        this.glQuad([x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]);
+      };
+      GLBatch.prototype.glCyl = function (a, b, r0, r1, segs = 8, caps = true) {
+        segs = Math.max(3, segs | 0);
+        let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        const len = Math.hypot(dx, dy, dz) || 1;
+        dx /= len; dy /= len; dz /= len;
+        let ux = 0, uy = 1, uz = 0;
+        if (Math.abs(dy) > 0.92) { ux = 1; uy = 0; }
+        let px = uy * dz - uz * dy, py = uz * dx - ux * dz, pz = ux * dy - uy * dx;
+        let pl = Math.hypot(px, py, pz) || 1;
+        px /= pl; py /= pl; pz /= pl;
+        const qx = dy * pz - dz * py, qy = dz * px - dx * pz, qz = dx * py - dy * px;
+        const ring = (t, r, i) => {
+          const ang = (i / segs) * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
+          const nx = px * ca + qx * sa, ny = py * ca + qy * sa, nz = pz * ca + qz * sa;
+          return {
+            p: [a[0] + (b[0] - a[0]) * t + nx * r, a[1] + (b[1] - a[1]) * t + ny * r, a[2] + (b[2] - a[2]) * t + nz * r],
+            n: [nx, ny, nz],
+          };
+        };
+        for (let i = 0; i < segs; i++) {
+          const a0 = ring(0, r0, i), a1 = ring(0, r0, i + 1), b0 = ring(1, r1, i), b1 = ring(1, r1, i + 1);
+          this.glTriN(a0.p, b0.p, b1.p, a0.n, b0.n, b1.n, [i / segs, 0], [i / segs, 1], [(i + 1) / segs, 1]);
+          this.glTriN(a0.p, b1.p, a1.p, a0.n, b1.n, a1.n, [i / segs, 0], [(i + 1) / segs, 1], [(i + 1) / segs, 0]);
+        }
+        if (caps) {
+          const n0 = [-dx, -dy, -dz], n1 = [dx, dy, dz];
+          for (let i = 0; i < segs; i++) {
+            const a0 = ring(0, r0, i), a1 = ring(0, r0, i + 1), b0 = ring(1, r1, i), b1 = ring(1, r1, i + 1);
+            this.glTriN(a, a1.p, a0.p, n0, n0, n0, [0.5, 0.5], [0, 0], [1, 0]);
+            this.glTriN(b, b0.p, b1.p, n1, n1, n1, [0.5, 0.5], [0, 1], [1, 1]);
+          }
+        }
+      };
+      GLBatch.prototype.glSphere = function (cx, cy, cz, rx, ry, rz, segs = 10, rings = 6) {
+        for (let y = 0; y < rings; y++) {
+          const v0 = y / rings, v1 = (y + 1) / rings;
+          const p0 = v0 * PI, p1 = v1 * PI;
+          for (let x = 0; x < segs; x++) {
+            const u0 = x / segs, u1 = (x + 1) / segs;
+            const a0 = u0 * TAU, a1 = u1 * TAU;
+            const pt = (ph, th) => {
+              const sp = Math.sin(ph), cp = Math.cos(ph), st_ = Math.sin(th), ct_ = Math.cos(th);
+              const nx = sp * ct_, ny = cp, nz = sp * st_;
+              return { p: [cx + nx * rx, cy + ny * ry, cz + nz * rz], n: [nx / rx, ny / ry, nz / rz] };
+            };
+            const A = pt(p0, a0), B = pt(p0, a1), C = pt(p1, a1), D = pt(p1, a0);
+            this.glTriN(A.p, D.p, C.p, A.n, D.n, C.n, [u0, v0], [u0, v1], [u1, v1]);
+            this.glTriN(A.p, C.p, B.p, A.n, C.n, B.n, [u0, v0], [u1, v1], [u1, v0]);
+          }
+        }
+      };
+      GLBatch.prototype.glLathe = function (rows, segs = 12) {
+        segs = Math.max(3, segs | 0);
+        for (let i = 0; i < rows.length - 1; i++) {
+          const a = rows[i], b = rows[i + 1];
+          for (let j = 0; j < segs; j++) {
+            const t0 = (j / segs) * TAU, t1 = ((j + 1) / segs) * TAU;
+            const mk = (r, t) => {
+              const s = Math.sin(t), c = Math.cos(t);
+              return { p: [r[0] + s * r[3], r[1], r[2] + c * r[4]], n: [s, 0.15, c] };
+            };
+            const A = mk(a, t0), B = mk(a, t1), C = mk(b, t1), D = mk(b, t0);
+            this.glTriN(A.p, D.p, C.p, A.n, D.n, C.n, [j / segs, i], [j / segs, i + 1], [(j + 1) / segs, i + 1]);
+            this.glTriN(A.p, C.p, B.p, A.n, C.n, B.n, [j / segs, i], [(j + 1) / segs, i + 1], [(j + 1) / segs, i]);
+          }
+        }
+      };
+      GLBatch.prototype.glTube = function (pts, radii, segs = 6) {
+        for (let i = 0; i < pts.length - 1; i++) this.glCyl(pts[i], pts[i + 1], radii[i], radii[i + 1], segs, i === 0 || i === pts.length - 2);
+      };
+      GLBatch.prototype.glRibbon = function (cols, rows, sampleFn) {
+        for (let j = 0; j < rows - 1; j++)
+          for (let i = 0; i < cols - 1; i++) {
+            const u0 = i / (cols - 1), u1 = (i + 1) / (cols - 1);
+            const v0 = j / (rows - 1), v1 = (j + 1) / (rows - 1);
+            const a = sampleFn(u0, v0);
+            const b = sampleFn(u1, v0);
+            const c = sampleFn(u1, v1);
+            const d = sampleFn(u0, v1);
+            this.glQuadUV(a, b, c, d, [u0, v0], [u1, v0], [u1, v1], [u0, v1]);
+          }
+      };
+      GLBatch.prototype.slice = function () {
+        return this.data.subarray(0, this.n * this.stride);
+      };
+      GLBatch.prototype.tris = function () {
+        return (this.n / 3) | 0;
+      };
+
+      function glOnBridge(x, z) {
+        if (!(abs(z) < 2.35 || abs(z - 38) < 2.35)) return false;
+        for (const bx of [-44, -15, 0, 15, 44]) {
+          const hw = abs(bx) === 15 ? 1.2 : 2.15;
+          if (abs(x - bx) < hw) return true;
+        }
+        return false;
+      }
+      function glRiverY(z) {
+        for (const c of [0, 38]) {
+          const d = abs(z - c);
+          if (d < 2) return d > 1.75 ? -0.52 * (2 - d) / 0.25 : -0.52;
+        }
+        return 0;
+      }
+      function glMountainY(x, z) {
+        const m = max(abs(x), abs(z));
+        if (m <= 64) return 0;
+        const t = (m - 64) / 84;
+        let h = t * t * (16 + 9 * sin(x * 0.11) * cos(z * 0.09) + 6 * sin(x * 0.27 + z * 0.19));
+        if (z < -64) h *= 1.38;
+        else if (x > 64) h *= 1.18;
+        else if (x < -64) h *= 1.12;
+        else h *= 0.72;
+        return max(1.4, h);
+      }
+      function glTerrainY(x, z) {
+        if (max(abs(x), abs(z)) > 64) return glMountainY(x, z);
+        if (glOnBridge(x, z)) return 0;
+        return glRiverY(z);
+      }
+      function glSurfaceType(x, z) {
+        const ix = clamp(floor(x) + 72, 0, 143), iz = clamp(floor(z) + 72, 0, 143);
+        if (surfaces) return surfaces[iz * 144 + ix];
+        const u = floor(x) + 0.5, v = floor(z) + 0.5;
+        const path = abs(u) < 2 || abs(abs(v) - 18) < 2 || abs(abs(u) - 15) < 1.5 || abs(abs(u) - 44) < 2 || abs(abs(v) - 46) < 2;
+        const river = abs(v) < 2 || abs(v - 38) < 2;
+        return river ? (path ? 2 : 3) : path ? 1 : z < -32 ? 4 : z > 32 ? 5 : x < -28 ? 6 : x > 28 ? 7 : z < -14 ? 8 : x < -6 ? 6 : x > 8 ? 9 : 0;
+      }
+      function glRoofY(i, r, dx, dz) {
+        return i * 2.32 + 2.4 + 0.52 * (abs(dx) / r) ** 5 + 0.98 * (1 - abs(dz) / (0.54 * r)) ** 2;
+      }
+
+      let staticWorldCache = null;
+      function buildStaticWorldData() {
+        if (staticWorldCache) return staticWorldCache;
+        const solid = new GLBatch(GL_STRIDE, 90000);
+        const dbl = new GLBatch(GL_STRIDE, 50000);
+        const raidB = new GLBatch(GL_STRIDE, 20000);
+        const water = [];
+        const lampAnchors = [];
+        const lantern = (x, y, z, col, rad, inten) => lampAnchors.push({ x, y, z, col, rad, inten });
+
+        solid.setPose(0, 0, 0, 0);
+        dbl.setPose(0, 0, 0, 0);
+
+        const emitTerrainQuad = (batch, x0, z0, x1, z1, mountain) => {
+          const y00 = glTerrainY(x0, z0), y10 = glTerrainY(x1, z0), y11 = glTerrainY(x1, z1), y01 = glTerrainY(x0, z1);
+          const p00 = [x0, y00, z0], p10 = [x1, y10, z0], p11 = [x1, y11, z1], p01 = [x0, y01, z1];
+          const nrm = (a, b, c) => {
+            let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+            let ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+            let nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            const l = Math.hypot(nx, ny, nz) || 1;
+            return [nx / l, ny / l, nz / l];
+          };
+          const n1 = nrm(p00, p01, p11), n2 = nrm(p00, p11, p10);
+          const type = mountain
+            ? z0 < -64 ? 4 : x0 > 64 ? 7 : x0 < -64 ? 6 : z0 > 64 ? 5 : 0
+            : glSurfaceType((x0 + x1) * 0.5, (z0 + z1) * 0.5);
+          batch.setMat(0.02, 0.86, 0, type);
+          batch.setColor(1, 1, 1);
+          if (mountain && z0 < -70) batch.setColor(0.82, 0.88, 0.94);
+          batch.glTriN(p00, p01, p11, n1, n1, n1, [x0 * 0.34, z0 * 0.34], [x0 * 0.34, z1 * 0.34], [x1 * 0.34, z1 * 0.34]);
+          batch.glTriN(p00, p11, p10, n2, n2, n2, [x0 * 0.34, z0 * 0.34], [x1 * 0.34, z1 * 0.34], [x1 * 0.34, z0 * 0.34]);
+        };
+
+        for (let z = -64; z < 64; ) {
+          const zStep = abs(z + 1) < 4 || abs(z - 37) < 4 ? 2 : 4;
+          const z1 = min(64, z + zStep);
+          for (let x = -64; x < 64; ) {
+            const xStep = abs(z + 1) < 4 || abs(z - 37) < 4 ? 2 : 4;
+            const x1 = min(64, x + xStep);
+            emitTerrainQuad(solid, x, z, x1, z1, false);
+            x = x1;
+          }
+          z = z1;
+        }
+        const casterStart = solid.n;
+        for (let z = -148; z < 148; z += 10)
+          for (let x = -148; x < 148; x += 10) {
+            if (max(abs(x + 5), abs(z + 5)) < 64) continue;
+            emitTerrainQuad(solid, x, z, x + 10, z + 10, true);
+          }
+
+        const addBridge = (x, zc) => {
+          const hw = abs(x) === 15 ? 1.05 : 1.95;
+          solid.setMat(0.04, 0.78, 0, 2);
+          solid.setColorHex(0x8a5a43);
+          for (let i = 0; i < 5; i++) {
+            const z0 = zc - 2 + i * 0.8, z1 = z0 + 0.8;
+            const u0 = (z0 - zc) / 2, u1 = (z1 - zc) / 2;
+            const y0 = 0.02 + 0.24 * (1 - u0 * u0), y1 = 0.02 + 0.24 * (1 - u1 * u1);
+            solid.glQuad([x - hw, y0, z0], [x + hw, y0, z0], [x + hw, y1, z1], [x - hw, y1, z1]);
+            solid.setColorHex(0x5a3428);
+            solid.glQuad([x - hw, y0 - 0.08, z0], [x - hw, y0, z0], [x - hw, y1, z1], [x - hw, y1 - 0.08, z1]);
+            solid.glQuad([x + hw, y0, z0], [x + hw, y0 - 0.08, z0], [x + hw, y1 - 0.08, z1], [x + hw, y1, z1]);
+            solid.setColorHex(0x8a5a43);
+          }
+          solid.setMat(0.08, 0.55, 0, 11);
+          solid.setColorHex(0x8a2b23);
+          for (const s of [-1, 1]) {
+            const u = x + s * hw;
+            solid.glBox(u, 0.25, zc, 0.07, 0.08, 2.15);
+            solid.glBox(u, 0.7, zc, 0.07, 0.07, 2.15);
+            for (const k of [-2, 2]) {
+              solid.setColorHex(0x722c24);
+              solid.glBox(u, 0, zc + k, 0.1, 0.86, 0.1);
+              solid.setColorHex(0xf5bb5c, 0.9);
+              solid.setMat(0.82, 0.28, 0.15, 13);
+              solid.glBox(u, 0.92, zc + k, 0.08, 0.16, 0.08);
+              solid.setMat(0.08, 0.55, 0, 11);
+            }
+            solid.setColorHex(0x5a4638);
+            solid.setMat(0.05, 0.7, 0, 15);
+            solid.glBox(u, -0.5, zc - 2.05, 0.28, 0.55, 0.32);
+            solid.glBox(u, -0.5, zc + 2.05, 0.28, 0.55, 0.32);
+            lantern(u, 1.18, zc - 2.05, [1, 0.55, 0.22], 7.5, 0.85);
+            lantern(u, 1.18, zc + 2.05, [1, 0.55, 0.22], 7.5, 0.85);
+            solid.setMat(0.02, 0.45, 1.25, 16);
+            solid.setColorHex(0xff5a28);
+            solid.glBox(u, 0.98, zc - 2.05, 0.13, 0.28, 0.13);
+            solid.glBox(u, 0.98, zc + 2.05, 0.13, 0.28, 0.13);
+          }
+        };
+        for (const x of [-44, -15, 0, 15, 44]) for (const z of [0, 38]) addBridge(x, z);
+
+        const addGateway = (z) => {
+          solid.setMat(0.06, 0.62, 0, 15);
+          solid.setColorHex(0x4c4647);
+          for (const s of [-1, 1]) {
+            solid.glBox(s * 3.08, 0, z, 0.42, 0.26, 0.42);
+            solid.setColorHex(0x635b59);
+            solid.glBox(s * 3.08, 0.26, z, 0.34, 0.42, 0.34);
+            solid.setMat(0.08, 0.42, 0, 11);
+            solid.setColorHex(0x982f22);
+            solid.glCyl([s * 3.08, 0.62, z], [s * 3.08, 4.86, z], 0.254, 0.21, 6, true);
+            solid.setMat(0.85, 0.28, 0.05, 13);
+            solid.setColorHex(0xd18a41);
+            for (const h of [0.7, 3.58, 4.27]) solid.glCyl([s * 3.08, h, z], [s * 3.08, h + 0.14, z], 0.282, 0.282, 8, false);
+            lantern(s * 3.08, 3.2, z + 0.4, [1, 0.52, 0.2], 8, 0.9);
+          }
+          solid.setMat(0.1, 0.5, 0, 11);
+          solid.setColorHex(0x74231c);
+          solid.glBox(0, 3.83, z, 3.89, 0.2, 0.19);
+          solid.setColorHex(0x81291b);
+          solid.glBox(0, 4.34, z, 4.35, 0.24, 0.39);
+          solid.setMat(0.7, 0.3, 0.35, 13);
+          solid.setColorHex(0xffbd5b);
+          solid.glBox(0, 4.53, z, 4.36, 0.068, 0.41);
+          solid.setMat(0.05, 0.55, 0.12, 16);
+          solid.setColorHex(0xe1a451);
+          solid.glBox(0, 3.64, z + 0.34, 0.92, 0.87, 0.115);
+          solid.setMat(0.08, 0.58, 0.04, 16);
+          solid.setColorHex(0x1b1922);
+          solid.glBox(0, 3.7, z + 0.46, 0.835, 0.74, 0.034);
+          solid.setMat(0.82, 0.22, 0.14, 13);
+          solid.setColorHex(0xf0c36a);
+          solid.glBox(-0.818, 3.72, z + 0.502, 0.016, 0.7, 0.01);
+          solid.glBox(0.818, 3.72, z + 0.502, 0.016, 0.7, 0.01);
+          solid.glBox(0, 4.404, z + 0.502, 0.834, 0.016, 0.01);
+          solid.glBox(0, 3.72, z + 0.502, 0.834, 0.016, 0.01);
+          solid.setColorHex(0xffd27a);
+          solid.glBox(-0.22, 3.88, z + 0.512, 0.014, 0.42, 0.007);
+          solid.glBox(0, 3.84, z + 0.512, 0.014, 0.5, 0.007);
+          solid.glBox(0.22, 3.92, z + 0.512, 0.014, 0.36, 0.007);
+          dbl.setMat(0.08, 0.42, 0, 10);
+          for (let i = -5; i < 5; i++) {
+            const u = i * 0.94, v = u + 0.94;
+            const roof = (x, l) => [x, 4.62 + 0.74 * (x / 4.7) ** 6 + (1 - abs(l)) * 0.7, z + l * 0.92];
+            dbl.setColorHex(i % 2 ? 0x223647 : 0x304553);
+            for (const s of [-1, 1]) dbl.glQuad(roof(u, 0), roof(v, 0), roof(v, s), roof(u, s));
+          }
+        };
+        for (const z of [5, -17, 32, -38]) addGateway(z);
+
+        const addPavilion = (x, z, floors, landmark) => {
+          solid.setMat(0.04, 0.78, 0, 15);
+          solid.setColorHex(landmark === 'hall' ? 0x6a3030 : landmark === 'snow' ? 0xd5e4ee : 0x5a534c);
+          solid.glBox(x, 0, z, 3.35, 0.28, 2.05);
+          if (landmark === 'hall') {
+            solid.setColorHex(0x7a2824);
+            solid.glBox(x, 0.28, z + 2.4, 4.2, 0.08, 1.3);
+            solid.glBox(x, 0.16, z + 3.4, 3.4, 0.08, 0.55);
+          }
+          if (landmark === 'reed') {
+            solid.setMat(0.04, 0.7, 0, 11);
+            solid.setColorHex(0x6b432c);
+            for (const s of [-1, 1]) solid.glCyl([x + s * 3.1, -0.4, z + 2.4], [x + s * 3.1, 0.3, z + 2.4], 0.12, 0.12, 6, true);
+          }
+          for (let j = 0; j < floors; j++) {
+            const h = j * 2.32, r = 3.15 - j * 0.43;
+            solid.setMat(0.08, 0.4, 0, 11);
+            solid.setColorHex(landmark === 'hall' ? 0xa12622 : landmark === 'snow' ? 0x8a3a38 : 0x943832);
+            for (const s of [-1, 1]) {
+              solid.glBox(x + s * (r - 0.9), h, z, 0.18, 2.45, 0.18);
+              solid.setMat(0.85, 0.26, 0.04, 13);
+              solid.setColorHex(0xf5bb5c);
+              solid.glBox(x + s * (r - 0.9), h + 2.02, z, 0.23, 0.12, 0.23);
+              solid.setMat(0.08, 0.4, 0, 11);
+              solid.setColorHex(landmark === 'hall' ? 0xa12622 : 0x943832);
+            }
+            solid.setMat(0.05, 0.62, 0, 11);
+            solid.setColorHex(landmark === 'snow' ? 0xc5d0d6 : j === 0 ? 0x4f2526 : 0xc4b49a);
+            for (const k of [-1, 1]) {
+              solid.glBox(x + k * 1.72, h + 0.28, z - 0.49, 0.62, 1.96, 0.078);
+              solid.setMat(0.02, 0.35, 0.95, 16);
+              solid.setColorHex(landmark === 'snow' ? 0xbfe8ff : 0xffaf5a);
+              solid.glBox(x + k * 1.72, h + 0.92, z - 0.39, 0.44, 0.98, 0.04);
+              solid.setMat(0.08, 0.48, 0, 11);
+              solid.setColorHex(0x4f2526);
+              solid.glBox(x + k * 1.72, h + 1.38, z - 0.372, 0.46, 0.028, 0.018);
+              solid.glBox(x + k * 1.72, h + 0.92, z - 0.372, 0.028, 0.98, 0.018);
+            }
+            solid.setMat(0.04, 0.7, 0, 11);
+            solid.setColorHex(landmark === 'snow' ? 0xb8c4ca : 0x8a6a52);
+            solid.glBox(x, h + 0.28, z + 0.58, r - 0.85, 1.88, 0.055);
+            const snowCap = landmark === 'snow';
+            const hallGold = landmark === 'hall';
+            const roofY = (uu, vv) => h + glRoofY(0, r, r * uu, r * 0.54 * vv) + 0.32 * (uu ** 3) * (vv ** 3);
+            dbl.setMat(0.1, 0.38, 0, 10);
+            for (const side of [-1, 1])
+              for (const f of [-1, 1]) {
+                for (let iu = 0; iu < 4; iu++)
+                  for (let iv = 0; iv < 3; iv++) {
+                    const u0 = iu / 4, u1 = (iu + 1) / 4, v0 = iv / 3, v1 = (iv + 1) / 3;
+                    const V = (u, v) => [x + side * r * u, roofY(u, v), z + f * r * 0.54 * v];
+                    dbl.setColorHex(snowCap ? ((iu + iv) % 2 ? 0xd4e6f4 : 0xeaf4fc) : hallGold ? ((iu + iv) % 2 ? 0x8a2430 : 0x5c1824) : ((iu + iv) % 2 ? 0x2c4a58 : 0x1c3140));
+                    dbl.glQuad(V(u0, v0), V(u0, v1), V(u1, v1), V(u1, v0));
+                  }
+              }
+            solid.setMat(0.08, 0.52, 0, 11);
+            solid.setColorHex(0x3a241c);
+            const eaveY = roofY(0.08, 1) - 0.1;
+            solid.glBox(x, eaveY, z + r * 0.54, r * 1.04, 0.09, 0.07);
+            solid.glBox(x, eaveY, z - r * 0.54, r * 1.04, 0.09, 0.07);
+            solid.glBox(x + r, eaveY, z, 0.07, 0.09, r * 0.56);
+            solid.glBox(x - r, eaveY, z, 0.07, 0.09, r * 0.56);
+            solid.setMat(0.74, 0.26, 0.1, 13);
+            solid.setColorHex(hallGold ? 0xf0c36a : 0xcf8550);
+            solid.glBox(x, h + 2.42, z, r, 0.07, 0.07);
+            for (const side of [-1, 1])
+              for (const f of [-1, 1])
+                solid.glCyl([x, h + 2.48, z], [x + side * r * 0.98, roofY(1, 1) + 0.04, z + f * r * 0.53], 0.034, 0.026, 5, true);
+            if (j === floors - 1) {
+              solid.setColorHex(hallGold ? 0xf5bb5c : 0xd4a24a);
+              solid.glBox(x, h + 2.52, z, 0.1, 0.28, 0.1);
+              if (hallGold) {
+                solid.glCyl([x - 0.18, h + 2.62, z], [x - 0.42, h + 2.95, z], 0.05, 0.01, 4, true);
+                solid.glCyl([x + 0.18, h + 2.62, z], [x + 0.42, h + 2.95, z], 0.05, 0.01, 4, true);
+              }
+            }
+            const lampY = eaveY - 0.38, lampX = r - 0.42;
+            const lampCol = landmark === 'snow' ? [0.62, 0.9, 1] : [1, 0.55, 0.22];
+            for (const s of [-1, 1]) {
+              lantern(x + s * lampX, lampY, z + 0.08, lampCol, 8.5, 1.05);
+              solid.setMat(0.7, 0.28, 0.08, 13);
+              solid.setColorHex(0xd4a24a);
+              solid.glCyl([x + s * lampX, lampY + 0.22, z + 0.08], [x + s * lampX, lampY + 0.02, z + 0.08], 0.012, 0.012, 4, true);
+              solid.setMat(0.02, 0.4, 1.35, 16);
+              solid.setColorHex(landmark === 'snow' ? 0x9fe7ff : 0xff5a28);
+              solid.glBox(x + s * lampX, lampY - 0.18, z + 0.08, 0.14, 0.32, 0.14);
+            }
+          }
+        };
+        for (const [x, z, n] of halls) addPavilion(x, z, n, x === 0 && z === -29 ? 'hall' : null);
+        for (const [x, z, n] of stations) addPavilion(x, z - 5, n, x === 0 && z === -48 ? 'snow' : x === 42 && z === 47 ? 'reed' : null);
+
+        solid.setMat(0.1, 0.3, 1.4, 16);
+        solid.setColorHex(0xff6a22);
+        for (const s of [-1, 1]) {
+          solid.glCyl([s * 4.5, 0, -24.5], [s * 4.5, 0.85, -24.5], 0.22, 0.18, 7, true);
+          solid.glBox(s * 4.5, 0.86, -24.5, 0.26, 0.28, 0.26);
+          lantern(s * 4.5, 1.05, -24.5, [1, 0.38, 0.12], 11, 1.45);
+        }
+        solid.setMat(0.04, 0.5, 0.4, 16);
+        solid.setColorHex(0xbfefff);
+        for (const s of [-1, 1]) {
+          solid.glCyl([s * 5.2, 0, -49], [s * 5.2, 2.1, -49], 0.08, 0.07, 6, true);
+          solid.glBox(s * 5.2, 2.08, -49, 0.13, 0.26, 0.13);
+          lantern(s * 5.2, 2.22, -49, [0.62, 0.9, 1], 8, 0.95);
+        }
+
+        for (const [x, z, w] of walls) {
+          solid.setMat(0.06, 0.55, 0, 11);
+          solid.setColorHex(0xb04c31);
+          solid.glBox(x, 0.26, z, w, 0.17, 0.12);
+          solid.glBox(x, 0.68, z, w, 0.17, 0.12);
+          solid.setColorHex(0x192336);
+          for (const d of [-w, 0, w]) solid.glBox(x + d, 0, z, 0.12, 0.93, 0.19);
+        }
+        solid.setMat(0.04, 0.7, 0, 15);
+        solid.setColorHex(0x354753);
+        for (const side of [-64, 64])
+          for (let u = -64; u <= 64; u += 8) {
+            solid.glBox(u, 0, side, 3.6, 1, 0.25);
+            solid.glBox(side, 0, u, 0.25, 1, 3.6);
+          }
+        for (const z of [-22, -13, -4, 4, 11, 17])
+          for (const x of [-3.7, 3.7]) {
+            solid.setMat(0.06, 0.5, 0, 11);
+            solid.setColorHex(0x763b31);
+            solid.glBox(x, 0, z, 0.12, 2.7, 0.12);
+            solid.setMat(0.02, 0.4, 1.3, 16);
+            solid.setColorHex(0xff6c36);
+            solid.glBox(x, 1.86, z + 0.14, 0.2, 0.42, 0.2);
+            lantern(x, 2.1, z + 0.14, [1, 0.55, 0.22], 8, 1);
+          }
+
+        const addMaple = (x, z, rot, far) => {
+          solid.setMat(0.03, 0.82, 0, 12);
+          solid.setColorHex(0x5a3a30);
+          solid.glCyl([x, 0, z], [x + 0.04, 2.55, z], 0.2, 0.11, 7, true);
+          const hue = [0x9a1820, 0xc42818, 0xe04016, 0xf07020, 0xf0a028, 0xb42822];
+          dbl.setMat(0.0, 0.78, 0, 17);
+          const n = far ? 4 : 6;
+          const branches = far ? 5 : 7;
+          for (let i = 0; i < branches; i++) {
+            const a = TAU * i / branches + rot;
+            const vx = x + 1.85 * sin(a), vz = z + 1.45 * cos(a), vy = 3.15 + (i % 3) * 0.42;
+            solid.setColorHex(0x4a3028);
+            solid.glCyl([x, 2.15, z], [vx, vy, vz], 0.055, 0.028, 5, true);
+            for (let j = 0; j < n; j++) {
+              const u = (j / n) * TAU + rot * 0.4, d = 0.38 + (j % 3) * 0.16;
+              const X = vx + sin(u) * d, Y = max(2.68, vy + 0.28 + 0.12 * ((j % 2) - 0.5)), B = vz + cos(u) * d;
+              dbl.setColorHex(hue[(i + j) % 6], 0.96 + (j % 3) * 0.03);
+              const w = far ? 0.42 : 0.34, hgt = far ? 0.38 : 0.32;
+              const tilt = 0.18 * sin(u + i);
+              dbl.glQuadUV(
+                [X - w, Y, B], [X + w, Y + 0.04, B + tilt],
+                [X + w * 0.18, Y + hgt, B + w * 0.55], [X - w * 0.18, Y + hgt - 0.04, B - w * 0.28],
+                [0, 0.15], [1, 0.15], [0.85, 1], [0.15, 1]
+              );
+              dbl.glQuadUV(
+                [X, Y + 0.06, B - w], [X + tilt, Y + 0.1, B + w],
+                [X + w * 0.4, Y + hgt + 0.04, B + w * 0.2], [X - w * 0.35, Y + hgt, B - w * 0.15],
+                [0, 0.2], [1, 0.2], [0.8, 1], [0.2, 1]
+              );
+            }
+          }
+        };
+        for (const [x, z] of maples) addMaple(x, z, x * 0.45, false);
+
+        const saveSeed = seed;
+        for (const [x, z] of frontier) {
+          seed = 93000 + Math.floor(x * 111 + z * 23);
+          if (z < -32) {
+            solid.setMat(0.03, 0.8, 0, 12);
+            solid.setColorHex(0x523e36);
+            solid.glCyl([x, 0, z], [x, 4.35, z], 0.2, 0.1, 7, true);
+            dbl.setMat(0, 0.8, 0, 17);
+            for (let k = 0; k < 5; k++) {
+              const y = 1.15 + k * 0.72, w = 1.62 - k * 0.26;
+              dbl.setColorHex(k % 2 ? 0x1e3e4c : 0x284957);
+              dbl.glCyl([x, y, z], [x, y + 0.95, z], w, w * 0.18, 8, false);
+              dbl.setColorHex(0xeaf5ff);
+              dbl.glCyl([x, y + 0.42, z], [x, y + 1.02, z], w * 0.72, w * 0.12, 8, false);
+            }
+          } else if (z > 32) {
+            dbl.setMat(0, 0.7, 0, 17);
+            for (let i = 0; i < 8; i++) {
+              const rx = x + (i % 4) * 0.28 - 0.2, rz = z + ((i / 4) | 0) * 0.32;
+              dbl.setColorHex(i % 2 ? 0x9c8742 : 0xffefc7);
+              const h = 0.92 + (i % 3) * 0.12;
+              dbl.glQuadUV([rx, 0, rz], [rx + 0.04, 0, rz], [rx + 0.1, h, rz + 0.03], [rx + 0.04, h - 0.04, rz], [0, 0], [1, 0], [1, 1], [0, 1]);
+            }
+          } else if (x > 28) {
+            solid.setMat(0.04, 0.84, 0, 7);
+            solid.setColorHex(0x94452f);
+            for (let j = 0; j < 3; j++) {
+              const h = 1.8 + (j + 1) * 1.1;
+              solid.glCyl([x + j, 0, z + j * 0.4], [x + j + 0.5, h, z + j * 0.4], 1.15, 0.7, 6, true);
+            }
+          } else addMaple(x, z, x * 0.4, true);
+        }
+        seed = 6;
+        for (let j = 0; j < 65; j++) {
+          const x = -25 + rand() * 16, z = -14 + rand() * 32, h = rand() * 3 + 3;
+          solid.setMat(0.04, 0.55, 0, 12);
+          solid.setColorHex(0x346350);
+          solid.glCyl([x, 0, z], [x + 0.52, h, z - 0.22], 0.097, 0.053, 4, false);
+          dbl.setMat(0, 0.7, 0, 17);
+          dbl.setColorHex(0x67a05d);
+          for (let i = 3; i < 6; i++) {
+            const v = i / 6, qx = x + 0.52 * v, qy = h * v, qz = z - 0.22 * v;
+            for (const s of [-1, 1])
+              dbl.glQuadUV(
+                [qx, qy, qz], [qx + s * 0.54, qy + 0.48, qz - 0.32],
+                [qx + s * 0.85, qy + 0.57, qz + 0.07], [qx + s * 0.2, qy + 0.22, qz + 0.12],
+                [0, 0], [1, 0.4], [1, 1], [0, 1]
+              );
+          }
+        }
+        seed = saveSeed;
+        dbl.setMat(0, 0.72, 0, 17);
+        for (let z of [-3.4, -2.6, 2.6, 3.4, 34.6, 35.4, 40.6, 41.4])
+          for (let x = -60; x <= 60; x += 4.4) {
+            if (glOnBridge(x, z < 20 ? 0 : 38)) continue;
+            for (let b = 0; b < 4; b++) {
+              const rx = x + b * 0.07, rz = z + (b % 2) * 0.06;
+              dbl.setColorHex(z > 30 ? (b % 2 ? 0xe8c47a : 0xf0d090) : (b % 2 ? 0x8c9858 : 0x7a8a48));
+              const h = 0.78 + b * 0.08;
+              dbl.glQuadUV([rx, 0, rz], [rx + 0.035, 0, rz], [rx + 0.09, h, rz + 0.03], [rx + 0.04, h - 0.03, rz], [0, 0], [1, 0], [1, 1], [0, 1]);
+            }
+          }
+        solid.setMat(0.03, 0.88, 0, 6);
+        solid.setColorHex(0x5a6a4a);
+        for (const [x, z] of [[-8, 8], [11, -7], [-19, -3], [6, 19], [-27, 14], [31, 6], [-12, -21], [17, 27]]) {
+          solid.glBox(x, 0.02, z, 0.62, 0.5, 0.55);
+        }
+
+        const addSkyway = (w) => {
+          const x = w.x;
+          raidB.setMat(0.04, 0.7, 0, 2);
+          for (let j = 0; j < 16; j++) {
+            const z = 10 - j * 1.5, b = deck(w, z - 1.5), h = deck(w, z);
+            raidB.setColorHex([0x936244, 0x814f36, 0x744639, 0x90533a][j % 4]);
+            raidB.glQuad([x - 1.23, h, z], [x + 1.23, h, z], [x + 1.23, b, z - 1.5], [x - 1.23, b, z - 1.5]);
+            for (const s of [-1, 1]) {
+              raidB.setColorHex(0xb88954);
+              raidB.glBox(x + s * 1.12, h + 0.55, z - 0.75, 0.04, 0.05, 0.75);
+              if (j % 6 === 0) {
+                raidB.setColorHex(0x842f1e);
+                raidB.glBox(x + s * 1.12, h - 0.36, z, 0.073, 1.24, 0.073);
+              }
+            }
+          }
+          for (const z of [4, -8])
+            for (const s of [-1, 1]) {
+              const h = deck(w, z);
+              raidB.setColorHex(0x64322c);
+              raidB.glBox(x + s * 1.06, 0.02, z, 0.145, h, 0.145);
+            }
+        };
+        for (const w of walks) addSkyway(w);
+        raidB.setMat(0.08, 0.4, 0.2, 15);
+        for (const { x, z } of exits) {
+          raidB.setColorHex(0x176056);
+          for (const s of [-1, 1]) raidB.glBox(x + 2 * s, 0, z - 1, 0.14, 3.6, 0.14);
+          raidB.setColorHex(0x135953);
+          raidB.glBox(x, 3.31, z - 1, 2.68, 0.23, 0.24);
+          lantern(x, 3.4, z - 1, [0.45, 1, 0.75], 9, 0.8);
+        }
+        raidB.setColorHex(0x4b4540);
+        raidB.glBox(LEVER_SWITCH.x, 0, LEVER_SWITCH.z, 0.8, 0.32, 0.8);
+        raidB.setColorHex(0x5a4632);
+        for (const d of [-1, 1]) raidB.glBox(LEVER_EXIT.x + 2 * d, 0, LEVER_EXIT.z - 1, 0.24, 3.4, 0.24);
+        raidB.glBox(LEVER_EXIT.x, 3.4, LEVER_EXIT.z - 1, 2.6, 0.22, 0.3);
+        raidB.setColorHex(0x3b4a55);
+        for (const d of [-1, 1]) raidB.glBox(DROP_EXIT.x + 1.9 * d, 0, DROP_EXIT.z - 1, 0.35, 2.8, 0.4);
+        raidB.glBox(DROP_EXIT.x, 2.8, DROP_EXIT.z - 1, 2.3, 0.45, 0.45);
+
+        const addWater = (z0, z1) => {
+          const zc = (z0 + z1) * 0.5, half = (z1 - z0) * 0.5;
+          for (let i = 0; i < 72; i++) {
+            const x0 = -72 + i * 2, x1 = x0 + 2;
+            for (let k = 0; k < 4; k++) {
+              const za = z0 + (k * (z1 - z0)) / 4, zb = z0 + ((k + 1) * (z1 - z0)) / 4;
+              const ba = (za - zc) / half, bb = (zb - zc) / half;
+              const push = (x, z, b) => water.push(x, -0.06, z, b);
+              push(x0, za, ba); push(x0, zb, bb); push(x1, zb, bb);
+              push(x0, za, ba); push(x1, zb, bb); push(x1, za, ba);
+            }
+          }
+        };
+        addWater(-2, 2);
+        addWater(36, 40);
+
+        const flags = new GLBatch(GL_STRIDE, 4000);
+        flags.setMat(0.02, 0.7, 0, 17);
+        for (const [x, z] of stations) {
+          for (const s of [-1, 1]) {
+            const q = x + 3 * s;
+            flags.setColorHex(0x512a29);
+            flags.setMat(0.05, 0.6, 0, 11);
+            flags.glBox(q, 0, z, 0.07, 3.6, 0.07);
+            flags.setMat(0, 0.65, 0, 17);
+            flags.setColorHex(z < -32 ? 0x285b78 : 0xa63120);
+            flags.glQuadUV([q, 1, z], [q + 0.34 * s, 1, z], [q + 0.34 * s, 3.38, z], [q, 3.38, z], [0, 0.15], [1, 0.15], [1, 0.85], [0, 0.85]);
+          }
+        }
+
+        const solidArr = solid.slice();
+        const doubleArr = concatFloat(dbl.slice(), flags.slice());
+        staticWorldCache = {
+          solidVerts: solidArr,
+          doubleVerts: doubleArr,
+          raidVerts: raidB.slice(),
+          waterVerts: new Float32Array(water),
+          lampAnchors,
+          solidCasterStart: casterStart,
+          solidCount: solid.n,
+          doubleCount: dbl.n + flags.n,
+          raidCount: raidB.n,
+          waterCount: water.length / GL_WATER_STRIDE,
+          staticTris: ((solid.n + dbl.n + flags.n + raidB.n) / 3 + water.length / GL_WATER_STRIDE / 3) | 0,
+        };
+        return staticWorldCache;
+      }
+      function concatFloat(a, b) {
+        const o = new Float32Array(a.length + b.length);
+        o.set(a, 0);
+        o.set(b, a.length);
+        return o;
+      }
+
+      function glAtmosphere() {
+        const snow = p && p.z < -32;
+        const hall = p && p.z < -14 && p.z > -36 && abs(p.x) < 16;
+        const river = p && (abs(p.z) < 4 || abs(p.z - 38) < 4);
+        if (hall)
+          return {
+            zenith: [0.32, 0.14, 0.14], mid: [0.68, 0.32, 0.18], horizon: [0.84, 0.46, 0.22],
+            fog: [0.5, 0.24, 0.16], density: 0.011, sun: [1.02, 0.68, 0.36], sky: [0.32, 0.26, 0.28], ground: [0.16, 0.1, 0.09],
+          };
+        if (snow)
+          return {
+            zenith: [0.46, 0.62, 0.82], mid: [0.72, 0.82, 0.9], horizon: [0.84, 0.9, 0.94],
+            fog: [0.74, 0.84, 0.92], density: 0.009, sun: [0.9, 0.94, 1.02], sky: [0.4, 0.52, 0.66], ground: [0.28, 0.36, 0.44],
+          };
+        if (river)
+          return {
+            zenith: [0.24, 0.42, 0.52], mid: [0.52, 0.68, 0.6], horizon: [0.8, 0.74, 0.54],
+            fog: [0.54, 0.68, 0.64], density: 0.009, sun: [0.96, 0.82, 0.5], sky: [0.28, 0.42, 0.48], ground: [0.14, 0.2, 0.16],
+          };
+        return {
+          zenith: [0.24, 0.44, 0.56], mid: [0.88, 0.62, 0.44], horizon: [0.94, 0.78, 0.58],
+          fog: [0.7, 0.6, 0.5], density: 0.0075, sun: [1.02, 0.8, 0.5], sky: [0.3, 0.4, 0.5], ground: [0.14, 0.16, 0.13],
+        };
+      }
+
+      function gatherPointLights() {
+        const lights = [];
+        const push = (x, y, z, col, rad, inten, pri) => lights.push({ x, y, z, col, rad, inten, pri, d: p ? (x - p.x) ** 2 + (z - p.z) ** 2 : 0 });
+        if (typeof mode !== 'undefined' && mode === 'model' && p) {
+          push(p.x + 1.4, 2.4, p.z + 1.6, [1, 0.86, 0.62], 8, 0.55, 0);
+          push(p.x - 1.2, 1.8, p.z - 1.1, [0.35, 0.9, 0.86], 7, 0.28, 0);
+          return lights;
+        }
+        if (ultTime > 0 && p) push(p.x, p.y + 1.15, p.z, [0.49, 0.91, 0.78], 9, 1.6, 0);
+        if (wanted && wanted.hp > 0) push(wanted.x, 1.8, wanted.z, [1, 0.42, 0.16], 10, wanted.enraged ? 1.5 : 1.05, 1);
+        if (!((typeof mode !== 'undefined' && mode === 'model')) && heldHeavy && p) push(p.x, (p.y || 0) + 1.2, p.z, [0.3, 0.75, 1], 6, 0.9, 0);
+        if (job && job.c && job.c.gate) push(job.c.x, 1.4, job.c.z, [0.45, 1, 0.72], 9, 1.2, 1);
+        if (raid && chests)
+          for (const c of chests) {
+            if (c.used) continue;
+            const g = chestGrade(c);
+            if (g >= 3) push(c.x, 1.1, c.z, rgbFromHex(RARITY[g].hex), 7, 0.9, 2);
+          }
+        const anchors = (staticWorldCache && staticWorldCache.lampAnchors) || [];
+        for (const a of anchors) push(a.x, a.y, a.z, a.col, a.rad, a.inten, 3);
+        lights.sort((a, b) => {
+          const pa = a.pri <= 1 ? a.pri : 2, pb = b.pri <= 1 ? b.pri : 2;
+          return pa - pb || a.d - b.d;
+        });
+        return lights.slice(0, 8);
+      }
+
+      const glP0 = [0, 0, 0], glP1 = [0, 0, 0], glP2 = [0, 0, 0], glAx = [0, 1, 0], glEd = [1, 0, 0];
+      function glSet(o, x, y, z) { o[0] = x; o[1] = y; o[2] = z; return o; }
+      function glCopy(o, a) { o[0] = a[0]; o[1] = a[1]; o[2] = a[2]; return o; }
+      function glAdd3(o, a, b) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; return o; }
+      function glMul3(o, a, s) { o[0] = a[0] * s; o[1] = a[1] * s; o[2] = a[2] * s; return o; }
+      function glUnit(o, x, y, z) {
+        const l = Math.hypot(x, y, z) || 1;
+        o[0] = x / l; o[1] = y / l; o[2] = z / l;
+        return o;
+      }
+      function glCross(o, a, b) {
+        o[0] = a[1] * b[2] - a[2] * b[1];
+        o[1] = a[2] * b[0] - a[0] * b[2];
+        o[2] = a[0] * b[1] - a[1] * b[0];
+        return glUnit(o, o[0], o[1], o[2]);
+      }
+      function glLeanOf(o) {
+        return (o.tumble || 0) + (o.flash || 0) * 1.31 * (1 - min(1, o.tumble || 0));
+      }
+      function glYawPt(o, x, y, z, turn) {
+        const tc = cos(turn), ts = sin(turn);
+        o[0] = x * tc + z * ts; o[1] = y; o[2] = z * tc - x * ts;
+        return o;
+      }
+
+      function glHeroPose(o, model) {
+        const t = time + (o.phase || 0);
+        let step = sin(o.walk || 0) * (o.speed || 0);
+        let swing = o.slash > 0 ? sin((PI * o.slash) / (o.duration || 0.4)) : 0;
+        const flip = (o.combo || 0) % 2 ? 1 : -1;
+        let turn = o.slash > 0 ? flip * cos(PI * clamp((1 - o.slash / (o.duration || 0.4)) * 1.47, 0, 1)) * min(1, swing * 2.3) : flip * swing * 1.45;
+        let action = motionCast && !model ? strokePose(motionCast.art, motionCast.elapsed / motionCast.art.duration) : null;
+        let m = action ? motionCast.art.m : weapon;
+        let yaw = model ? 0 : o.dir;
+        if (action) { yaw = motionCast.dir; turn = action.twist; }
+        else yaw += turn * 0.52;
+        if (model) { step = 0; swing = 0; turn = 0; action = null; m = weapon; }
+        const run = model ? 0 : o.speed || 0;
+        const air = model ? 0 : max(0, (o.y || 0) - (o.ground || 0));
+        let h = 0.025 * sin(t * 3) + 0.055 * abs(step) - (o.dash > 0 ? 0.24 : 0) - (o.land || 0) * 0.65 + (action && action.hop || 0);
+        const tilt = run * 0.093 + swing * 0.078 + (action && action.lean || 0);
+        return { t, step, swing, turn, action, m, yaw, h, run, air, tilt, model: !!model };
+      }
+
+      function glHeroHands(pose, o, model) {
+        const loc = (x, y, z) => {
+          const k = clamp((y - 1) * 2, 0, 1);
+          return [x, y + pose.h, z + pose.tilt * k];
+        };
+        let lh = loc(-0.49, 1.032, 0.314 + pose.step * 0.18);
+        let le = loc(-0.384, 1.24, 0.07 + pose.step * 0.14);
+        let lu = loc(-0.266, 1.51, 0.013);
+        let rh = loc(0.44 - 0.28 * pose.swing + 0.27 * pose.turn, 1.06 + 0.34 * pose.swing + (o.plunge ? 0.55 : 0), 0.316 + (pose.m === 1 ? 0.65 : 0.41) * pose.swing);
+        let re = loc(0.442, 1.222 + 0.17 * pose.swing, 0.065 + 0.22 * pose.swing);
+        let ru = loc(0.266, 1.51, 0.013);
+        if (!model && o.gliding) { lh = loc(-0.63, 1.46, 0.22); rh = loc(0.63, 1.46, 0.22); le = loc(-0.48, 1.47, 0.13); re = loc(0.48, 1.47, 0.13); }
+        if (!model && pull) { lh = loc(-0.29, 1.85, 0.61); le = loc(-0.37, 1.58, 0.34); }
+        if (o.block > 0 || o.red > 0) rh = loc(0.31, 1.389, 0.41);
+        if (!model && heldHeavy) { rh = loc(0.59, 1.43 + 0.21 * charge, -0.14); re = loc(0.52, 1.28, -0.26); }
+        if (pose.action && o.block <= 0 && !(o.red > 0)) {
+          rh = loc(pose.action.grip[0], pose.action.grip[1], pose.action.grip[2]);
+          lh = loc(pose.action.left[0], pose.action.left[1], pose.action.left[2]);
+        }
+        return { lh, le, lu, rh, re, ru, loc };
+      }
+
+      function glDrawHeroWeapon(solid, dbl, pose, hands) {
+        const m = pose.m, hand = hands.rh;
+        const glow = (!pose.model && (heldHeavy || ultTime > 0 || (charge || 0) > 0.2)) ? 0.55 + 0.45 * (ultTime > 0 ? 1 : charge || 0) : 0.06;
+        let axis;
+        if (!pose.model && (p.block > 0 || p.red > 0)) axis = glUnit(glAx, -0.95, 0.62, 0.015);
+        else if (pose.action && pose.model === false) axis = glUnit(glAx, pose.action.axis[0], pose.action.axis[1], pose.action.axis[2]);
+        else if (pose.swing > 0.005) {
+          const angle = pose.turn * 1.56;
+          axis = glUnit(glAx, m === 1 ? 0.14 : sin(angle), 0.16 + pose.turn * 0.36 - 0.52 * pose.swing, m === 1 ? 1 : cos(angle) + 0.06);
+        } else axis = glUnit(glAx, m === 1 ? 0.44 : 0.77, m === 1 ? 0.76 : 0.43, m === 1 ? -0.465 : -0.44);
+        const v = (l, out) => glSet(out || glP0, hand[0] + axis[0] * l, hand[1] + axis[1] * l, hand[2] + axis[2] * l);
+        glCross(glEd, axis, [0, 0, 1]);
+        const segs = pose.model ? 8 : 6;
+        solid.setMat(0.22, 0.62, 0, 14);
+        solid.setColorHex(0x2a211c);
+        if (m === 1) {
+          solid.setMat(0.18, 0.42, 0, 11);
+          solid.setColorHex(0xb4231c);
+          solid.glCyl(v(-1.22, glP0), v(1.47, glP1), 0.036, 0.03, segs, true);
+          solid.setMat(0.82, 0.24, 0.04, 13);
+          solid.setColorHex(0xc48a3a);
+          for (let i = 0; i < 4; i++) {
+            const a = -0.9 + i * 0.55;
+            solid.glCyl(v(a, glP0), v(a + 0.06, glP1), 0.034, 0.034, segs, false);
+          }
+          solid.setMat(0.88, 0.18, glow, 13);
+          solid.setColorHex(0xe8f4f8);
+          solid.glCyl(v(1.42, glP0), v(1.86, glP1), 0.07, 0.012, segs, true);
+          solid.setColorHex(0xdfeaf0);
+          glSet(glP2, hand[0] + axis[0] * 1.48 + glEd[0] * 0.09, hand[1] + axis[1] * 1.48 + glEd[1] * 0.09, hand[2] + axis[2] * 1.48 + glEd[2] * 0.09);
+          solid.glTri(v(1.46, glP0), glP2, v(1.72, glP1));
+          glSet(glP2, hand[0] + axis[0] * 1.48 - glEd[0] * 0.09, hand[1] + axis[1] * 1.48 - glEd[1] * 0.09, hand[2] + axis[2] * 1.48 - glEd[2] * 0.09);
+          solid.glTri(v(1.46, glP0), v(1.72, glP1), glP2);
+          dbl.setMat(0.04, 0.7, 0.08, 16);
+          dbl.setColorHex(0xc42828);
+          const tx = hand[0] + axis[0] * 1.28, ty = hand[1] + axis[1] * 1.28, tz = hand[2] + axis[2] * 1.28;
+          for (let k = 0; k < 5; k++) {
+            const a = time * 7 + k * 0.7, sway = 0.08 * sin(a);
+            dbl.glTri([tx, ty, tz], [tx + 0.04 + sway, ty - 0.22 - k * 0.02, tz - 0.08], [tx - 0.04 + sway, ty - 0.26, tz - 0.04]);
+          }
+        } else if (m === 2) {
+          solid.setMat(0.16, 0.55, 0, 14);
+          solid.setColorHex(0x241c22);
+          solid.glCyl(v(-0.34, glP0), v(0.22, glP1), 0.032, 0.028, segs, true);
+          solid.setMat(0.86, 0.2, 0.05, 13);
+          solid.setColorHex(0xd4a24a);
+          glSet(glP0, hand[0] + glEd[0] * 0.22, hand[1] + 0.18 + glEd[1] * 0.22, hand[2] + glEd[2] * 0.22);
+          glSet(glP1, hand[0] - glEd[0] * 0.22, hand[1] + 0.18 - glEd[1] * 0.22, hand[2] - glEd[2] * 0.22);
+          solid.glCyl(glP0, glP1, 0.028, 0.018, 6, true);
+          solid.setMat(0.9, 0.18, glow, 13);
+          solid.setColorHex(0x2a3140);
+          const L = 1.57, w = 0.13;
+          const A = v(0.2, glP0), tip = v(L + 0.18, glP1);
+          glSet(glP2, A[0] + glEd[0] * w, A[1] + glEd[1] * w, A[2] + glEd[2] * w);
+          const B = [glP2[0], glP2[1], glP2[2]];
+          glSet(glP2, A[0] - glEd[0] * w, A[1] - glEd[1] * w, A[2] - glEd[2] * w);
+          const C = [glP2[0], glP2[1], glP2[2]];
+          solid.glTri(A, tip, B);
+          solid.glTri(A, C, tip);
+          solid.setColorHex(0xf0c36a, 0.95);
+          solid.setMat(0.7, 0.22, glow * 1.2, 13);
+          solid.glCyl(v(0.28, glP0), v(L, glP1), 0.018, 0.01, 5, false);
+          solid.setColorHex(0xf5bb5c);
+          solid.glSphere(hand[0] - axis[0] * 0.36, hand[1] - axis[1] * 0.36, hand[2] - axis[2] * 0.36, 0.045, 0.045, 0.045, 6, 4);
+        } else {
+          solid.setMat(0.14, 0.58, 0, 14);
+          solid.setColorHex(0x1c1816);
+          solid.glCyl(v(-0.32, glP0), v(0.18, glP1), 0.028, 0.026, segs, true);
+          solid.setMat(0.22, 0.55, 0, 14);
+          solid.setColorHex(0x2a2118);
+          for (let i = 0; i < 5; i++) {
+            const a = -0.28 + i * 0.08;
+            solid.glCyl(v(a, glP0), v(a + 0.035, glP1), 0.03, 0.03, segs, false);
+          }
+          solid.setMat(0.86, 0.2, 0.06, 13);
+          solid.setColorHex(0xc9a15a);
+          solid.glCyl(v(0.16, glP0), v(0.2, glP1), 0.055, 0.055, 10, true);
+          dbl.setMat(0.92, 0.14, glow, 13);
+          dbl.setColorHex(0xdceaf0);
+          const steps = pose.model ? 8 : 6;
+          const bladeAt = (u, v, edge) => {
+            const l = 0.2 + 1.32 * v, curve = 0.1 * v * v;
+            const w = 0.042 * (1 - v * 0.58);
+            const side = (u - 0.5) * 2 * (edge ? 0.22 : 1);
+            return [
+              hand[0] + axis[0] * l + glEd[0] * (curve + side * w),
+              hand[1] + axis[1] * l + glEd[1] * (curve + side * w),
+              hand[2] + axis[2] * l + glEd[2] * (curve + side * w),
+            ];
+          };
+          dbl.glRibbon(3, steps + 1, (u, v) => bladeAt(u, v, false));
+          dbl.setColorHex(0x6a7380);
+          dbl.glRibbon(2, steps + 1, (u, v) => bladeAt(u * 0.28, v, true));
+          dbl.setColorHex(0xf4f8fb);
+          const spinePts = [], spineR = [];
+          for (let i = 0; i <= steps; i++) {
+            const vv = i / steps;
+            spinePts.push(bladeAt(0.06, vv, false));
+            spineR.push(0.0042 * (1 - vv * 0.55));
+          }
+          dbl.glTube(spinePts, spineR, 4);
+          dbl.setMat(0.05, 0.66, 0.04, 16);
+          dbl.setColorHex(0xc42828);
+          const hx = hand[0] - axis[0] * 0.34, hy = hand[1] - axis[1] * 0.34, hz = hand[2] - axis[2] * 0.34;
+          dbl.glRibbon(2, 5, (u, v) => [hx + (u - 0.5) * 0.04, hy - v * 0.26, hz - 0.02 + 0.04 * sin(time * 8 + v * 3)]);
+          solid.setMat(0.7, 0.28, 0.04, 13);
+          solid.setColorHex(0xc42828);
+          solid.glSphere(hx, hy, hz, 0.028, 0.028, 0.028, 6, 4);
+        }
+      }
+
+      function buildHeroMesh(solid, dbl, model) {
+        const o = p;
+        if (!o) return;
+        const pose = glHeroPose(o, model);
+        const y = model ? 0 : o.y || 0;
+        const hi = !!model;
+        const S = hi ? 10 : 7;
+        const HS = hi ? 12 : 8;
+        const flash = o.flash ? 1.18 : 1;
+        const hands = glHeroHands(pose, o, model);
+        solid.pushMatrix();
+        dbl.pushMatrix();
+        solid.setActor(o.x, y, o.z, pose.yaw, model ? 0 : glLeanOf(o), 1, 1);
+        dbl.setActor(o.x, y, o.z, pose.yaw, model ? 0 : glLeanOf(o), 1, 1);
+        const loc = hands.loc;
+
+        for (const s of [-1, 1]) {
+          const lift = max(0, s * cos(o.walk || 0)) * pose.run * 0.21 + (s > 0 ? 0.39 : 0.1) * min(1, pose.air * 1.6);
+          const ankle = loc(s * 0.209, 0.133 + lift, s * (0.167 + pose.step * 0.39));
+          const knee = loc(s * 0.16, 0.56 + max(0, s * pose.step) * 0.12 + (s > 0 ? 0.21 : 0.07) * min(1, pose.air * 1.6), ankle[2] * 0.48 + 0.097);
+          const thigh = loc(s * 0.115, 0.99, 0);
+          solid.setMat(0.08, 0.58, 0, 16);
+          solid.setColorHex(0x101825, flash);
+          solid.glCyl(thigh, knee, 0.11, 0.086, S, true);
+          solid.setMat(0.18, 0.42, 0, 13);
+          solid.setColorHex(0x24384a, flash);
+          solid.glCyl(knee, ankle, 0.08, 0.066, S, true);
+          solid.setMat(0.72, 0.28, 0.02, 13);
+          solid.setColorHex(0xc9a15a);
+          solid.glCyl(
+            [ankle[0] + (knee[0] - ankle[0]) * 0.18, ankle[1] + (knee[1] - ankle[1]) * 0.18, ankle[2] + (knee[2] - ankle[2]) * 0.18],
+            [ankle[0] + (knee[0] - ankle[0]) * 0.72, ankle[1] + (knee[1] - ankle[1]) * 0.72, ankle[2] + (knee[2] - ankle[2]) * 0.72],
+            0.09, 0.1, S, false
+          );
+          solid.setMat(0.16, 0.48, 0, 13);
+          solid.setColorHex(0x15202c, flash);
+          solid.glCyl([ankle[0], ankle[1] + 0.1, ankle[2]], [ankle[0], ankle[1] - 0.02, ankle[2] + 0.02], 0.092, 0.08, S, true);
+          solid.glCyl([ankle[0], ankle[1] - 0.02, ankle[2] - 0.02], [ankle[0], ankle[1] - 0.11, ankle[2] + 0.16], 0.078, 0.048, S, true);
+          solid.setMat(0.7, 0.3, 0, 13);
+          solid.setColorHex(0xd4a24a);
+          solid.glCyl([ankle[0], ankle[1] + 0.08, ankle[2]], [ankle[0], ankle[1] + 0.02, ankle[2] + 0.01], 0.096, 0.09, S, false);
+        }
+
+        solid.setMat(0.22, 0.4, 0, 16);
+        solid.setColorHex(0x101825, flash);
+        solid.glLathe([
+          [0, 0.94 + pose.h, 0, 0.2, 0.145],
+          [0, 1.12 + pose.h, 0, 0.168, 0.122],
+          [0, 1.32 + pose.h, 0.01, 0.2, 0.14],
+          [0, 1.5 + pose.h, 0.016, 0.255, 0.158],
+          [0, 1.6 + pose.h, 0.02, 0.2, 0.13],
+          [0, 1.68 + pose.h, 0.012, 0.11, 0.1],
+        ], S + 2);
+        solid.setMat(0.06, 0.52, 0, 16);
+        solid.setColorHex(0xbf271f, flash);
+        solid.glLathe([[0, 1.02 + pose.h, 0, 0.214, 0.152], [0, 1.14 + pose.h, 0, 0.192, 0.14]], S + 1);
+        solid.setMat(0.84, 0.22, 0.06, 13);
+        solid.setColorHex(0xf5bb5c);
+        solid.glLathe([[0, 1.035 + pose.h, 0, 0.222, 0.158], [0, 1.052 + pose.h, 0, 0.216, 0.156]], S + 1);
+        solid.glLathe([[0, 1.122 + pose.h, 0, 0.222, 0.158], [0, 1.139 + pose.h, 0, 0.216, 0.156]], S + 1);
+        solid.setMat(0.55, 0.28, 0.12, 15);
+        solid.setColorHex(0x159c9e);
+        solid.glSphere(0.08, 1.05 + pose.h, 0.16, 0.045, 0.06, 0.02, 7, 5);
+        solid.setMat(0.8, 0.24, 0.04, 13);
+        solid.setColorHex(0xd4a24a);
+        solid.glSphere(0.08, 0.98 + pose.h, 0.15, 0.028, 0.028, 0.018, 6, 4);
+        solid.setMat(0.2, 0.42, 0, 13);
+        solid.setColorHex(0x1a2a36, flash);
+        solid.glLathe([[0, 1.58 + pose.h, 0.02, 0.12, 0.11], [0, 1.7 + pose.h, 0.024, 0.1, 0.095]], S);
+
+        for (const s of [-1, 1]) {
+          solid.setMat(0.78, 0.24, 0.04, 13);
+          solid.setColorHex(0xb8924e);
+          solid.glSphere(s * 0.29, 1.57 + pose.h, 0.02, 0.17, 0.09, 0.15, S, 5);
+          solid.glSphere(s * 0.34, 1.52 + pose.h, 0.0, 0.12, 0.07, 0.12, S, 4);
+          solid.setMat(0.45, 0.3, 0.1, 15);
+          solid.setColorHex(0x159c9e);
+          solid.glSphere(s * 0.31, 1.59 + pose.h, 0.09, 0.05, 0.03, 0.04, 6, 4);
+          solid.setMat(0.7, 0.26, 0, 13);
+          solid.setColorHex(0x8a9098);
+          solid.glCyl([s * 0.3, 1.52 + pose.h, -0.04], [s * 0.4, 1.46 + pose.h, -0.02], 0.07, 0.03, 6, true);
+        }
+
+        for (const s of [-1, 1]) {
+          const up = s < 0 ? hands.lu : hands.ru;
+          const elbow = s < 0 ? hands.le : hands.re;
+          const hand = s < 0 ? hands.lh : hands.rh;
+          solid.setMat(0.1, 0.5, 0, 16);
+          solid.setColorHex(0x162433, flash);
+          solid.glCyl(up, elbow, 0.1, 0.078, S, true);
+          solid.setMat(0.2, 0.4, 0, 13);
+          solid.setColorHex(0x1a2430, flash);
+          solid.glCyl(elbow, hand, 0.07, 0.056, S, true);
+          solid.setMat(0.62, 0.3, 0.02, 13);
+          solid.setColorHex(0x2a4a52);
+          solid.glCyl(
+            [hand[0] + (elbow[0] - hand[0]) * 0.2, hand[1] + (elbow[1] - hand[1]) * 0.2, hand[2] + (elbow[2] - hand[2]) * 0.2],
+            [hand[0] + (elbow[0] - hand[0]) * 0.78, hand[1] + (elbow[1] - hand[1]) * 0.78, hand[2] + (elbow[2] - hand[2]) * 0.78],
+            0.078, 0.086, S, false
+          );
+          solid.setMat(0.08, 0.52, 0, 16);
+          solid.setColorHex(0x16343c, flash);
+          solid.glSphere(hand[0], hand[1], hand[2], 0.055, 0.06, 0.05, 6, 4);
+        }
+
+        solid.setMat(0.04, 0.48, 0, 16);
+        solid.setColorHex(0xf3d2b4, flash);
+        solid.glSphere(0, 1.82 + pose.h, 0.03, 0.125, 0.145, 0.12, HS, hi ? 8 : 6);
+        solid.setMat(0.12, 0.46, 0.02, 16);
+        solid.setColorHex(0x1d4e5c, flash);
+        const faceY = 1.82 + pose.h, faceZ = 0.03;
+        const jawR = (y, pad) => {
+          const t = clamp((y - faceY) / 0.145, -1, 1);
+          return Math.sqrt(Math.max(0, 1 - t * t)) + pad;
+        };
+        const veilY0 = faceY - 0.118, veilY1 = faceY - 0.052, veilY2 = faceY - 0.014;
+        solid.glLathe([
+          [0, veilY0, faceZ, 0.125 * jawR(veilY0, 0.004), 0.12 * jawR(veilY0, 0.004)],
+          [0, veilY1, faceZ, 0.125 * jawR(veilY1, 0.005), 0.12 * jawR(veilY1, 0.005)],
+          [0, veilY2, faceZ, 0.125 * jawR(veilY2, 0.004), 0.12 * jawR(veilY2, 0.004)],
+        ], HS);
+        solid.setMat(0.04, 0.38, 0, 16);
+        solid.setColorHex(0x1a2228);
+        solid.glSphere(-0.045, 1.852 + pose.h, 0.132, 0.024, 0.012, 0.007, 7, 4);
+        solid.glSphere(0.045, 1.852 + pose.h, 0.132, 0.024, 0.012, 0.007, 7, 4);
+        solid.setColorHex(0x1a6b6e);
+        solid.glSphere(-0.045, 1.852 + pose.h, 0.137, 0.011, 0.009, 0.005, 6, 3);
+        solid.glSphere(0.045, 1.852 + pose.h, 0.137, 0.011, 0.009, 0.005, 6, 3);
+        solid.setMat(0.06, 0.48, 0, 16);
+        solid.setColorHex(0xe8eef4, flash);
+        solid.glSphere(0, 1.965 + pose.h, -0.035, 0.138, 0.098, 0.122, HS, 6);
+        solid.setMat(0.08, 0.5, 0, 16);
+        solid.setColorHex(0x1c2430, flash);
+        solid.glSphere(0, 1.928 + pose.h, 0.03, 0.1, 0.03, 0.05, HS, 4);
+        solid.glCyl([-0.118, 1.912 + pose.h, 0.012], [-0.124, 1.806 + pose.h, 0.03], 0.015, 0.009, 6, true);
+        solid.glCyl([0.118, 1.912 + pose.h, 0.012], [0.124, 1.806 + pose.h, 0.03], 0.015, 0.009, 6, true);
+        const ponytailSweep = -0.2 - pose.run * 0.22 - pose.air * 0.12 + 0.06 * sin(pose.t * 6);
+        solid.setColorHex(0xe4eef6, flash);
+        solid.glCyl([0, 2.04 + pose.h, -0.05], [0.02 * sin(pose.t * 4), 1.78 + pose.h, ponytailSweep * 0.55], 0.052, 0.04, 7, true);
+        solid.glCyl([0.02 * sin(pose.t * 4), 1.78 + pose.h, ponytailSweep * 0.55], [0.04 * sin(pose.t * 4), 1.5 + pose.h, ponytailSweep], 0.04, 0.024, 7, true);
+        solid.glCyl([0.04 * sin(pose.t * 4), 1.5 + pose.h, ponytailSweep], [0.06 * sin(pose.t * 4 - 1), 1.22 + pose.h, ponytailSweep - 0.18 - pose.run * 0.12], 0.024, 0.01, 6, true);
+        solid.setMat(0.86, 0.2, 0.08, 13);
+        solid.setColorHex(0xf5bb5c);
+        solid.glCyl([-0.12, 2.05 + pose.h, -0.04], [0.14, 2.09 + pose.h, -0.03], 0.012, 0.008, 5, true);
+        solid.setColorHex(0x159c9e);
+        solid.glSphere(0.02, 2.11 + pose.h, -0.02, 0.022, 0.022, 0.022, 5, 3);
+        solid.setColorHex(0xf5bb5c);
+        solid.glSphere(0.0, 2.08 + pose.h, -0.05, 0.016, 0.016, 0.012, 5, 3);
+        solid.setMat(0.1, 0.5, 0.05, 16);
+        solid.setColorHex(0xf5bb5c);
+        solid.glSphere(0.03, 1.96 + pose.h, -0.02, 0.016, 0.016, 0.016, 4, 3);
+        solid.glSphere(0.04, 1.9 + pose.h, -0.02, 0.012, 0.012, 0.012, 4, 3);
+
+        glDrawHeroWeapon(solid, dbl, pose, hands);
+
+        const flare = 0.08 * pose.swing + 0.12 * pose.air + 0.06 * pose.run;
+        for (const s of [-1, 1]) {
+          dbl.setMat(0.14, 0.46, 0.03, 16);
+          dbl.setColorHex(0x1d4e5c, flash);
+          dbl.glRibbon(3, 5, (u, v) => [
+            s * (0.1 + u * 0.08 + (0.05 + flare) * v),
+            1.03 + pose.h - v * 0.47,
+            0.05 + (u - 0.5) * 0.06 - v * 0.03,
+          ]);
+          dbl.setColorHex(0xf5bb5c);
+          dbl.glRibbon(3, 2, (u, v) => [
+            s * (0.1 + u * 0.08 + (0.05 + flare) * 0.08),
+            1.03 + pose.h - v * 0.03,
+            0.07,
+          ]);
+        }
+
+        if (!model && o.wings > 0.04) {
+          dbl.setMat(0.08, 0.4, 0.25, 16);
+          dbl.setColorHex(0x7de8c8);
+          const spread = o.wings;
+          for (const s of [-1, 1]) {
+            dbl.glRibbon(4, 4, (u, v) => [
+              s * (0.18 + u * (0.7 + spread * 0.8)),
+              1.35 + pose.h + v * 0.35 - u * 0.1,
+              -0.08 - v * 0.2 - u * 0.35 * spread,
+            ]);
+          }
+        }
+
+        const billow = 0.2 + pose.run * 0.42 + pose.air * 0.28 + pose.swing * 0.38 + (!model && pull ? 0.32 : 0) + 0.08 * sin(pose.t * 4);
+        dbl.setMat(0.05, 0.62, 0.02, 16);
+        dbl.setColorHex(0x143844);
+        dbl.glRibbon(hi ? 6 : 5, hi ? 7 : 6, (u, v) => {
+          const x = (u - 0.5) * (0.42 + v * 0.42 + pose.swing * 0.14);
+          const yv = 1.54 + pose.h - v * (1.2 + pose.air * 0.15);
+          const z = -0.14 - v * billow - 0.05 * sin(pose.t * 5 + u * 3 + v * 4);
+          return [x, yv, z];
+        });
+        dbl.setColorHex(0xf0c36a);
+        dbl.glRibbon(hi ? 6 : 5, 2, (u, v) => {
+          const x = (u - 0.5) * (0.84 + pose.swing * 0.1);
+          return [x, 0.36 + pose.h - v * 0.08, -0.14 - billow - 0.04];
+        });
+        for (const s of [-1, 1]) {
+          dbl.setColorHex(s < 0 ? 0xbf271f : 0x7de8c8);
+          dbl.setMat(0.04, 0.55, 0.06, 16);
+          dbl.glRibbon(2, 7, (u, v) => {
+            const osc = sin(pose.t * 6.2 + s * 1.7 + v * 4) * (0.06 + pose.run * 0.08 + pose.air * 0.1);
+            return [
+              s * 0.16 + (u - 0.5) * 0.05 + osc,
+              1.98 + pose.h - v * (0.85 + pose.air * 0.2 + pose.run * 0.15),
+              -0.08 - v * (0.22 + pose.run * 0.28 + (!model && pull ? 0.2 : 0)) + osc * 0.4,
+            ];
+          });
+        }
+
+        solid.popMatrix();
+        dbl.popMatrix();
+
+        if (ultTime > 0 && !model) {
+          solid.setMat(0.78, 0.18, 0.85, 13);
+          solid.setColorHex(0x7de8c8);
+          for (let i = 0; i < ULT_SWORDS; i++) {
+            const a = time * 3.8 + (i * TAU) / ULT_SWORDS, rad = 1.18 + 0.1 * sin(time * 5 + i);
+            const sx = o.x + rad * sin(a), sz = o.z + rad * cos(a), sy = y + 1.15 + 0.22 * sin(time * 4.2 + i * 1.3);
+            const tx = cos(a), tz = -sin(a);
+            solid.glCyl([sx - tx * 0.22, sy + 0.02, sz - tz * 0.22], [sx + tx * 0.72, sy - 0.14, sz + tz * 0.72], 0.055, 0.012, 5, true);
+            solid.glBox(sx + tx * 0.22, sy - 0.08, sz + tz * 0.22, 0.07, 0.018, 0.012);
+            solid.setColorHex(0xf5bb5c);
+            solid.glCyl([sx - tx * 0.08, sy, sz - tz * 0.08], [sx + tx * 0.08, sy, sz + tz * 0.08], 0.05, 0.02, 5, true);
+            solid.setColorHex(0x7de8c8);
+          }
+        }
+      }
+
+      function glEnemyAnim(o) {
+        const t = time + (o.phase || 0);
+        const step = sin(o.walk || 0) * (o.speed || 0);
+        const swing = o.slash > 0 ? sin((PI * o.slash) / (o.duration || 0.4)) : 0;
+        const flip = (o.combo || 0) % 2 ? 1 : -1;
+        let turn = flip * swing * 1.45;
+        if (o.slash <= 0) {
+          const coil = o.wind > 0 ? clamp(1 - o.wind / (o.total || 1), 0, 1) : o.boss && o.mark ? clamp(1 - o.mark.left / 1.25, 0, 1) : 0;
+          turn -= flip * 0.62 * coil * (2 - coil);
+        }
+        const h = 0.02 * sin(t * 3) + 0.05 * abs(step) - (o.flash || 0) * 0.74;
+        return { t, step, swing, turn, h };
+      }
+
+      function buildTrainingPost(solid, o) {
+        const a = sin((typeof clock === 'number' ? clock : time) * 32) * (o.flash || 0) * 0.5;
+        solid.pushMatrix();
+        solid.setActor(o.x, o.fly || 0, o.z, o.dir || 0, glLeanOf(o), 1, 1);
+        solid.setMat(0.04, 0.78, 0, 15);
+        solid.setColorHex(0x5a534c);
+        solid.glCyl([0, 0, 0], [0, 0.18, 0], 0.5, 0.44, 10, true);
+        solid.setMat(0.06, 0.62, 0, 12);
+        solid.setColorHex(0x6b3423);
+        solid.glCyl([0, 0.18, 0], [a, 2.08, 0], 0.14, 0.12, 8, true);
+        solid.setColorHex(0x753825);
+        for (const s of [-1, 1]) solid.glCyl([a, 1.42, 0], [a + 0.62 * s, 1.34, 0.22], 0.09, 0.06, 6, true);
+        solid.setMat(0.04, 0.7, 0, 14);
+        for (let i = 0; i < 10; i++) {
+          const h = 0.55 + 0.1 * i;
+          solid.setColorHex(i % 2 ? 0xcea66c : 0xc09151);
+          solid.glCyl([a, h, 0], [a, h + 0.08, 0], 0.24, 0.245, 8, false);
+        }
+        solid.setMat(0.08, 0.5, 0, 11);
+        solid.setColorHex(0x8a3a26);
+        solid.glCyl([a, 1.24, 0.28], [a, 1.26, 0.34], 0.2, 0.18, 8, false);
+        solid.setColorHex(0x313339);
+        solid.glLathe([[a, 1.94, 0, 0.02, 0.02], [a, 1.9, 0, 0.44, 0.44], [a, 2.12, 0, 0.05, 0.05]], 10);
+        solid.popMatrix();
+      }
+
+      function buildEnemyMesh(solid, dbl, o, model) {
+        if (!o) return;
+        if (o.hp <= 0 && !o.dummy) return;
+        if (o.dummy && wooden) { buildTrainingPost(solid, o); return; }
+        const pose = glEnemyAnim(o);
+        const boss = !!o.boss, kind = o.kind | 0;
+        const y = (o.fly || 0) + (o.launch || 0);
+        const scaleW = boss ? 1.42 : kind === 2 ? 1.13 : kind === 1 ? 0.93 : 1;
+        const scaleH = boss ? 1.42 : kind === 2 ? 1.07 : kind === 1 ? 0.97 : 1;
+        const far = !model && p && dist(o, p) > 11;
+        const S = far ? 5 : boss ? 8 : 6;
+        const flash = o.flash ? 1.2 : 1;
+        const cloth = boss ? 0x120c10 : kind === 2 ? 0x2a181a : kind === 1 ? 0x3a2e1c : 0x1a2c48;
+        const trim = boss ? 0xf7c552 : kind === 2 ? 0xc99142 : kind === 1 ? 0xd8aa5a : 0xa9c6dc;
+        const armor = boss ? 0x241c28 : kind === 2 ? 0x2e3440 : kind === 1 ? 0x4a3a26 : 0x182232;
+        const yaw = (o.dir || 0) + (o.flash || 0) * 1.9 + pose.turn * 0.35;
+        solid.pushMatrix();
+        if (dbl) dbl.pushMatrix();
+        solid.setActor(o.x, y, o.z, yaw, glLeanOf(o), scaleW, scaleH);
+        if (dbl) dbl.setActor(o.x, y, o.z, yaw, glLeanOf(o), scaleW, scaleH);
+
+        for (const s of [-1, 1]) {
+          const foot = [s * 0.22, 0.12 + max(0, s * cos(o.walk || 0)) * (o.speed || 0) * 0.2, s * (0.16 + pose.step * 0.4)];
+          const knee = [s * 0.19, 0.56 + pose.h + max(0, s * pose.step) * 0.14, foot[2] * 0.5 + 0.1];
+          const thigh = [s * 0.12, 0.98 + pose.h, 0];
+          solid.setMat(0.16, 0.48, 0, 13);
+          solid.setColorHex(armor, flash);
+          solid.glCyl(thigh, knee, kind === 2 || boss ? 0.14 : 0.11, 0.09, S, true);
+          solid.glCyl(knee, foot, 0.085, 0.07, S, true);
+          solid.setColorHex(kind === 1 ? 0x2e2218 : 0x141c2a);
+          solid.glBox(foot[0], 0.02, foot[2] + 0.04, 0.08, 0.12, 0.15);
+        }
+        solid.setMat(boss ? 0.55 : 0.18, 0.42, o.focus && o.wind > 0 ? 0.35 : 0.02, 16);
+        solid.setColorHex(cloth, flash);
+        solid.glLathe([
+          [0, 0.94 + pose.h, 0, 0.2, 0.15],
+          [0, 1.22 + pose.h, 0, 0.22, 0.16],
+          [0, 1.5 + pose.h, 0.04, boss || kind === 2 ? 0.3 : 0.25, 0.17],
+          [0, 1.62 + pose.h, 0.03, 0.14, 0.11],
+        ], S + 1);
+        solid.setMat(0.55, 0.3, 0, 13);
+        solid.setColorHex(trim);
+        solid.glLathe([[0, 1.04 + pose.h, 0, 0.23, 0.17], [0, 1.1 + pose.h, 0, 0.226, 0.168]], S);
+
+        if (kind === 0 && !boss) {
+          solid.setMat(0.08, 0.62, 0, 12);
+          solid.setColorHex(0xc4a36a);
+          solid.glLathe([[0, 1.8 + pose.h, 0.02, 0.02, 0.02], [0, 1.74 + pose.h, 0.02, 0.46, 0.46], [0, 1.66 + pose.h, 0.02, 0.5, 0.5], [0, 1.86 + pose.h, 0.02, 0.1, 0.1]], S + 2);
+          solid.setColorHex(0x8a2b23);
+          solid.glCyl([0.12, 1.66 + pose.h, 0.12], [-0.08, 1.34 + pose.h, 0.16], 0.012, 0.01, 4, true);
+          solid.setMat(0.1, 0.5, 0, 14);
+          solid.setColorHex(0x6d8fae);
+          if (dbl) {
+            dbl.setMat(0.08, 0.55, 0, 16);
+            dbl.setColorHex(0x6d8fae);
+            dbl.glRibbon(2, 5, (u, v) => [0.12 + (u - 0.5) * 0.04, 1.62 + pose.h - v * 0.55, -0.12 - v * 0.28 - 0.04 * sin(pose.t * 5)]);
+          }
+        } else if (kind === 1) {
+          solid.setMat(0.06, 0.6, 0, 14);
+          solid.setColorHex(0x7c5a2c, flash);
+          solid.glSphere(0, 1.82 + pose.h, -0.02, 0.2, 0.18, 0.2, S, 5);
+          solid.glCyl([0, 1.9 + pose.h, -0.04], [0, 2.12 + pose.h, -0.18], 0.16, 0.02, S, true);
+          solid.setColorHex(0x6b3f22);
+          solid.glCyl([-0.12, 1.02, -0.22], [0.14, 1.54, -0.28], 0.06, 0.075, 6, true);
+          solid.setColorHex(0xdec896);
+          for (let f = -1; f <= 1; f++) solid.glCyl([0.12 + f * 0.03, 1.52, -0.28], [0.16 + f * 0.04, 1.74, -0.3], 0.01, 0.01, 4, true);
+        } else {
+          solid.setMat(0.7, 0.28, boss ? 0.08 : 0, 13);
+          solid.setColorHex(boss ? 0x2a2230 : 0x363d4a, flash);
+          solid.glSphere(0, 1.84 + pose.h, 0, boss ? 0.2 : 0.18, boss ? 0.18 : 0.15, 0.18, S, 5);
+          solid.setColorHex(trim);
+          for (const d of [-1, 1]) {
+            solid.glCyl([d * 0.14, 1.9 + pose.h, 0.02], [d * (boss ? 0.38 : 0.28), boss ? 2.28 + pose.h : 2.08 + pose.h, boss ? -0.08 : 0.04], 0.045, 0.008, 5, true);
+          }
+          if (kind === 2 || boss) {
+            solid.setMat(0.72, 0.26, 0, 13);
+            solid.setColorHex(armor);
+            for (const d of [-1, 1])
+              for (let k = 0; k < 3; k++) solid.glSphere(d * (0.3 + k * 0.04), 1.56 + pose.h - k * 0.07, 0, 0.12, 0.06, 0.11, 6, 4);
+            solid.setColorHex(trim);
+            solid.glSphere(0, 1.36 + pose.h, 0.22, 0.09, 0.09, 0.03, 8, 5);
+            if (boss) {
+              solid.setColorHex(0x1a1418, flash);
+              solid.glLathe([
+                [0, 1.18 + pose.h, 0.02, 0.3, 0.2],
+                [0, 1.42 + pose.h, 0.04, 0.34, 0.22],
+                [0, 1.58 + pose.h, 0.03, 0.28, 0.18],
+              ], S + 1);
+              solid.setColorHex(0xf7c552);
+              solid.glSphere(0, 1.4 + pose.h, 0.24, 0.11, 0.1, 0.04, 8, 5);
+              solid.setMat(0.78, 0.22, 0.08, 13);
+              for (const d of [-1, 1]) {
+                solid.setColorHex(0x241c28, flash);
+                solid.glSphere(d * 0.36, 1.6 + pose.h, 0.02, 0.16, 0.09, 0.14, 7, 5);
+                solid.glCyl([d * 0.38, 1.62 + pose.h, 0.0], [d * 0.52, 1.78 + pose.h, -0.04], 0.045, 0.012, 5, true);
+                solid.setColorHex(0xf7c552);
+                solid.glCyl([d * 0.34, 1.58 + pose.h, 0.08], [d * 0.5, 1.52 + pose.h, 0.1], 0.03, 0.018, 5, true);
+              }
+              if (dbl) {
+                dbl.setMat(0.08, 0.5, 0.04, 16);
+                dbl.setColorHex(0x9a1c1e);
+                dbl.glRibbon(3, 4, (u, v) => [(u - 0.5) * 0.22 + 0.18, 1.56 + pose.h - v * 0.42, 0.16 - v * 0.04]);
+              }
+            }
+          }
+        }
+
+        solid.setMat(0.05, 0.48, boss ? 1.7 : 0, 16);
+        solid.setColorHex(boss ? 0xffb347 : 0xe8c8a0, flash);
+        if (!(kind === 0 && !boss) && kind !== 1) solid.glSphere(0, 1.78 + pose.h, 0.04, 0.12, 0.13, 0.12, S, 5);
+        else if (kind === 1) solid.glSphere(0, 1.76 + pose.h, 0.06, 0.11, 0.12, 0.11, S, 5);
+        else solid.glSphere(0, 1.74 + pose.h, 0.04, 0.12, 0.13, 0.12, S, 5);
+        if (boss) {
+          solid.setMat(0.72, 0.24, 0.1, 13);
+          solid.setColorHex(0x1c1418, flash);
+          solid.glSphere(0, 1.86 + pose.h, 0.02, 0.21, 0.16, 0.2, S, 5);
+          solid.glBox(0, 1.78 + pose.h, 0.12, 0.16, 0.07, 0.08);
+          solid.setMat(0.2, 0.2, 1.9, 16);
+          solid.setColorHex(0xffc04a);
+          solid.glBox(-0.055, 1.8 + pose.h, 0.18, 0.04, 0.02, 0.014);
+          solid.glBox(0.055, 1.8 + pose.h, 0.18, 0.04, 0.02, 0.014);
+          solid.setMat(0.78, 0.22, 0.08, 13);
+          solid.setColorHex(0xf7c552);
+          solid.glCyl([-0.12, 1.92 + pose.h, 0.02], [-0.42, 2.34 + pose.h, -0.1], 0.05, 0.01, 6, true);
+          solid.glCyl([0.12, 1.92 + pose.h, 0.02], [0.42, 2.34 + pose.h, -0.1], 0.05, 0.01, 6, true);
+          solid.setMat(0.15, 0.55, 0, 14);
+          solid.setColorHex(0xd91f1a);
+          const p0 = [0, 2.12 + pose.h, -0.02];
+          for (let k = 1; k <= 4; k++) {
+            const p1 = [0.04 * k * sin(pose.t * 4.6 - k * 0.9), 2.14 + pose.h + (k === 1 ? 0.08 : 0.04 - k * 0.06), -0.04 - k * (0.14 + (o.speed || 0) * 0.1)];
+            solid.glCyl(p0, p1, 0.07 - k * 0.01, 0.06 - k * 0.012, 5, true);
+            p0[0] = p1[0]; p0[1] = p1[1]; p0[2] = p1[2];
+          }
+          solid.setMat(0.7, 0.24, 0.06, 13);
+          solid.setColorHex(0xf7c552);
+          solid.glSphere(0, 1.08 + pose.h, 0.18, 0.08, 0.07, 0.03, 7, 4);
+        }
+
+        const drawBow = kind === 1 && o.wind > 0 ? clamp(1 - o.wind / (o.total || 0.85), 0, 1) : 0;
+        const aim = kind === 1 && (o.wind > 0 || o.slash > 0);
+        for (const s of [-1, 1]) {
+          let up = [s * 0.3, 1.52 + pose.h, 0.07];
+          let elbow = [s * 0.44, 1.2 + pose.h, 0.08 - s * pose.step * 0.18];
+          let hand = [s * 0.52, 1.03 + pose.h, 0.3 - s * pose.step * 0.26];
+          if (kind === 1) {
+            if (s < 0) {
+              if (aim) { hand = [-0.06, 1.44 + pose.h, 0.66]; elbow = [-0.24, 1.46 + pose.h, 0.4]; }
+              else hand = [-0.46, 1.08 + pose.h, 0.36];
+            } else if (aim) {
+              hand = [0.05, 1.47 + pose.h, 0.56 - 0.4 * drawBow];
+              elbow = [0.36, 1.42 + pose.h, 0.24 - 0.32 * drawBow];
+            }
+          } else if (s === 1) {
+            hand = [0.52 - 0.35 * pose.swing, 1.04 + 0.37 * pose.swing + pose.h, 0.33 + 0.48 * pose.swing];
+            elbow = [0.48, 1.2 + 0.17 * pose.swing + pose.h, 0.08 + 0.28 * pose.swing];
+            if (o.block > 0) hand = [0.33, 1.38 + pose.h, 0.48];
+          }
+          solid.setMat(0.1, 0.52, 0, 16);
+          solid.setColorHex(cloth, flash);
+          solid.glCyl(up, elbow, 0.11, 0.08, S, true);
+          solid.setColorHex(armor, flash);
+          solid.glCyl(elbow, hand, 0.075, 0.06, S, true);
+          if (kind === 1 && s < 0) {
+            const bend = 0.05 + 0.05 * drawBow;
+            solid.setMat(0.08, 0.55, 0, 12);
+            solid.setColorHex(0x5a2f1c);
+            const u1 = [hand[0], hand[1] + 0.3, hand[2] + bend], u2 = [hand[0], hand[1] + 0.58, hand[2] - 0.07 - 0.12 * drawBow];
+            const d1 = [hand[0], hand[1] - 0.3, hand[2] + bend], d2 = [hand[0], hand[1] - 0.58, hand[2] - 0.07 - 0.12 * drawBow];
+            solid.glCyl(hand, u1, 0.026, 0.02, 5, true);
+            solid.glCyl(u1, u2, 0.02, 0.012, 5, true);
+            solid.glCyl(hand, d1, 0.026, 0.02, 5, true);
+            solid.glCyl(d1, d2, 0.02, 0.012, 5, true);
+            solid.setMat(0.04, 0.6, 0.04, 16);
+            solid.setColorHex(0xf2e8cc);
+            const nock = aim ? [0.05, 1.47 + pose.h, 0.56 - 0.4 * drawBow] : [hand[0], hand[1], hand[2] - 0.08];
+            solid.glCyl(u2, nock, 0.006, 0.006, 3, true);
+            solid.glCyl(d2, nock, 0.006, 0.006, 3, true);
+            if (o.wind > 0) {
+              solid.setColorHex(0xdec896);
+              solid.glCyl(nock, [hand[0], hand[1], hand[2] + 0.22], 0.012, 0.01, 4, true);
+              solid.setColorHex(o.wind < 0.44 ? 0xffd27a : 0xff7b28);
+              solid.glCyl([hand[0], hand[1], hand[2] + 0.22], [hand[0], hand[1], hand[2] + 0.34], 0.02, 0.002, 4, true);
+            }
+          }
+          if (s === 1 && kind !== 1 && !(o.disarmed > 0)) {
+            const axis = o.block > 0 ? glUnit(glAx, -0.95, 0.62, 0.015) : pose.swing > 0.005 ? glUnit(glAx, cos(pose.turn * 1.65), 0.49 - 0.52 * pose.swing, sin(abs(pose.turn)) + 0.25) : glUnit(glAx, 0.84, 0.55, -0.32);
+            const L = boss ? 2.05 : kind === 2 ? 1.6 : 1.43;
+            const hot = boss && (o.enraged || o.mark || o.wind > 0);
+            solid.setMat(0.2, 0.5, 0, 14);
+            solid.setColorHex(boss ? 0x3a1216 : 0x1a1a1a);
+            solid.glCyl(
+              [hand[0] + axis[0] * -0.32, hand[1] + axis[1] * -0.32, hand[2] + axis[2] * -0.32],
+              [hand[0] + axis[0] * 0.2, hand[1] + axis[1] * 0.2, hand[2] + axis[2] * 0.2],
+              boss ? 0.038 : 0.03, boss ? 0.034 : 0.028, 5, true
+            );
+            solid.setMat(0.88, 0.18, boss ? (hot ? 1.25 : 0.7) : 0.06, 13);
+            solid.setColorHex(boss ? 0x2a2228 : kind === 0 ? 0xeef6ff : 0xd0d6dc);
+            if (boss) {
+              glCross(glEd, axis, [0, 1, 0]);
+              solid.setColorHex(0xf7c552);
+              solid.glCyl(
+                [hand[0] + axis[0] * 0.18 + glEd[0] * 0.22, hand[1] + axis[1] * 0.18 + glEd[1] * 0.22, hand[2] + axis[2] * 0.18 + glEd[2] * 0.22],
+                [hand[0] + axis[0] * 0.18 - glEd[0] * 0.22, hand[1] + axis[1] * 0.18 - glEd[1] * 0.22, hand[2] + axis[2] * 0.18 - glEd[2] * 0.22],
+                0.034, 0.034, 6, true
+              );
+              solid.glSphere(hand[0] + axis[0] * 0.18 + glEd[0] * 0.22, hand[1] + axis[1] * 0.18 + glEd[1] * 0.22, hand[2] + axis[2] * 0.18 + glEd[2] * 0.22, 0.04, 0.04, 0.04, 6, 4);
+              solid.glSphere(hand[0] + axis[0] * 0.18 - glEd[0] * 0.22, hand[1] + axis[1] * 0.18 - glEd[1] * 0.22, hand[2] + axis[2] * 0.18 - glEd[2] * 0.22, 0.04, 0.04, 0.04, 6, 4);
+              if (dbl) {
+                dbl.setMat(0.82, 0.2, hot ? 0.85 : 0.28, 13);
+                dbl.setColorHex(0x1a161c);
+                const steps = 7;
+                dbl.glRibbon(3, steps + 1, (u, v) => {
+                  const l = 0.22 + (L - 0.18) * v, w = 0.11 * (1 - v * 0.62);
+                  const side = (u - 0.5) * 2;
+                  return [
+                    hand[0] + axis[0] * l + glEd[0] * side * w,
+                    hand[1] + axis[1] * l + glEd[1] * side * w,
+                    hand[2] + axis[2] * l + glEd[2] * side * w,
+                  ];
+                });
+                dbl.setMat(0.7, 0.18, hot ? 1.45 : 0.95, 13);
+                dbl.setColorHex(0xff4a22);
+                dbl.glRibbon(2, steps + 1, (u, v) => {
+                  const l = 0.28 + (L - 0.28) * v, w = 0.018;
+                  return [
+                    hand[0] + axis[0] * l + glEd[0] * (u - 0.5) * 2 * w,
+                    hand[1] + axis[1] * l + glEd[1] * (u - 0.5) * 2 * w,
+                    hand[2] + axis[2] * l + glEd[2] * (u - 0.5) * 2 * w,
+                  ];
+                });
+              }
+              solid.setMat(0.78, 0.22, 0.08, 13);
+              solid.setColorHex(0xf7c552);
+              solid.glCyl(
+                [hand[0] - axis[0] * 0.34, hand[1] - axis[1] * 0.34, hand[2] - axis[2] * 0.34],
+                [hand[0] - axis[0] * 0.46, hand[1] - axis[1] * 0.46, hand[2] - axis[2] * 0.46],
+                0.03, 0.008, 5, true
+              );
+            } else if (kind === 2) {
+              solid.glCyl(
+                [hand[0] + axis[0] * 0.2, hand[1] + axis[1] * 0.2, hand[2] + axis[2] * 0.2],
+                [hand[0] + axis[0] * L, hand[1] + axis[1] * L, hand[2] + axis[2] * L],
+                0.07, 0.09, 6, true
+              );
+              solid.glSphere(hand[0] + axis[0] * L, hand[1] + axis[1] * L, hand[2] + axis[2] * L, 0.12, 0.12, 0.12, 6, 4);
+            } else {
+              glCross(glEd, axis, [0, 1, 0]);
+              solid.setMat(0.86, 0.18, 0.06, 13);
+              solid.setColorHex(0xd8e4ee);
+              if (dbl) {
+                dbl.setMat(0.86, 0.18, 0.06, 13);
+                dbl.setColorHex(0xd8e4ee);
+                dbl.glRibbon(3, 6, (u, v) => {
+                  const l = 0.18 + (L - 0.12) * v, w = 0.038 * (1 - v * 0.55);
+                  return [
+                    hand[0] + axis[0] * l + glEd[0] * (u - 0.5) * 2 * w,
+                    hand[1] + axis[1] * l + glEd[1] * (u - 0.5) * 2 * w,
+                    hand[2] + axis[2] * l + glEd[2] * (u - 0.5) * 2 * w,
+                  ];
+                });
+              } else {
+                solid.glCyl(
+                  [hand[0] + axis[0] * 0.18, hand[1] + axis[1] * 0.18, hand[2] + axis[2] * 0.18],
+                  [hand[0] + axis[0] * L, hand[1] + axis[1] * L, hand[2] + axis[2] * L],
+                  0.034, 0.012, 5, true
+                );
+              }
+            }
+          }
+          if (kind === 2 && s < 0) {
+            solid.setMat(0.55, 0.32, 0, 13);
+            solid.setColorHex(0x2e3440, flash);
+            solid.glBox(-0.42, 0.7 + pose.h, 0.28, 0.06, 0.7, 0.28);
+            solid.setColorHex(0xc99142);
+            solid.glSphere(-0.42, 1.05 + pose.h, 0.5, 0.08, 0.08, 0.04, 6, 4);
+          }
+        }
+
+        if (boss && dbl) {
+          const rage = o.enraged || o.mark ? 1.45 : 1;
+          dbl.setMat(0.06, 0.52, 0.04, 16);
+          dbl.setColorHex(0x9a1c1e);
+          dbl.glRibbon(6, 6, (u, v) => {
+            const uu = u * 2 - 1, w = 0.4 + 0.32 * v;
+            return [
+              uu * w + 0.08 * v * sin(pose.t * 3.4 * rage + uu * 2.5 - v * 4),
+              1.58 + pose.h - v * 1.32 + 0.07 * v * v * rage * sin(pose.t * 4.2 + uu * 3),
+              -0.18 - v * (0.22 + 0.4 * (o.speed || 0) + 0.12 * rage) - 0.05 * v * sin(pose.t * 4.8 * rage - v * 5),
+            ];
+          });
+          dbl.setColorHex(0xe8ad42);
+          dbl.glRibbon(6, 2, (u, v) => [(u - 0.5) * 1.22, 0.28 + pose.h - v * 0.06, -0.4 - 0.2 * (o.speed || 0)]);
+        }
+
+        solid.popMatrix();
+        if (dbl) dbl.popMatrix();
+      }
+
+      function buildChestMesh(solid, c) {
+        const g = chestGrade(c), open = !!(c.searched || c.used);
+        const bossBox = g >= 4;
+        const jade = g === 1 || g === 2 && c.tier === 1;
+        const gold = g >= 3;
+        const hw = bossBox ? 0.72 : gold ? 0.62 : 0.55;
+        const hd = bossBox ? 0.46 : 0.34;
+        const bodyH = bossBox ? 0.52 : 0.38;
+        solid.setMat(0.08, 0.62, 0, 15);
+        solid.setColorHex(0x5a534c);
+        solid.glBox(c.x, 0, c.z, hw + 0.1, 0.12, hd + 0.1);
+        solid.setMat(jade ? 0.22 : 0.1, jade ? 0.38 : 0.55, 0, jade ? 15 : 11);
+        solid.setColorHex(c.used ? 0x3b3636 : bossBox ? 0x4a1214 : gold ? 0x2a1c14 : jade ? 0x1d6a6c : 0x3a2418);
+        solid.glBox(c.x, 0.12, c.z, hw, bodyH, hd);
+        solid.setMat(0.78, 0.24, gold || bossBox ? 0.12 : 0.02, 13);
+        solid.setColorHex(c.used ? 0x545050 : bossBox ? 0xf0c36a : gold ? 0xfbbf24 : jade ? 0x7ad0d2 : 0x8a9098);
+        solid.glBox(c.x - hw + 0.04, 0.12, c.z, 0.04, bodyH + 0.08, hd + 0.02);
+        solid.glBox(c.x + hw - 0.04, 0.12, c.z, 0.04, bodyH + 0.08, hd + 0.02);
+        solid.glBox(c.x, 0.12, c.z + hd - 0.03, hw, 0.05, 0.03);
+        const lidY = 0.12 + bodyH;
+        const lidLift = open ? (bossBox ? 0.42 : 0.28) : 0;
+        const lidBack = open ? hd * 0.55 : 0;
+        solid.setMat(bossBox ? 0.7 : 0.5, 0.26, open ? 0.2 : 0.04, 13);
+        solid.setColorHex(c.used ? 0x4a4545 : bossBox ? 0x6a1818 : gold ? 0x3a2418 : jade ? 0x1a5c60 : 0x2a1a12);
+        solid.glBox(c.x, lidY + lidLift, c.z - lidBack, hw + 0.03, bossBox ? 0.16 : 0.1, hd + 0.02);
+        solid.setMat(0.82, 0.22, gold || bossBox ? 0.16 : 0.04, 13);
+        solid.setColorHex(c.used ? 0x545050 : bossBox ? 0xf0c36a : gold ? 0xfbbf24 : jade ? 0x7ad0d2 : 0x8a9098);
+        solid.glBox(c.x, lidY + lidLift + (bossBox ? 0.12 : 0.07), c.z - lidBack + hd * 0.15, hw * 0.42, 0.035, 0.05);
+        solid.glBox(c.x, 0.12 + bodyH * 0.45, c.z + hd + 0.01, 0.06, 0.08, 0.025);
+        if (bossBox) {
+          solid.setColorHex(0xf5bb5c);
+          solid.glCyl([c.x - 0.28, lidY + lidLift + 0.08, c.z - lidBack], [c.x - 0.38, lidY + lidLift + 0.22, c.z - lidBack], 0.03, 0.01, 5, true);
+          solid.glCyl([c.x + 0.28, lidY + lidLift + 0.08, c.z - lidBack], [c.x + 0.38, lidY + lidLift + 0.22, c.z - lidBack], 0.03, 0.01, 5, true);
+          solid.setMat(0.2, 0.3, open ? 1.4 : 0.85, 16);
+          solid.setColorHex(0xff6a3a);
+          solid.glBox(c.x, lidY - 0.02, c.z + hd, hw * 0.7, 0.03, 0.02);
+        }
+        if (!c.used) {
+          solid.setMat(0.2, 0.28, 1.2, 16);
+          solid.setColorHex(RARITY[g].hex);
+          const yy = (open ? lidY + 0.38 : lidY + 0.28) + 0.08 * sin(time * 3 + c.z);
+          solid.glSphere(c.x, yy, c.z, 0.09, 0.13, 0.09, 6, 4);
+        }
+      }
+
+      function buildShowroomPedestal(solid) {
+        solid.setPose(0, 0, 0, 0);
+        solid.setMat(0.35, 0.38, 0.08, 15);
+        solid.setColorHex(0x1a3a40);
+        solid.glCyl([p.x, -0.12, p.z], [p.x, 0.02, p.z], 1.08, 1.04, 28, true);
+        solid.setMat(0.88, 0.2, 0.12, 13);
+        solid.setColorHex(0xd1b271);
+        solid.glCyl([p.x, 0.0, p.z], [p.x, 0.028, p.z], 0.94, 0.92, 28, false);
+        solid.setMat(0.42, 0.28, 0.55, 15);
+        solid.setColorHex(0x159c9e);
+        solid.glCyl([p.x, 0.02, p.z], [p.x, 0.048, p.z], 0.8, 0.78, 24, false);
+        solid.setMat(0.9, 0.18, 0.2, 13);
+        solid.setColorHex(0xf5bb5c);
+        solid.glCyl([p.x, 0.046, p.z], [p.x, 0.054, p.z], 0.62, 0.6, 24, false);
+        solid.setMat(0.02, 0.7, 0, 16);
+        solid.setColorHex(0x0a1216);
+        solid.glCyl([p.x, 0.002, p.z], [p.x, 0.008, p.z], 0.42, 0.38, 16, false);
+      }
+
+      function buildRaidProps(solid) {
+        if (!raid) return;
+        if (typeof lever !== 'undefined' && lever) {
+          const x = LEVER_SWITCH.x, z = LEVER_SWITCH.z;
+          const pulled = lever.phase !== 'idle';
+          solid.setMat(0.12, 0.5, 0, 11);
+          solid.setColorHex(0x5a4632);
+          solid.glBox(x, 0.32, z, 0.7, 0.7, 0.7);
+          solid.setMat(0.7, 0.28, pulled ? 0.4 : 0.08, 13);
+          solid.setColorHex(pulled ? 0xfde047 : 0xfb923c);
+          solid.glCyl([x + 0.42, 0.5, z + 0.35], pulled ? [x + 0.42, 0.85, z + 0.95] : [x + 0.42, 1.25, z + 0.05], 0.045, 0.035, 6, true);
+        }
+        if (typeof LEVER_EXIT !== 'undefined') {
+          const open = lever && lever.phase === 'open';
+          const hgt = !lever ? 2.9 : open ? 0 : lever.phase === 'arming' ? 2.9 * lever.timer / (typeof LEVER_ARM === 'number' ? LEVER_ARM : 3) : 2.9;
+          if (hgt > 0.05) {
+            solid.setMat(0.55, 0.35, 0, 13);
+            solid.setColorHex(0x2b2116);
+            for (let b = -3; b <= 3; b++) solid.glBox(LEVER_EXIT.x + b * 0.55, 3.3 - hgt, LEVER_EXIT.z - 1, 0.05, hgt, 0.05);
+          }
+        }
+      }
+
+      let glVfxBuf = new Float32Array(22000 * 9);
+      let glVfxN = 0;
+      function vfxNeed(n) {
+        if ((glVfxN + n) * 9 <= glVfxBuf.length) return;
+        const next = new Float32Array(glVfxBuf.length * 2);
+        next.set(glVfxBuf);
+        glVfxBuf = next;
+      }
+      function vfxEmit(p0, col, a, uv) {
+        vfxNeed(1);
+        const i = glVfxN * 9;
+        glVfxBuf[i] = p0[0]; glVfxBuf[i + 1] = p0[1]; glVfxBuf[i + 2] = p0[2];
+        glVfxBuf[i + 3] = col[0]; glVfxBuf[i + 4] = col[1]; glVfxBuf[i + 5] = col[2];
+        glVfxBuf[i + 6] = a; glVfxBuf[i + 7] = uv[0]; glVfxBuf[i + 8] = uv[1];
+        glVfxN++;
+      }
+      function vfxQuad(a, b, c, d, col, alpha) {
+        vfxEmit(a, col, alpha, [0, 0]);
+        vfxEmit(b, col, alpha, [1, 0]);
+        vfxEmit(c, col, alpha, [1, 1]);
+        vfxEmit(a, col, alpha, [0, 0]);
+        vfxEmit(c, col, alpha, [1, 1]);
+        vfxEmit(d, col, alpha, [0, 1]);
+      }
+      function vfxBillboard(x, y, z, s, col, alpha) {
+        const rx = co * s, rz = -si * s;
+        const a = [x - rx, y - s, z - rz], b = [x + rx, y - s, z + rz], c = [x + rx, y + s, z + rz], d = [x - rx, y + s, z - rz];
+        vfxEmit(a, col, alpha, [-2, -1]);
+        vfxEmit(b, col, alpha, [0, -1]);
+        vfxEmit(c, col, alpha, [0, 1]);
+        vfxEmit(a, col, alpha, [-2, -1]);
+        vfxEmit(c, col, alpha, [0, 1]);
+        vfxEmit(d, col, alpha, [-2, 1]);
+      }
+      function vfxRing(x, z, r, y, col, alpha, segs) {
+        segs = segs || 28;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * TAU, a1 = ((i + 1) / segs) * TAU;
+          vfxQuad(
+            [x + sin(a0) * r, y, z + cos(a0) * r],
+            [x + sin(a1) * r, y, z + cos(a1) * r],
+            [x + sin(a1) * (r + 0.08), y, z + cos(a1) * (r + 0.08)],
+            [x + sin(a0) * (r + 0.08), y, z + cos(a0) * (r + 0.08)],
+            col, alpha
+          );
+        }
+      }
+      function vfxBeam(x, y0, z, h, col, alpha, w) {
+        w = w || 0.14;
+        vfxQuad([x - w, y0, z], [x + w, y0, z], [x + w * 0.25, y0 + h, z], [x - w * 0.25, y0 + h, z], col, alpha);
+        vfxQuad([x, y0, z - w], [x, y0, z + w], [x, y0 + h, z + w * 0.25], [x, y0 + h, z - w * 0.25], col, alpha * 0.7);
+      }
+      function vfxSlash(x, y, z, dir, reach, col, alpha, width) {
+        const segs = 10;
+        for (let i = 0; i < segs; i++) {
+          const u0 = i / segs, u1 = (i + 1) / segs;
+          const a0 = dir - 1.05 + u0 * 1.9, a1 = dir - 1.05 + u1 * 1.9;
+          const r0 = reach * (0.55 + 0.45 * sin(u0 * PI)), r1 = reach * (0.55 + 0.45 * sin(u1 * PI));
+          vfxQuad(
+            [x + sin(a0) * r0 * 0.45, y + 0.9, z + cos(a0) * r0 * 0.45],
+            [x + sin(a0) * r0, y + 1.15 + width, z + cos(a0) * r0],
+            [x + sin(a1) * r1, y + 1.15 + width, z + cos(a1) * r1],
+            [x + sin(a1) * r1 * 0.45, y + 0.9, z + cos(a1) * r1 * 0.45],
+            col, alpha * sin(((u0 + u1) * 0.5) * PI)
+          );
+        }
+      }
+
+      function buildVfxBuffer(model) {
+        glVfxN = 0;
+        if (model) {
+          if (p) {
+            for (let i = 0; i < 18; i++) {
+              const a = time * 0.4 + i * 0.7;
+              vfxBillboard(p.x + sin(a) * (0.6 + (i % 5) * 0.12), 0.4 + ((i * 0.37 + time * 0.15) % 1.6), p.z + cos(a * 1.3) * 0.55, 0.035, [0.95, 0.86, 0.62], 0.28);
+            }
+          }
+          return glVfxBuf.subarray(0, glVfxN * 9);
+        }
+        if (raid && chests)
+          for (const c of chests) {
+            if (c.used || c.searched) continue;
+            const g = chestGrade(c);
+            const h = g >= 4 ? 6.2 : g >= 3 ? 4.4 : g >= 2 ? 2.6 : 1.5;
+            const col = rgbFromHex(RARITY[g].hex);
+            vfxBeam(c.x, 0.7, c.z, h, col, 0.22 + g * 0.05, 0.1 + g * 0.03);
+          }
+        if (raid)
+          for (const e of exits) {
+            vfxBeam(e.x, 0.1, e.z, 7.5, [0.45, 1, 0.78], 0.22, 0.28);
+            vfxRing(e.x, e.z, 1.8 + 0.24 * sin(time * 3), 0.06, [0.55, 1, 0.78], 0.55);
+            vfxRing(e.x, e.z, 1.35 + 0.18 * sin(time * 3 + 1), 0.08, [0.7, 1, 0.85], 0.35, 24);
+          }
+        if (raid && typeof LEVER_SWITCH !== 'undefined') {
+          const pulled = lever && lever.phase !== 'idle';
+          vfxBeam(LEVER_SWITCH.x, 0.4, LEVER_SWITCH.z, pulled ? 5.2 : 3.4, pulled ? [1, 0.86, 0.35] : [1, 0.62, 0.22], 0.28, 0.22);
+        }
+        if (job && job.c && job.c.gate) {
+          const u = clamp(1 - job.left / (job.dur || 3), 0, 1);
+          vfxRing(job.c.x, job.c.z, 0.25 + 2.06 * u, 0.08, [0.78, 1, 0.9], 0.7);
+        }
+        if (wanted && wanted.mark && wanted.hp > 0) {
+          const m = wanted.mark, hot = m.left < 0.35;
+          vfxRing(m.x, m.z, m.radius, 0.07, hot ? [1, 0.2, 0.1] : [1, 0.35, 0.18], 0.8, 36);
+          vfxRing(m.x, m.z, m.radius * clamp(1 - m.left / 1.25, 0, 1), 0.09, hot ? [1, 0.88, 0.45] : [1, 0.55, 0.22], 0.55, 32);
+        }
+        if (enemies)
+          for (const e of enemies) {
+            if (e.hp <= 0) continue;
+            if (e.wind > 0) {
+              const r = [2.18, 1, 2.91][e.kind] || 1.4;
+              const ox = e.x + (e.kind === 0 ? 0.73 * sin(e.lock || e.dir || 0) : 0);
+              const oz = e.z + (e.kind === 0 ? 0.73 * cos(e.lock || e.dir || 0) : 0);
+              const hot = e.wind < (e.focus ? 0.36 : 0.44);
+              vfxRing(ox, oz, r, 0.05, e.focus ? (hot ? [0.7, 0.95, 1] : [0.25, 0.7, 1]) : (hot ? [1, 0.25, 0.12] : [1, 0.45, 0.2]), 0.62, 32);
+              if (e.focus) {
+                vfxRing(e.x, e.z, 0.74 + 0.08 * sin(time * 12), (e.fly || 0) + 0.9, [0.3, 0.8, 1], 0.55, 20);
+                vfxRing(e.x, e.z, 0.88, (e.fly || 0) + 1.45, [0.2, 0.55, 1], 0.4, 20);
+              }
+              if (e.kind === 1) {
+                const lock = e.lock || e.dir || 0;
+                const devs = e.volley ? [0, -0.225, 0.225] : [0];
+                for (const dev of devs) {
+                  vfxQuad(
+                    [e.x, 0.08, e.z], [e.x + 0.04, 0.1, e.z],
+                    [e.x + sin(lock + dev) * 12, 0.1, e.z + cos(lock + dev) * 12],
+                    [e.x + sin(lock + dev) * 12 - 0.04, 0.08, e.z + cos(lock + dev) * 12],
+                    [1, 0.5, 0.18], 0.35
+                  );
+                }
+              }
+            }
+            if (e.stun > 0) {
+              vfxRing(e.x, e.z, 0.55, (e.fly || 0) + 2.05, [1, 0.92, 0.45], 0.55, 12);
+              vfxBillboard(e.x, (e.fly || 0) + 2.15, e.z, 0.16, [1, 0.9, 0.4], 0.6);
+            }
+            if (e.exec > 0) vfxRing(e.x, e.z, 0.8 + 0.1 * sin(time * 8), 0.08, [1, 0.84, 0.35], 0.55, 20);
+            if (e.slash > 0 && e.kind !== 1) vfxSlash(e.x, e.fly || 0, e.z, e.dir || 0, e.boss ? 2.2 : 1.7, e.boss ? [1, 0.4, 0.15] : [0.85, 0.9, 1], 0.45, 0.12);
+          }
+        if (pull) {
+          const col = [0.55, 0.95, 1];
+          const hx = p.x - sin(p.dir) * 0.2, hy = (p.y || 0) + 1.55, hz = p.z - cos(p.dir) * 0.2;
+          const tx = pull.x, ty = pull.y || 1.1, tz = pull.z;
+          const segs = 8;
+          for (let i = 0; i < segs; i++) {
+            const u0 = i / segs, u1 = (i + 1) / segs;
+            const sag0 = 0.18 * sin(u0 * PI), sag1 = 0.18 * sin(u1 * PI);
+            const a = [hx + (tx - hx) * u0, hy + (ty - hy) * u0 - sag0, hz + (tz - hz) * u0];
+            const b = [hx + (tx - hx) * u1, hy + (ty - hy) * u1 - sag1, hz + (tz - hz) * u1];
+            vfxQuad([a[0], a[1] - 0.025, a[2]], [a[0], a[1] + 0.025, a[2]], [b[0], b[1] + 0.025, b[2]], [b[0], b[1] - 0.025, b[2]], col, 0.9);
+            if (i % 2 === 0) vfxBillboard(a[0], a[1], a[2], 0.06, [1, 0.9, 0.55], 0.45);
+          }
+        }
+        if (p.slash > 0 || motionCast) {
+          const u = p.slash > 0 ? 1 - p.slash / (p.duration || 0.4) : clamp((motionCast.elapsed || 0) / (motionCast.art.duration || 0.4), 0, 1);
+          const heavy = weapon === 2 || (p.red || 0) > 0;
+          const col = heldHeavy || (charge || 0) > 0.2 ? [0.55, 0.9, 1] : ultTime > 0 ? [0.55, 0.98, 0.84] : heavy ? [1, 0.55, 0.22] : rgbFromHex(([0x7de8c8, 0x9ad7ff, 0xffd27a][weapon] || 0x7de8c8));
+          vfxSlash(p.x, p.y || 0, p.z, motionCast ? motionCast.dir : p.dir, weapon === 1 ? 2.3 : weapon === 2 ? 2.05 : 1.8, col, 0.55 + 0.25 * sin(u * PI), weapon === 2 ? 0.22 : 0.12);
+        }
+        if (ultTime > 0) {
+          vfxRing(p.x, p.z, 1.18 + 0.05 * sin(time * 6), (p.y || 0) + 0.08, [0.49, 0.91, 0.78], 0.6);
+          for (let i = 0; i < ULT_SWORDS; i++) {
+            const a = time * 3.8 + (i * TAU) / ULT_SWORDS, rad = 1.18 + 0.1 * sin(time * 5 + i);
+            const sx = p.x + rad * sin(a), sz = p.z + rad * cos(a), sy = (p.y || 0) + 1.15 + 0.22 * sin(time * 4.2 + i * 1.3);
+            vfxBillboard(sx, sy, sz, 0.18, [0.7, 1, 0.88], 0.4);
+            const a2 = a - 0.35;
+            vfxQuad([sx, sy, sz], [sx + 0.04, sy + 0.04, sz], [p.x + (rad + 0.1) * sin(a2), sy - 0.1, p.z + (rad + 0.1) * cos(a2)], [p.x + rad * sin(a2), sy, p.z + rad * cos(a2)], [0.55, 0.95, 0.8], 0.35);
+          }
+          for (let i = 0; i < 10; i++) vfxBillboard(p.x + sin(time * 2 + i) * 1.1, (p.y || 0) + 0.6 + (i % 5) * 0.28, p.z + cos(time * 2.2 + i) * 1.1, 0.05, [0.7, 0.98, 0.8], 0.35);
+        }
+        if (heldHeavy) {
+          vfxRing(p.x, p.z, 0.75 + charge * 0.44, (p.y || 0) + 0.12, [0.3, 0.7, 1], 0.55);
+          vfxRing(p.x, p.z, 0.55 + charge * 0.3, (p.y || 0) + 0.55, [0.4, 0.85, 1], 0.4, 22);
+          vfxRing(p.x, p.z, 0.42 + 0.08 * sin(time * 10), (p.y || 0) + 1.15, [0.7, 0.95, 1], 0.35, 18);
+        }
+        if (p.red > 0) {
+          vfxRing(p.x, p.z, 0.9, (p.y || 0) + 0.8, [1, 0.25, 0.18], 0.7);
+          vfxRing(p.x, p.z, 1.15, (p.y || 0) + 0.2, [1, 0.7, 0.3], 0.45, 24);
+        }
+        if (armorJob) vfxRing(p.x, p.z, 0.68, (p.y || 0) + 0.16 + (1 - armorJob.left / (typeof POWDER_TIME === 'number' ? POWDER_TIME : 1)) * 1.1, [0.36, 0.88, 1], 0.5, 22);
+        const anchors = (staticWorldCache && staticWorldCache.lampAnchors) || [];
+        let shown = 0;
+        for (const a of anchors) {
+          if (shown > 10) break;
+          const dx = a.x - p.x, dz = a.z - p.z;
+          if (dx * dx + dz * dz > 784) continue;
+          vfxBillboard(a.x, a.y, a.z, 0.55, a.col, 0.45);
+          shown++;
+        }
+        if (shots)
+          for (const s of shots) {
+            const spd = Math.hypot(s.dx || 0, s.dz || 0) || 1;
+            const bx = s.x - (s.dx || 0) / spd * 0.45, bz = s.z - (s.dz || 0) / spd * 0.45;
+            vfxQuad([bx, 0.98, bz], [s.x, 1.04, s.z], [s.x, 0.96, s.z], [bx, 0.94, bz], [1, 0.55, 0.18], 0.75);
+            vfxBillboard(s.x, 1.0, s.z, 0.16, [1, 0.7, 0.25], 0.85);
+          }
+        if (typeof fx !== 'undefined' && fx)
+          for (let i = 0; i < fx.length && i < 48; i++) {
+            const f = fx[i];
+            if (f.burst) {
+              vfxRing(f.x, f.z, 0.4 + (0.62 - (f.life || 0)) * 3.2, (f.y || 0) + 0.08, [1, 0.55, 0.2], 0.45 * ((f.life || 0) / 0.62), 24);
+            } else {
+              const col = f.c ? rgbFromHex(f.c) : [1, 0.8, 0.4];
+              vfxBillboard(f.x, f.y || 1, f.z, 0.07, col, 0.7);
+            }
+          }
+        if (typeof windLines !== 'undefined')
+          for (const ring of windLines) vfxRing(ring.x, ring.z, 1.4 - ring.life * 3.7, ring.y || 0.1, [0.62, 1, 0.96], 0.4, 20);
+        if (typeof disarmFx !== 'undefined')
+          for (const f of disarmFx) vfxBillboard(f.x, f.y, f.z, 0.12, [0.9, 0.94, 1], 0.5);
+        const snow = p.z < -32;
+        const petalN = 16;
+        for (let i = 0; i < petalN; i++) {
+          const px = p.x + sin(i * 2.1 + time * 0.3) * 7 + ((i * 1.7) % 5);
+          const pz = p.z + cos(i * 1.7 + time * 0.25) * 7;
+          const py = ((time * (snow ? 0.7 : 1.1) + i * 0.37) % 4);
+          vfxBillboard(px, py, pz, snow ? 0.05 : 0.07, snow ? [0.92, 0.95, 1] : [0.78, 0.18, 0.16], 0.4);
+        }
+        return glVfxBuf.subarray(0, glVfxN * 9);
+      }
+
+      let glDynSolid = null, glDynDouble = null;
+      function glEnsureDynBatches() {
+        if (!glDynSolid) glDynSolid = new GLBatch(GL_STRIDE, 64000);
+        if (!glDynDouble) glDynDouble = new GLBatch(GL_STRIDE, 24000);
+      }
+
+      function buildDynamicFrameData(model) {
+        glEnsureDynBatches();
+        const solid = glDynSolid, dbl = glDynDouble;
+        solid.reset();
+        dbl.reset();
+        solid.setPose(0, 0, 0, 0);
+        dbl.setPose(0, 0, 0, 0);
+        const ranges = {
+          worldSolid0: 0, worldSolid1: 0,
+          foeSolid0: 0, foeSolid1: 0,
+          focusSolid0: 0, focusSolid1: 0,
+          bossSolid0: 0, bossSolid1: 0,
+          heroSolid0: 0, heroSolid1: 0,
+          worldDouble0: 0, worldDouble1: 0,
+          foeDouble0: 0, foeDouble1: 0,
+          bossDouble0: 0, bossDouble1: 0,
+          heroDouble0: 0, heroDouble1: 0,
+        };
+        if (model) buildShowroomPedestal(solid);
+        if (!model && raid && chests) for (const c of chests) buildChestMesh(solid, c);
+        if (!model && raid && seals)
+          for (const t of seals) {
+            if (t.taken) continue;
+            solid.setMat(0.2, 0.3, 1.0, 16);
+            solid.setColorHex(0x4affcd);
+            const y = t.y + 0.81 + sin(time * 2 + t.z) * 0.12;
+            solid.glSphere(t.x, y, t.z, 0.16, 0.22, 0.16, 6, 4);
+            solid.setMat(0.7, 0.22, 0.6, 13);
+            solid.setColorHex(0xf5bb5c);
+            solid.glCyl([t.x, y - 0.02, t.z], [t.x, y + 0.02, t.z], 0.22, 0.22, 10, false);
+          }
+        if (!model) buildRaidProps(solid);
+        if (!model && shots)
+          for (const s of shots) {
+            solid.setMat(0.2, 0.28, 0.9, 16);
+            solid.setColorHex(0xff6621);
+            const spd = Math.hypot(s.dx || 1, s.dz || 0) || 1;
+            solid.glCyl([s.x, 1.0, s.z], [s.x + (s.dx || 0) / spd * 0.42, 1.0, s.z + (s.dz || 0) / spd * 0.42], 0.025, 0.008, 5, true);
+          }
+        ranges.worldSolid1 = solid.n;
+        ranges.worldDouble1 = dbl.n;
+        ranges.foeSolid0 = solid.n;
+        ranges.foeDouble0 = dbl.n;
+        if (!model && enemies)
+          for (const e of enemies) {
+            if (e.boss) continue;
+            if (e.focus && e.wind > 0) continue;
+            if (e.dummy && wooden) buildEnemyMesh(solid, dbl, e, false);
+            else if (!(raid && dist(e, p) > 14)) buildEnemyMesh(solid, dbl, e, false);
+          }
+        ranges.foeSolid1 = solid.n;
+        ranges.foeDouble1 = dbl.n;
+        ranges.focusSolid0 = solid.n;
+        if (!model && enemies)
+          for (const e of enemies) {
+            if (e.boss || !(e.focus && e.wind > 0) || e.hp <= 0) continue;
+            if (!(raid && dist(e, p) > 14)) buildEnemyMesh(solid, dbl, e, false);
+          }
+        ranges.focusSolid1 = solid.n;
+        ranges.bossSolid0 = solid.n;
+        ranges.bossDouble0 = dbl.n;
+        if (!model && wanted && wanted.hp > 0) buildEnemyMesh(solid, dbl, wanted, false);
+        else if (!model && enemies)
+          for (const e of enemies) if (e.boss && e.hp > 0) buildEnemyMesh(solid, dbl, e, false);
+        ranges.bossSolid1 = solid.n;
+        ranges.bossDouble1 = dbl.n;
+        ranges.heroSolid0 = solid.n;
+        ranges.heroDouble0 = dbl.n;
+        if (p) buildHeroMesh(solid, dbl, model);
+        ranges.heroSolid1 = solid.n;
+        ranges.heroDouble1 = dbl.n;
+        const vfx = buildVfxBuffer(model);
+        return {
+          solidVerts: solid.slice(),
+          doubleVerts: dbl.slice(),
+          vfxVerts: vfx,
+          solidCount: solid.n,
+          doubleCount: dbl.n,
+          vfxCount: glVfxN,
+          heroSolidStart: ranges.heroSolid0,
+          ranges,
+        };
+      }
+
+      function glCheckFinite(buf) {
+        if (!buf) return true;
+        for (let i = 0; i < buf.length; i++) if (!Number.isFinite(buf[i])) return false;
+        return true;
+      }
+      function buildHeroTris(model) {
+        const solid = new GLBatch(GL_STRIDE, 24000);
+        const dbl = new GLBatch(GL_STRIDE, 8000);
+        if (p) buildHeroMesh(solid, dbl, !!model);
+        return { tris: solid.tris() + dbl.tris(), solid: solid.tris(), dbl: dbl.tris(), finite: glCheckFinite(solid.slice()) && glCheckFinite(dbl.slice()) };
+      }
+      function buildBossTris() {
+        const solid = new GLBatch(GL_STRIDE, 24000);
+        const dbl = new GLBatch(GL_STRIDE, 8000);
+        const boss = wanted || (enemies && enemies.find((e) => e.boss));
+        if (boss) buildEnemyMesh(solid, dbl, boss, false);
+        return { tris: solid.tris() + dbl.tris(), solid: solid.tris(), dbl: dbl.tris(), finite: glCheckFinite(solid.slice()) && glCheckFinite(dbl.slice()) };
+      }
+      function staticSummary() {
+        const w = buildStaticWorldData();
+        return {
+          solidVerts: w.solidCount, doubleVerts: w.doubleCount, raidVerts: w.raidCount, waterVerts: w.waterCount,
+          staticTris: w.staticTris, lamps: (w.lampAnchors || []).length,
+          finite: glCheckFinite(w.solidVerts) && glCheckFinite(w.doubleVerts) && glCheckFinite(w.raidVerts) && glCheckFinite(w.waterVerts),
+        };
+      }
+      function shaderSources() {
+        return GLShaders;
+      }
+
+      function compileGLProgram(gl, vsSrc, fsSrc) {
+        const vs = gl.createShader(gl.VERTEX_SHADER), fs = gl.createShader(gl.FRAGMENT_SHADER);
+        gl.shaderSource(vs, vsSrc); gl.compileShader(vs);
+        if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) throw new Error('vs ' + gl.getShaderInfoLog(vs));
+        gl.shaderSource(fs, fsSrc); gl.compileShader(fs);
+        if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) throw new Error('fs ' + gl.getShaderInfoLog(fs));
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link ' + gl.getProgramInfoLog(prog));
+        gl.deleteShader(vs); gl.deleteShader(fs);
+        return prog;
+      }
+      function locMap(gl, prog, names) {
+        const o = {};
+        for (const n of names) o[n] = gl.getUniformLocation(prog, n);
+        return o;
+      }
+      function paintDetailLayer(kind) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 512;
+        const g = c.getContext && c.getContext('2d');
+        if (!g || !g.fillRect) {
+          const px = new Uint8Array(512 * 512 * 4);
+          for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = px[i + 2] = 210; px[i + 3] = 255; }
+          return px;
+        }
+        g.fillStyle = '#d8d2c8';
+        g.fillRect(0, 0, 512, 512);
+        if (kind === 10) {
+          for (let y = 0; y < 512; y += 18) {
+            g.fillStyle = y % 36 ? '#cfc6ba' : '#e4ddd2';
+            g.fillRect(0, y, 512, 16);
+            g.strokeStyle = '#8a807466';
+            g.beginPath();
+            for (let x = 0; x <= 512; x += 8) g.lineTo(x, y + 8 + Math.sin(x * 0.08) * 3);
+            g.stroke();
+          }
+        } else if (kind === 11) {
+          for (let x = 0; x < 512; x += 3) {
+            g.fillStyle = x % 9 ? '#cbb8a444' : '#efe6d855';
+            g.fillRect(x, 0, 2, 512);
+          }
+        } else if (kind === 12) {
+          for (let i = 0; i < 80; i++) {
+            g.strokeStyle = '#6a5a4a55';
+            g.beginPath();
+            g.moveTo((i * 37) % 512, 0);
+            g.lineTo((i * 37 + 40) % 512, 512);
+            g.stroke();
+          }
+        } else if (kind === 13) {
+          for (let y = 0; y < 512; y += 7) {
+            g.fillStyle = '#c8cdd255';
+            g.fillRect(0, y, 512, 2);
+          }
+        } else if (kind === 14) {
+          g.strokeStyle = '#d9cfc055';
+          for (let i = -512; i < 512; i += 6) {
+            g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 512, 512); g.stroke();
+          }
+        } else {
+          for (let i = 0; i < 900; i++) {
+            g.fillStyle = i % 2 ? '#ffffff22' : '#00000018';
+            g.fillRect((i * 47) % 512, (i * 91) % 512, 2, 2);
+          }
+        }
+        return g.getImageData(0, 0, 512, 512).data;
+      }
+
+      const GLRenderer = {
+        active: false,
+        gl: null,
+        shadowRes: 1536,
+        shadowOn: false,
+        programs: null,
+        bufs: {},
+        vaos: {},
+        atlasTex: null,
+        shadowTex: null,
+        shadowFbo: null,
+        frame: 0,
+        vp: new Float32Array(16),
+        lightVP: new Float32Array(16),
+        dynSolid: null,
+        dynDouble: null,
+        dynVfx: null,
+        fallback(reason) {
+          this.active = false;
+          window.__glActive = false;
+          window.__glStats.fallbackReason = reason || 'fallback';
+          if (glCanvasEl) glCanvasEl.hidden = true;
+          if (!panorama && typeof paintSky === 'function' && W && H) {
+            try { paintSky(); } catch (e) {}
+          }
+        },
+        resize(gw, gh) {
+          if (!this.gl) return;
+          this.gl.viewport(0, 0, gw, gh);
+        },
+        init() {
+          if (this.active) return true;
+          if (glForce2D()) { this.fallback('forced-2d'); return false; }
+          if (!glCanvasEl || typeof glCanvasEl.getContext !== 'function') { this.fallback('no-webgl2'); return false; }
+          let gl = null;
+          try {
+            gl = glCanvasEl.getContext('webgl2', {
+              antialias: true, alpha: false, depth: true, stencil: false,
+              powerPreference: 'high-performance', premultipliedAlpha: false,
+            });
+          } catch (e) { gl = null; }
+          if (!isRealGL2Context(gl)) { this.fallback('no-webgl2'); return false; }
+          try {
+            this.gl = gl;
+            this.shadowRes = innerWidth < 768 ? 1024 : 1536;
+            this.programs = {
+              shadow: compileGLProgram(gl, GLShaders.shadowVS, GLShaders.shadowFS),
+              sky: compileGLProgram(gl, GLShaders.skyVS, GLShaders.skyFS),
+              lit: compileGLProgram(gl, GLShaders.litVS, GLShaders.litFS),
+              water: compileGLProgram(gl, GLShaders.waterVS, GLShaders.waterFS),
+              vfx: compileGLProgram(gl, GLShaders.vfxVS, GLShaders.vfxFS),
+            };
+            this.u = {
+              shadow: locMap(gl, this.programs.shadow, ['uLightVP', 'uTime']),
+              sky: locMap(gl, this.programs.sky, ['uCamR', 'uCamU', 'uCamFwd', 'uProjScale', 'uSunDir', 'uSkyZenith', 'uSkyMid', 'uSkyHorizon', 'uFogCol', 'uShowroom', 'uTime']),
+              lit: locMap(gl, this.programs.lit, ['uVP', 'uLightVP', 'uCamPos', 'uTime', 'uSunDir', 'uSunCol', 'uSkyAmb', 'uGroundAmb', 'uFogCol', 'uFogDensity', 'uShowroom', 'uLightCount', 'uRimTint', 'uRimBoost', 'uAtlas', 'uShadowMap', 'uShadowTexel', 'uShadowOn']),
+              water: locMap(gl, this.programs.water, ['uVP', 'uCamPos', 'uSunDir', 'uSkyMid', 'uSkyHorizon', 'uFogCol', 'uFogDensity', 'uTime', 'uLightCount']),
+              vfx: locMap(gl, this.programs.vfx, ['uVP']),
+            };
+            this.u.lit.uLightPos = gl.getUniformLocation(this.programs.lit, 'uLightPos[0]') || gl.getUniformLocation(this.programs.lit, 'uLightPos');
+            this.u.lit.uLightCol = gl.getUniformLocation(this.programs.lit, 'uLightCol[0]') || gl.getUniformLocation(this.programs.lit, 'uLightCol');
+            this.u.water.uLightPos = gl.getUniformLocation(this.programs.water, 'uLightPos[0]') || gl.getUniformLocation(this.programs.water, 'uLightPos');
+            this.u.water.uLightCol = gl.getUniformLocation(this.programs.water, 'uLightCol[0]') || gl.getUniformLocation(this.programs.water, 'uLightCol');
+            this.setupShadow();
+            if (!atlas || !atlas.length) buildAtlas();
+            this.setupAtlas();
+            const world = buildStaticWorldData();
+            this.uploadStatic(world);
+            this.dynSolid = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 64000 };
+            this.dynDouble = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000 };
+            this.dynVfx = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000 };
+            this.lp = new Float32Array(32);
+            this.lc = new Float32Array(32);
+            this.bindLitVao(this.dynSolid, GL_STRIDE);
+            this.bindLitVao(this.dynDouble, GL_STRIDE);
+            this.bindVfxVao(this.dynVfx);
+            this.skyVao = gl.createVertexArray();
+            if (glCanvasEl.addEventListener)
+              glCanvasEl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fallback('contextlost'); }, false);
+            gl.enable(gl.DEPTH_TEST);
+            gl.enable(gl.CULL_FACE);
+            gl.frontFace(gl.CCW);
+            gl.cullFace(gl.BACK);
+            window.__glStats.glError = gl.getError();
+            window.__glStats.staticTris = world.staticTris;
+            this.active = true;
+            window.__glActive = true;
+            window.__glStats.fallbackReason = null;
+            if (glCanvasEl) glCanvasEl.hidden = false;
+            this.resize(glCanvasEl.width, glCanvasEl.height);
+            return true;
+          } catch (err) {
+            this.fallback(err && /fbo|framebuffer/i.test(String(err.message)) ? 'fbo-incomplete' : 'shader-error');
+            return false;
+          }
+        },
+        setupShadow() {
+          const gl = this.gl, S = this.shadowRes;
+          const formats = [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT16];
+          let ok = false;
+          for (const fmt of formats) {
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            try { gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, S, S); }
+            catch (e) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT, S, S, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); }
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+            const fbo = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
+            gl.drawBuffers([gl.NONE]);
+            gl.readBuffer(gl.NONE);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+              this.shadowTex = tex; this.shadowFbo = fbo; ok = true; break;
+            }
+            gl.deleteTexture(tex); gl.deleteFramebuffer(fbo);
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          this.shadowOn = ok;
+          if (!ok) window.__glStats.fallbackReason = window.__glStats.fallbackReason;
+        },
+        setupAtlas() {
+          const gl = this.gl;
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+          gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, 16);
+          for (let k = 0; k < 10; k++) {
+            let bytes;
+            if (atlas && atlas[k] && atlas[k].buffer) bytes = new Uint8Array(atlas[k].buffer);
+            else {
+              bytes = new Uint8Array(512 * 512 * 4);
+              for (let i = 0; i < bytes.length; i += 4) { bytes[i] = 140; bytes[i + 1] = 130; bytes[i + 2] = 90; bytes[i + 3] = 255; }
+            }
+            gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+          }
+          for (let k = 10; k < 16; k++) {
+            const data = paintDetailLayer(k);
+            gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          }
+          gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+          gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+          const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+          if (aniso) {
+            const maxA = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1;
+            gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, maxA));
+          }
+          this.atlasTex = tex;
+        },
+        bindLitVao(slot, stride) {
+          const gl = this.gl;
+          if (!slot.vao) slot.vao = gl.createVertexArray();
+          if (!slot.buf) slot.buf = gl.createBuffer();
+          gl.bindVertexArray(slot.vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, slot.buf);
+          const bytes = stride * 4;
+          gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, bytes, 0);
+          gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, bytes, 12);
+          gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, bytes, 24);
+          gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, bytes, 36);
+          gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, bytes, 44);
+          gl.bindVertexArray(null);
+        },
+        bindWaterVao(slot) {
+          const gl = this.gl;
+          gl.bindVertexArray(slot.vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, slot.buf);
+          gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0);
+          gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 12);
+          gl.bindVertexArray(null);
+        },
+        bindVfxVao(slot) {
+          const gl = this.gl;
+          gl.bindVertexArray(slot.vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER, slot.buf);
+          gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
+          gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
+          gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 36, 24);
+          gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 36, 28);
+          gl.bindVertexArray(null);
+        },
+        uploadStatic(world) {
+          const gl = this.gl;
+          const make = (data, stride, water) => {
+            const slot = { buf: gl.createBuffer(), vao: gl.createVertexArray(), count: water ? data.length / 4 : data.length / stride };
+            gl.bindBuffer(gl.ARRAY_BUFFER, slot.buf);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            if (water) this.bindWaterVao(slot);
+            else this.bindLitVao(slot, stride);
+            return slot;
+          };
+          this.bufs.solid = make(world.solidVerts, GL_STRIDE, false);
+          this.bufs.solid.casterStart = world.solidCasterStart;
+          this.bufs.dbl = make(world.doubleVerts, GL_STRIDE, false);
+          this.bufs.raid = make(world.raidVerts, GL_STRIDE, false);
+          this.bufs.water = make(world.waterVerts, GL_WATER_STRIDE, true);
+        },
+        uploadDyn(slot, data, count, stride) {
+          const gl = this.gl;
+          gl.bindBuffer(gl.ARRAY_BUFFER, slot.buf);
+          if (count > slot.cap) {
+            slot.cap = Math.max(count, slot.cap * 2);
+            gl.bufferData(gl.ARRAY_BUFFER, slot.cap * stride * 4, gl.DYNAMIC_DRAW);
+          }
+          if (!slot.ready) {
+            gl.bufferData(gl.ARRAY_BUFFER, slot.cap * stride * 4, gl.DYNAMIC_DRAW);
+            slot.ready = true;
+          }
+          if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+          slot.count = count;
+        },
+        drawLit(slot, count, start, cull) {
+          if (!count) return;
+          const gl = this.gl;
+          if (cull) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
+          gl.bindVertexArray(slot.vao);
+          gl.drawArrays(gl.TRIANGLES, start || 0, count);
+          window.__glStats.draws++;
+          window.__glStats.tris += (count / 3) | 0;
+        },
+        setLitUniforms(atm, lights, showroom, rimTint, rimBoost) {
+          const gl = this.gl, u = this.u.lit;
+          gl.uniformMatrix4fv(u.uVP, false, this.vp);
+          gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
+          gl.uniform3f(u.uCamPos, cx, cy, cz);
+          gl.uniform1f(u.uTime, time);
+          gl.uniform3fv(u.uSunDir, GL_SUN);
+          gl.uniform3fv(u.uSunCol, atm.sun);
+          gl.uniform3fv(u.uSkyAmb, atm.sky);
+          gl.uniform3fv(u.uGroundAmb, atm.ground);
+          gl.uniform3fv(u.uFogCol, atm.fog);
+          gl.uniform1f(u.uFogDensity, atm.density);
+          gl.uniform1f(u.uShowroom, showroom ? 1 : 0);
+          gl.uniform3fv(u.uRimTint, rimTint);
+          gl.uniform1f(u.uRimBoost, rimBoost);
+          gl.uniform2f(u.uShadowTexel, 1 / this.shadowRes, 1 / this.shadowRes);
+          gl.uniform1f(u.uShadowOn, this.shadowOn ? 1 : 0);
+          const n = Math.min(8, lights.length);
+          gl.uniform1i(u.uLightCount, n);
+          const lp = this.lp || (this.lp = new Float32Array(32)), lc = this.lc || (this.lc = new Float32Array(32));
+          for (let i = 0; i < n; i++) {
+            const L = lights[i], r = L.rad || 8;
+            lp[i * 4] = L.x; lp[i * 4 + 1] = L.y; lp[i * 4 + 2] = L.z; lp[i * 4 + 3] = 1 / (r * r);
+            lc[i * 4] = L.col[0]; lc[i * 4 + 1] = L.col[1]; lc[i * 4 + 2] = L.col[2]; lc[i * 4 + 3] = L.inten;
+          }
+          if (u.uLightPos) gl.uniform4fv(u.uLightPos, lp);
+          if (u.uLightCol) gl.uniform4fv(u.uLightCol, lc);
+          gl.uniform1i(u.uAtlas, 0);
+          gl.uniform1i(u.uShadowMap, 1);
+          window.__glStats.lights = n;
+        },
+        renderFrame(model) {
+          if (!this.active || !this.gl) throw new Error('gl-inactive');
+          const gl = this.gl;
+          const stats = window.__glStats;
+          stats.draws = 0; stats.tris = 0; stats.staticTris = 0; stats.dynamicTris = 0; stats.shadowTris = 0;
+          this.frame++;
+          if (glForce2D()) { this.fallback('forced-2d'); throw new Error('forced-2d'); }
+          buildCameraVP(this.vp, cx, cy, cz, si, co, st, ct, W, H, F);
+          buildShadowVP(this.lightVP, p.x, p.z, this.shadowRes);
+          const dyn = buildDynamicFrameData(model);
+          this.uploadDyn(this.dynSolid, dyn.solidVerts, dyn.solidCount, GL_STRIDE);
+          this.uploadDyn(this.dynDouble, dyn.doubleVerts, dyn.doubleCount, GL_STRIDE);
+          this.uploadDyn(this.dynVfx, dyn.vfxVerts, dyn.vfxCount, GL_VFX_STRIDE);
+          const atm = glAtmosphere();
+          const lights = gatherPointLights();
+          const show = model ? 1 : 0;
+
+          if (this.shadowOn) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
+            gl.viewport(0, 0, this.shadowRes, this.shadowRes);
+            gl.colorMask(false, false, false, false);
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthMask(true);
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.enable(gl.POLYGON_OFFSET_FILL);
+            gl.polygonOffset(2.2, 4.0);
+            gl.useProgram(this.programs.shadow);
+            gl.uniformMatrix4fv(this.u.shadow.uLightVP, false, this.lightVP);
+            gl.uniform1f(this.u.shadow.uTime, time);
+            gl.enable(gl.CULL_FACE);
+            if (!model) {
+              const start = this.bufs.solid.casterStart || 0;
+              const count = this.bufs.solid.count - start;
+              gl.bindVertexArray(this.bufs.solid.vao);
+              gl.drawArrays(gl.TRIANGLES, start, count);
+              stats.draws++; stats.shadowTris += (count / 3) | 0;
+              if (raid) {
+                gl.bindVertexArray(this.bufs.raid.vao);
+                gl.drawArrays(gl.TRIANGLES, 0, this.bufs.raid.count);
+                stats.draws++; stats.shadowTris += (this.bufs.raid.count / 3) | 0;
+              }
+            }
+            gl.bindVertexArray(this.dynSolid.vao);
+            gl.drawArrays(gl.TRIANGLES, 0, this.dynSolid.count);
+            stats.draws++; stats.shadowTris += (this.dynSolid.count / 3) | 0;
+            gl.disable(gl.POLYGON_OFFSET_FILL);
+            gl.colorMask(true, true, true, true);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          }
+
+          gl.viewport(0, 0, glCanvasEl.width, glCanvasEl.height);
+          gl.clearColor(atm.fog[0], atm.fog[1], atm.fog[2], 1);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+          gl.disable(gl.DEPTH_TEST);
+          gl.depthMask(false);
+          gl.disable(gl.CULL_FACE);
+          gl.useProgram(this.programs.sky);
+          const fwd = [-si * ct, -st, -co * ct];
+          gl.uniform3f(this.u.sky.uCamR, co, 0, -si);
+          gl.uniform3f(this.u.sky.uCamU, -si * st, ct, -co * st);
+          gl.uniform3fv(this.u.sky.uCamFwd, fwd);
+          gl.uniform2f(this.u.sky.uProjScale, (2 * F) / W, (2 * F) / H);
+          gl.uniform3fv(this.u.sky.uSunDir, GL_SUN);
+          gl.uniform3fv(this.u.sky.uSkyZenith, atm.zenith);
+          gl.uniform3fv(this.u.sky.uSkyMid, atm.mid);
+          gl.uniform3fv(this.u.sky.uSkyHorizon, atm.horizon);
+          gl.uniform3fv(this.u.sky.uFogCol, atm.fog);
+          gl.uniform1f(this.u.sky.uShowroom, show);
+          gl.uniform1f(this.u.sky.uTime, time);
+          gl.bindVertexArray(this.skyVao);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          stats.draws++; stats.tris += 1;
+
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthMask(true);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlasTex);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+          gl.useProgram(this.programs.lit);
+          this.setLitUniforms(atm, lights, show, [0.95, 0.82, 0.58], 0.12);
+
+          const ranges = dyn.ranges || {};
+          const span = (a, b) => Math.max(0, (b || 0) - (a || 0));
+          if (model) {
+            const d0 = stats.tris;
+            this.setLitUniforms(atm, lights, 1, [0.3, 0.92, 0.88], 0.16);
+            this.drawLit(this.dynSolid, this.dynSolid.count, 0, true);
+            this.drawLit(this.dynDouble, this.dynDouble.count, 0, false);
+            stats.dynamicTris = stats.tris - d0;
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            gl.depthMask(false);
+            gl.disable(gl.CULL_FACE);
+            gl.useProgram(this.programs.vfx);
+            gl.uniformMatrix4fv(this.u.vfx.uVP, false, this.vp);
+            gl.bindVertexArray(this.dynVfx.vao);
+            if (this.dynVfx.count) {
+              gl.drawArrays(gl.TRIANGLES, 0, this.dynVfx.count);
+              stats.draws++; stats.tris += (this.dynVfx.count / 3) | 0;
+              stats.dynamicTris += (this.dynVfx.count / 3) | 0;
+            }
+            gl.disable(gl.BLEND);
+            gl.depthMask(true);
+            gl.enable(gl.CULL_FACE);
+          } else {
+            const before = stats.tris;
+            this.drawLit(this.bufs.solid, this.bufs.solid.count, 0, true);
+            this.drawLit(this.bufs.dbl, this.bufs.dbl.count, 0, false);
+            if (raid) this.drawLit(this.bufs.raid, this.bufs.raid.count, 0, true);
+            stats.staticTris = stats.tris - before;
+            const d0 = stats.tris;
+            this.setLitUniforms(atm, lights, 0, [0.95, 0.82, 0.58], 0.08);
+            this.drawLit(this.dynSolid, span(ranges.worldSolid0, ranges.foeSolid1), ranges.worldSolid0 || 0, true);
+            this.drawLit(this.dynDouble, span(ranges.worldDouble0, ranges.foeDouble1), ranges.worldDouble0 || 0, false);
+            this.setLitUniforms(atm, lights, 0, [0.25, 0.78, 1], 0.85);
+            this.drawLit(this.dynSolid, span(ranges.focusSolid0, ranges.focusSolid1), ranges.focusSolid0 || 0, true);
+            const bossBoost = wanted && (wanted.enraged || wanted.mark || wanted.wind > 0) ? 0.95 : 0.48;
+            this.setLitUniforms(atm, lights, 0, [1, 0.45, 0.16], bossBoost);
+            this.drawLit(this.dynSolid, span(ranges.bossSolid0, ranges.bossSolid1), ranges.bossSolid0 || 0, true);
+            this.drawLit(this.dynDouble, span(ranges.bossDouble0, ranges.bossDouble1), ranges.bossDouble0 || 0, false);
+            const heroRim = p.red > 0 ? [1, 0.28, 0.16] : (heldHeavy || charge > 0) ? [0.38, 0.82, 1] : ultTime > 0 ? [0.48, 0.98, 0.84] : [0.3, 0.92, 0.88];
+            const heroBoost = p.red > 0 ? 0.95 : (heldHeavy || charge > 0) ? 0.8 : ultTime > 0 ? 0.72 : 0.2;
+            this.setLitUniforms(atm, lights, 0, heroRim, heroBoost);
+            this.drawLit(this.dynSolid, span(ranges.heroSolid0, ranges.heroSolid1), ranges.heroSolid0 || 0, true);
+            this.drawLit(this.dynDouble, span(ranges.heroDouble0, ranges.heroDouble1), ranges.heroDouble0 || 0, false);
+            stats.dynamicTris = stats.tris - d0;
+          }
+
+          if (!model) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.depthMask(false);
+            gl.disable(gl.CULL_FACE);
+            gl.useProgram(this.programs.water);
+            gl.uniformMatrix4fv(this.u.water.uVP, false, this.vp);
+            gl.uniform3f(this.u.water.uCamPos, cx, cy, cz);
+            gl.uniform3fv(this.u.water.uSunDir, GL_SUN);
+            gl.uniform3fv(this.u.water.uSkyMid, atm.mid);
+            gl.uniform3fv(this.u.water.uSkyHorizon, atm.horizon);
+            gl.uniform3fv(this.u.water.uFogCol, atm.fog);
+            gl.uniform1f(this.u.water.uFogDensity, atm.density);
+            gl.uniform1f(this.u.water.uTime, time);
+            const n = Math.min(8, lights.length);
+            gl.uniform1i(this.u.water.uLightCount, n);
+            const lp = this.lp, lc = this.lc;
+            for (let i = 0; i < n; i++) {
+              const L = lights[i], r = L.rad || 8;
+              lp[i * 4] = L.x; lp[i * 4 + 1] = L.y; lp[i * 4 + 2] = L.z; lp[i * 4 + 3] = 1 / (r * r);
+              lc[i * 4] = L.col[0]; lc[i * 4 + 1] = L.col[1]; lc[i * 4 + 2] = L.col[2]; lc[i * 4 + 3] = L.inten;
+            }
+            if (this.u.water.uLightPos) gl.uniform4fv(this.u.water.uLightPos, lp);
+            if (this.u.water.uLightCol) gl.uniform4fv(this.u.water.uLightCol, lc);
+            gl.bindVertexArray(this.bufs.water.vao);
+            gl.drawArrays(gl.TRIANGLES, 0, this.bufs.water.count);
+            stats.draws++; stats.tris += (this.bufs.water.count / 3) | 0;
+
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            gl.useProgram(this.programs.vfx);
+            gl.uniformMatrix4fv(this.u.vfx.uVP, false, this.vp);
+            gl.bindVertexArray(this.dynVfx.vao);
+            if (this.dynVfx.count) {
+              gl.drawArrays(gl.TRIANGLES, 0, this.dynVfx.count);
+              stats.draws++; stats.tris += (this.dynVfx.count / 3) | 0;
+              stats.dynamicTris += (this.dynVfx.count / 3) | 0;
+            }
+            gl.disable(gl.BLEND);
+            gl.depthMask(true);
+            gl.enable(gl.CULL_FACE);
+          }
+          if (this.frame % 120 === 0) stats.glError = gl.getError();
+        },
+      };
+
+      function glEnsure() {
+        if (window.__glActive) return;
+        if (glInitTried && window.__glStats.fallbackReason && window.__glStats.fallbackReason !== 'no-webgl2') return;
+        glInitTried = true;
+        if (!glRenderer) glRenderer = GLRenderer;
+        glRenderer.init();
+      }
+
+      window.__glActive = false;
+      window.__glStats = {
+        draws: 0, tris: 0, staticTris: 0, dynamicTris: 0, shadowTris: 0, lights: 0, glError: 0, fallbackReason: 'no-webgl2',
+      };
+      window.__glTest = {
+        buildCameraVP, buildShadowVP, projectPointByVP, rgbFromHex, rgbFromBGR,
+        SHADERS: GLShaders, buildStaticWorldData, buildDynamicFrameData, gatherPointLights, isRealGL2Context,
+        buildHeroTris, buildBossTris, staticSummary, shaderSources, checkFinite: glCheckFinite,
+      };
+      window.__glDebug = {
+        stats() { return window.__glStats; },
+        active() { return window.__glActive; },
+        force2D(on) {
+          window.__force2D = on !== false;
+          if (window.__force2D && glRenderer) glRenderer.fallback('forced-2d');
+        },
+        rebuild() { staticWorldCache = null; return buildStaticWorldData(); },
+      };
+      if (glCanvasEl) glCanvasEl.hidden = true;
+      glRenderer = GLRenderer;
+      // ===== end WebGL2 =====
+
       let studio, renderScale=1, budgetFrames=0, budgetSum=0;
       function makeStudio() {
         studio = new Uint32Array(W * H);
@@ -8305,6 +11275,18 @@ function actor(x, z, kind, hp) {
         if(!model){let shift=clamp((W/H-.49)*.64,0,.84);shift+=actionZoom*clamp(.71-shift,0,.44);cx+=co*shift;cz-=si*shift;cy+=focusY*1.14+actionZoom*1.56+pitch*back*.9+kick*.41*cos(time*114);cx+=kick*.61*sin(time*122);cz-=kick*.56}
  ct = cos(tilt);
         st = sin(tilt);
+        let renderedGL = false;
+        if (window.__glActive && glRenderer) {
+          try {
+            glRenderer.renderFrame(model);
+            renderedGL = true;
+          } catch (err) {
+            glRenderer.fallback(err && err.message ? String(err.message) : 'runtime');
+          }
+        }
+        if (renderedGL) {
+          ctx.clearRect(0, 0, W, H);
+        } else {
         if(model){
           Z.fill(0);if(!studio||studio.length!==buf.length)makeStudio();
           buf.set(studio);pedestal();
@@ -8379,6 +11361,7 @@ function actor(x, z, kind, hp) {
         if(!model){drawSeals();flowFX();feathers()}
         fighter(p, true, model);
         ctx.putImageData(frame, 0, 0);
+        }
         if(!model){overlayFX();atmosphere()}
         if (!model)
           for (let e of enemies) {
@@ -8780,7 +11763,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
           if(++budgetFrames>35){
             let mean=budgetSum/budgetFrames;
             budgetFrames=budgetSum=0;
-            if(mean>26){renderScale=max(.72,renderScale*.87);resize()}
+            if(mean>26){if(window.__glActive){glScale=max(.75,glScale*.88);resize()}else{renderScale=max(.72,renderScale*.87);resize()}}
           }
         }
         requestAnimationFrame(loop);
