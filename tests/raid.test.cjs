@@ -1437,3 +1437,73 @@ test('raid settlement report renders grades, rarity pills, safe box summary and 
   assert.deepEqual(res.lostB,{gradeB:true,lossAndSafe:true,embedsBagHTML:true,onlySafeInPills:true});
   assert.deepEqual(res.lostC,{gradeC:true});
 });
+
+test('loot artwork: every item, wearable armor tier and supply gets a distinct offline SVG data URI',()=>{
+  const res=run(`
+    const items=LOOT_ITEMS.flat().map(([name])=>itemArtURI(name));
+    const armors=[1,2,3,4].map(t=>armorArtURI(t));
+    const supplies=['金疮药','护甲粉','飞索线轴'].map(k=>supplyArtURI(k));
+    const mystery=mysteryArtURI();
+    const cached=itemArtURI({name:'松烟墨',rarity:0})===items[0]&&armorArtURI(2)===armors[1];
+    return {items,armors,supplies,mystery,cached};
+  `);
+  const prefix='data:image/svg+xml;charset=utf-8,';
+  const all=[...res.items,...res.armors,...res.supplies,res.mystery];
+  assert.equal(res.items.length,29);
+  assert.equal(new Set(res.items).size,29);
+  assert.equal(new Set(all).size,all.length);
+  assert.equal(res.cached,true);
+  for(const uri of all){
+    assert.ok(uri.startsWith(prefix));
+    const svg=decodeURIComponent(uri.slice(prefix.length));
+    assert.ok(svg.includes('<svg')&&svg.includes('viewBox="0 0 128 128"'));
+    assert.doesNotMatch(svg,/<script|<image|foreignObject|href=|@import/);
+    assert.equal(svg.replace('http://www.w3.org/2000/svg','').includes('http'),false);
+  }
+});
+
+test('opening the interactive loot modal attaches item, silhouette, armor and medicine artwork',()=>{
+  const res=run(`
+    interactiveLoot=true;enemies=[];
+    p.x=0;p.z=-21;interact();sim(.7);
+    const c=lootChest;
+    c.items=[
+      {name:'凤鸣冰弦琴',price:340,rarity:2,shown:true,taken:false},
+      {name:'鎏银护腕',price:160,rarity:1,shown:true,taken:false},
+      {name:'云岚传国玉玺',price:1200,rarity:4,shown:false,taken:false}
+    ];
+    c.meds=1;c.armor=2;c.reveal=2;c.revealLeft=99;
+    bag=[{name:'青霜玉佩',price:135,rarity:1}];safeBox=[{name:'落霞九转金丹',price:648,rarity:3}];
+    renderLoot();
+    const imgs=[];
+    const walk=el=>{for(const ch of el.children||[]){if(typeof ch.src==='string'&&ch.src.startsWith('data:image/svg+xml'))imgs.push(ch);walk(ch)}};
+    walk($('lootList'));
+    const safeImgs=[];
+    const walkSafe=el=>{for(const ch of el.children||[]){if(typeof ch.src==='string'&&ch.src.startsWith('data:image/svg+xml'))safeImgs.push(ch.src);walkSafe(ch)}};
+    walkSafe($('lootSafe'));
+    return {
+      open:lootChest===c&&$('lootModal').hidden===false,
+      count:imgs.length,
+      art:imgs.filter(i=>i.className==='lootArt').map(i=>i.src),
+      ghosts:imgs.filter(i=>i.className==='lootGhost').map(i=>i.src),
+      icons:imgs.filter(i=>i.className==='lootIcon').map(i=>i.src),
+      alts:imgs.every(i=>i.alt===''),
+      expect:{
+        art:[itemArtURI('凤鸣冰弦琴'),itemArtURI('鎏银护腕')],
+        ghost:mysteryArtURI(),
+        icons:[supplyArtURI('金疮药'),armorArtURI(2)],
+        safe:[itemArtURI('落霞九转金丹'),itemArtURI('青霜玉佩')]
+      },
+      safeImgs,
+      hiddenLeaks:imgs.some(i=>i.src===itemArtURI('云岚传国玉玺'))
+    };
+  `);
+  assert.equal(res.open,true);
+  assert.equal(res.count,5);
+  assert.deepEqual(res.art,res.expect.art);
+  assert.deepEqual(res.ghosts,[res.expect.ghost]);
+  assert.deepEqual(res.icons,res.expect.icons);
+  assert.deepEqual(res.safeImgs,res.expect.safe);
+  assert.equal(res.alts,true);
+  assert.equal(res.hiddenLeaks,false);
+});

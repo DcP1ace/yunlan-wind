@@ -810,6 +810,27 @@ button{border-radius:1px;background:#091922a6}
       #info .repLine{margin:4px 0;padding:4px 8px;font-size:12px;line-height:1.6;border-left:3px solid #dfb77266;background:#09151fcc}
       #info .repSafe{border-left-color:#fbbf24}#info .repDrop{border-left-color:#38bdf8;color:#7dd3fc}
       @media(max-width:520px){#lootList{grid-template-columns:repeat(2,minmax(0,1fr))}#info .repGrid{grid-template-columns:1fr}}
+      .lootArt{display:block;flex:1 0 auto;width:100%;height:62px;min-height:0;object-fit:contain;filter:drop-shadow(0 4px 5px #000b);pointer-events:none;user-select:none}
+      .lootCell.h2 .lootArt{height:120px}.lootCell.w2.h2 .lootArt{height:164px}
+      .lootCell.w2:not(.h2):not(.scan){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr auto auto;column-gap:6px;row-gap:3px}
+      .lootCell.w2:not(.h2) .lootBadge{grid-area:1/1;justify-self:start}.lootCell.w2:not(.h2) .lootName{grid-area:2/1;align-self:end}
+      .lootCell.w2:not(.h2) .lootPrice{grid-area:3/1}.lootCell.w2:not(.h2) .lootBtns{grid-area:4/1}
+      .lootCell.w2:not(.h2) .lootArt{grid-area:1/2/5/3;height:110px;align-self:center}
+      .lootSlot.r3 .lootArt{filter:drop-shadow(0 4px 5px #000b) drop-shadow(0 0 8px #fbbf2488)}
+      .lootSlot.r4 .lootArt{filter:drop-shadow(0 4px 5px #000b) drop-shadow(0 0 10px #ef4444aa) drop-shadow(0 0 3px #fbbf2466)}
+      .lootSlot.pop .lootArt{animation:artPop .55s ease-out}
+      .lootSlot.r3.pop .lootArt{animation:artPop .8s ease-out}
+      .lootSlot.r4.pop .lootArt{animation:artPop 1s cubic-bezier(.2,1.5,.4,1)}
+      @keyframes artPop{0%{transform:scale(.5) rotate(-8deg);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
+      .lootGhost{display:block;flex:1 1 auto;width:100%;height:46px;min-height:0;object-fit:contain;opacity:.5;filter:grayscale(1) brightness(.85);pointer-events:none;user-select:none}
+      .scanWrap{width:56px;height:56px}.lootCell.w2 .scanWrap,.lootCell.h2 .scanWrap{width:76px;height:76px}.lootCell.w2.h2 .scanWrap{width:104px;height:104px}
+      .scanWrap .lootGhost{position:absolute;left:12%;top:12%;width:76%;height:76%;opacity:.6}
+      .lootIcon{flex-shrink:0;width:64px;height:64px;margin:-6px 0;object-fit:contain;filter:drop-shadow(0 2px 3px #000b);pointer-events:none}
+      .bagChip{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;padding:1px 7px 1px 3px}
+      .chipArt{flex-shrink:0;order:-1;width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}
+      .safeSlot .chipArt{width:26px;height:26px;margin:-3px 0}.safeSlot.filled>span{flex:1;min-width:0}
+      .hintSup{display:inline-flex;align-items:center;gap:3px;margin-left:10px;vertical-align:middle}
+      .hintArt{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000a)}
       </style>
   </head>
   <body>
@@ -2905,6 +2926,528 @@ const ITEM_SIZE={
 };
 const ONE_CELL=[1,1];
 function itemSize(it){return ITEM_SIZE[it?.name]||ONE_CELL}
+// Loot artwork: hand-drawn SVG data URIs, built once per item name / armor tier / supply kind and reused by every overlay.
+// Each URI is its own SVG document, so gradient ids only need to be unique inside one drawing.
+const ART_GLOW=['#e5e7eb','#38bdf8','#c084fc','#fbbf24','#ef4444'],AO='#1a120c',artCache=new Map();
+const ART_GRAD={
+ spec:'v #ffffff 0 .9,#ffffff 1 0',
+ gold:'d #fff7c2 0,#fcd34d .28,#d97706 .6,#fde68a .8,#92400e 1',
+ goldH:'h #78350f 0,#f59e0b .25,#fff7c2 .42,#fbbf24 .6,#92400e 1',
+ silver:'d #ffffff 0,#e2e8f0 .3,#94a3b8 .6,#f1f5f9 .8,#64748b 1',
+ silverH:'h #334155 0,#cbd5e1 .22,#ffffff .4,#94a3b8 .7,#1e293b 1',
+ bronze:'d #fcd9a8 0,#c98a4b .35,#7c4a1e .7,#b8834a 1',
+ iron:'d #475569 0,#1e293b .4,#0b1220 .75,#334155 1',
+ ironTop:'d #94a3b8 0,#475569 .45,#1e293b 1',
+ sheen:'h #38bdf8 0 0,#7dd3fc .5 .75,#38bdf8 1 0',
+ stone:'v #6b7280 0,#374151 .5,#111827 1',
+ ink:'h #030712 0,#374151 .3,#111827 .6,#000000 1',
+ wood:'d #d8a06a 0,#9a5b2c .4,#5c3317 .8,#7a4520 1',
+ woodH:'h #3b1f0d 0,#a8693a .3,#d9a066 .48,#7c4520 .8,#3b1f0d 1',
+ woodV:'v #d9a066 0,#a8693a .3,#5c3317 1',
+ bead:'r #f6c6a0 0,#a0522d .5,#3f160a 1',
+ lacq:'d #7f1d1d 0,#450a0a .5,#1c0505 1',
+ lacqF:'v #5b0f0f 0,#2a0606 1',
+ lacqP:'h #12031f 0,#6d28d9 .35,#3b0764 .65,#0d0218 1',
+ qin:'v #4a2c18 0,#24130a .5,#0b0604 1',
+ celadon:'h #4b8371 0,#a7d8c6 .3,#e3f5ee .45,#8cc5b0 .7,#3f7564 1',
+ tea:'r #f1ea9a 0,#a8a23a .6,#5d5d1a 1',
+ paper:'d #fffaf0 0,#efe3c6 .6,#d6c39a 1',
+ bamboo:'h #55691f 0,#b5c95a .28,#eef3b8 .44,#9fb548 .7,#4a5c1a 1',
+ hair:'v #0b0f14 0,#374151 .42,#f5f0e1 .72,#cbbf9f 1',
+ silkB:'d #7dd3fc 0,#2563eb .45,#1e3a8a 1',
+ silkBV:'v #172554 0,#3b82f6 .3,#bfdbfe .42,#2563eb .62,#172554 1',
+ silkP:'d #fdf4ff 0,#e9d5ff .25,#c084fc .5,#7e22ce .78,#f5d0fe 1',
+ jadeP:'r #ffffff 0,#d5f2e6 .4,#86c3ab .85,#4f8f78 1',
+ jadeL:'r #ffffff 0,#e7e0fb .4,#a99cd6 .85,#6a5b9e 1',
+ jadeG:'d #f0fdf4 0,#bbf7d0 .35,#5fd39f .65,#226b47 1',
+ jadeS:'d #f0fdf4 0,#a7f3d0 .35,#34d399 .7,#065f46 1',
+ jadeSD:'v #10b981 0,#065f46 1',
+ bjade:'r #ffe4e4 0,#f87171 .3,#b91c1c .7,#450a0a 1',
+ crim:'d #f87171 0,#b91c1c .45,#5f0b0b 1',
+ crimV:'v #b91c1c 0,#7f1d1d .6,#450a0a 1',
+ porc:'h #94a3b8 0,#f1f5f9 .32,#ffffff .45,#cbd5e1 .8,#64748b 1',
+ jarB:'h #172554 0,#2563eb .35,#93c5fd .48,#1d4ed8 .7,#0f1d4a 1',
+ blueP:'r #f0f9ff 0,#7dd3fc .4,#0284c7 1',
+ pearl:'r #ffffff 0,#f1f5f9 .4,#c7d2fe .8,#8090b0 1',
+ pill:'r #ffffff 0,#fff1b0 .2,#fbbf24 .55,#d97706 .85,#7c2d12 1',
+ sunset:'c #fff1b0 0 .95,#fb923c .35 .7,#ec4899 .7 .28,#ec4899 1 0',
+ gourd:'r #fde9b0 0,#d4a24c .5,#7a4a12 1',
+ core:'c #ffffff 0,#a5f3fc .3,#06b6d4 .7,#155e75 1',
+ rope:'v #f0d7a8 0,#c9965a .5,#6b4423 1',
+ frost:'d #ffffff 0,#e0f2fe .45,#93c5fd 1',
+ frostC:'d #f8fafc 0,#dbe5ef .5,#94a3b8 1',
+ steel:'d #f1f5f9 0,#94a3b8 .4,#475569 .75,#cbd5e1 1',
+ steelH:'h #1e293b 0,#94a3b8 .3,#e2e8f0 .45,#64748b .75,#0f172a 1',
+ cloth:'d #f7f1e3 0,#d8cdb4 .55,#9f8f70 1',
+ leather:'v #9a6634 0,#5c3a1e 1',
+ feather:'v #fff7c2 0,#fbbf24 .3,#f97316 .6,#b91c1c .85,#7f1d1d 1',
+ shroud:'v #3b4a5e 0,#1e293b .6,#0b1320 1',
+ petal:'v #fde68a 0,#f59e0b .55,#9a3412 1'
+};
+const af=v=>Math.round(v*10)/10;
+function artGrad(id,spec){
+ let [dir,...rest]=spec.split(' ');
+ let stops=rest.join(' ').split(',').map(s=>{let [c,o,a]=s.trim().split(' ');return '<stop offset="'+o+'" stop-color="'+c+'"'+(a?' stop-opacity="'+a+'"':'')+'/>'}).join('');
+ if(dir==='r'||dir==='c')return '<radialGradient id="'+id+'"'+(dir==='r'?' cx=".36" cy=".32" r=".78"':'')+'>'+stops+'</radialGradient>';
+ return '<linearGradient id="'+id+'" '+{d:'x1="0" y1="0" x2="1" y2="1"',v:'x1="0" y1="0" x2="0" y2="1"',h:'x1="0" y1="0" x2="1" y2="0"'}[dir]+'>'+stops+'</linearGradient>';
+}
+function artRays(n,r0,r1,w,colors,op,rot=0,cx=64,cy=64){
+ let s='';
+ for(let i=0;i<n;i++){
+  let a=i/n*Math.PI*2+rot,pt=(r,b)=>af(cx+r*Math.cos(b))+' '+af(cy+r*Math.sin(b));
+  s+='<path d="M'+pt(r0,a-w)+'L'+pt(r1,a)+'L'+pt(r0,a+w)+'Z" fill="'+colors[i%colors.length]+'" opacity="'+op+'"/>';
+ }
+ return s;
+}
+function artGear(cx,cy,r,n,h){
+ let d='';
+ for(let i=0;i<n*4;i++){
+  let a=(i+.5)/(n*4)*Math.PI*2,rr=i%4<2?r+h:r;
+  d+=(i?'L':'M')+af(cx+rr*Math.cos(a))+' '+af(cy+rr*Math.sin(a));
+ }
+ return d+'Z';
+}
+// Feather vane along a gently bowed shaft from (x0,y0) to (x1,y1); returns outline and barb paths.
+function artFeather(x0,y0,x1,y1,w,bow=4){
+ let dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,a=[],b=[],barbs='';
+ let P=(t,o)=>{let k=bow*Math.sin(Math.PI*t)+o;return [x0+dx*t+nx*k,y0+dy*t+ny*k]};
+ for(let i=0;i<=14;i++){
+  let t=.1+.9*i/14,ww=w*Math.pow(Math.sin(Math.PI*Math.min(t,.98)),.55);
+  a.push(P(t,ww));b.unshift(P(t,-ww*.85));
+  if(i&&i<14){let s=P(t-.05,0),e=P(t,ww*.92),f=P(t,-ww*.8);barbs+='M'+af(s[0])+' '+af(s[1])+'L'+af(e[0])+' '+af(e[1])+'M'+af(s[0])+' '+af(s[1])+'L'+af(f[0])+' '+af(f[1])}
+ }
+ let s0=P(.1,0),pts=a.concat(b).map(p=>af(p[0])+' '+af(p[1])).join('L');
+ let shaft='M'+af(x0)+' '+af(y0);for(let i=1;i<=10;i++){let p=P(i/10,0);shaft+='L'+af(p[0])+' '+af(p[1])}
+ return {vane:'M'+af(s0[0])+' '+af(s0[1])+'L'+pts+'Z',barbs,shaft};
+}
+function artSVG(body,rarity,defs='',bare=false){
+ let col=ART_GLOW[rarity]||ART_GLOW[0],d=defs,ids=new Set(),aura='';
+ for(const m of (body+defs).matchAll(/url\(#(\w+)\)/g))ids.add(m[1]);
+ for(const id of ids)if(ART_GRAD[id])d+=artGrad(id,ART_GRAD[id]);
+ if(ids.has('blur'))d+='<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>';
+ if(ids.has('blur4'))d+='<filter id="blur4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter>';
+ d+='<radialGradient id="halo"><stop offset="0" stop-color="'+col+'" stop-opacity="'+(bare?.32:.6)+'"/><stop offset=".55" stop-color="'+col+'" stop-opacity="'+(bare?.1:.2)+'"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></radialGradient>';
+ if(rarity===3)aura=artRays(12,16,63,.07,['#fde68a'],.28)+'<circle cx="64" cy="64" r="52" fill="none" stroke="#fbbf24" stroke-opacity=".38" stroke-dasharray="2 5"/>';
+ if(rarity===4)aura=artRays(16,14,63,.06,['#ef4444','#fbbf24'],.34,.1)
+  +'<circle cx="64" cy="64" r="57" fill="none" stroke="#fbbf24" stroke-opacity=".45" stroke-width="1.2"/>'
+  +'<circle cx="64" cy="64" r="51" fill="none" stroke="#ef4444" stroke-opacity=".5" stroke-dasharray="1 4" stroke-width="2"/>'
+  +[0,1,2,3].map(i=>{let a=i*Math.PI/2+Math.PI/4,x=af(64+57*Math.cos(a)),y=af(64+57*Math.sin(a));return '<path d="M'+x+' '+(y-4)+'L'+(x+2.5)+' '+y+'L'+x+' '+(y+4)+'L'+(x-2.5)+' '+y+'Z" fill="#fde68a"/>'}).join('');
+ let wash=bare?'':'<path d="M6 98Q36 80 66 94T124 86" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="11" stroke-linecap="round"/><ellipse cx="64" cy="114" rx="40" ry="6" fill="#000" opacity=".38"/>';
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128"><defs>'+d+'</defs><circle cx="64" cy="64" r="63" fill="url(#halo)"/>'+aura+wash+body+'</svg>';
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+const ART_CLOUD='<pattern id="cloudp" width="18" height="13" patternUnits="userSpaceOnUse"><path d="M2 9q2-6 7-2q3-5 7 0q2 4-2 4M10 3q2-2 4 0" fill="none" stroke="#fcd34d" stroke-width="1.1" stroke-opacity=".85"/></pattern>';
+const ITEM_ART={
+ // 白
+ '松烟墨':()=>`<path d="M12 94Q12 80 28 80H100Q116 80 116 94V100Q116 112 102 112H26Q12 112 12 100Z" fill="url(#stone)" stroke="${AO}" stroke-width="2"/>
+<path d="M18 88Q20 84 30 84H98Q108 84 110 88" fill="none" stroke="#d1d5db" stroke-opacity=".5" stroke-width="1.5"/>
+<ellipse cx="42" cy="93" rx="22" ry="6.5" fill="#020305" stroke="#4b5563" stroke-width="1.5"/><ellipse cx="35" cy="91.5" rx="8" ry="1.6" fill="#fff" opacity=".35"/>
+<path d="M88 100q6-4 12 0q-6 4-12 0z" fill="#4b5563"/>
+<g transform="rotate(32 72 58)"><rect x="60" y="14" width="24" height="80" rx="3" fill="url(#ink)" stroke="#000" stroke-width="2"/>
+<rect x="61" y="14" width="22" height="7" rx="3" fill="#4b5563"/><rect x="63" y="22" width="3.5" height="68" fill="#fff" opacity=".18"/>
+<rect x="66.5" y="30" width="12" height="46" rx="1" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+<path d="M69 35h6M72 34v8M69 42h6M69.5 49h5l-2 5M72 57v8M69 61h6M70 70l4-3" stroke="#fde68a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<path d="M64 84q4-5 8 0q4-5 8 0" stroke="#fbbf24" fill="none" stroke-width="1.4"/></g>`,
+ '素银簪':()=>`<path d="M22 114L84 44" stroke="#334155" stroke-width="7.5" stroke-linecap="round"/><path d="M22 114L84 44" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M26 107L80 47" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/>
+<path d="M80 54q14 0 16 14q-14 0-16-14z" fill="url(#silver)" stroke="#475569" stroke-width="1.3"/><path d="M82 56l12 10" stroke="#64748b"/>
+${[0,1,2,3,4].map(k=>`<ellipse cx="90" cy="23" rx="8" ry="12" fill="url(#silver)" stroke="#475569" stroke-width="1.4" transform="rotate(${k*72} 90 36)"/><path d="M90 31V16" stroke="#94a3b8" transform="rotate(${k*72} 90 36)"/>`).join('')}
+<circle cx="90" cy="36" r="6.5" fill="url(#pearl)" stroke="#64748b"/>
+<path d="M101 44Q106 56 104 70" stroke="#cbd5e1" stroke-width="1.5" fill="none"/><circle cx="104" cy="74" r="5" fill="url(#pearl)" stroke="#64748b"/><circle cx="104" cy="86" r="3.4" fill="url(#pearl)" stroke="#64748b"/><path d="M104 79v4" stroke="#cbd5e1"/>`,
+ '青瓷茶盏':()=>`<path d="M50 44q-7-8 0-15q7-7 0-15M64 42q-6-8 0-14q6-6 0-13M78 44q-7-8 0-15q7-7 0-15" stroke="#fff" stroke-opacity=".55" stroke-width="3.2" fill="none" stroke-linecap="round" filter="url(#blur)"/>
+<path d="M50 44q-7-8 0-15q7-7 0-15M64 42q-6-8 0-14q6-6 0-13M78 44q-7-8 0-15q7-7 0-15" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<ellipse cx="64" cy="100" rx="48" ry="12" fill="url(#celadon)" stroke="#2f5d50" stroke-width="2"/><ellipse cx="64" cy="98" rx="34" ry="7" fill="#6aa892" opacity=".55"/>
+<path d="M26 56Q28 92 54 97H74Q100 92 102 56Z" fill="url(#celadon)" stroke="#2f5d50" stroke-width="2"/>
+<ellipse cx="64" cy="56" rx="38" ry="9.5" fill="#e3f5ee" stroke="#2f5d50" stroke-width="2"/><ellipse cx="64" cy="57.5" rx="32.5" ry="6.8" fill="url(#tea)"/>
+<path d="M66 56q7-5 14 0q-7 4-14 0z" fill="#4d7c0f"/><ellipse cx="50" cy="56" rx="9" ry="1.6" fill="#fff" opacity=".45"/>
+<path d="M40 70l6 6l-3 6M86 66l-5 7l4 6M58 84l5-4l5 3" stroke="#2f6b57" stroke-opacity=".4" fill="none"/>
+<path d="M34 64Q37 82 50 90" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+ '竹节笔筒':()=>`<ellipse cx="64" cy="58" rx="26" ry="7" fill="#231b0a"/>
+${[[-24,0,12],[-8,1,0],[10,0,6],[26,1,16]].map(([a,dark,dy])=>`<g transform="rotate(${a} 64 76)"><rect x="61.5" y="${24+dy}" width="5" height="${54-dy}" fill="${dark?'#7c2d12':'#a8693a'}" stroke="${AO}" stroke-width="1"/><rect x="60.5" y="${22+dy}" width="7" height="5" fill="#e5c07b" stroke="${AO}" stroke-width=".8"/><path d="M60 ${23+dy}Q64 ${-2+dy} 68 ${23+dy}Z" fill="url(#hair)" stroke="${AO}" stroke-width="1"/></g>`).join('')}
+<path d="M38 58A26 7 0 0 0 90 58V104A26 7 0 0 1 38 104Z" fill="url(#bamboo)" stroke="${AO}" stroke-width="2"/>
+<ellipse cx="64" cy="58" rx="26" ry="7" fill="none" stroke="#eef3b8" stroke-width="2.5"/>
+<path d="M38 78A26 7 0 0 0 90 78" stroke="#4a5c1a" stroke-width="3.5" fill="none"/><path d="M39 81A26 7 0 0 0 89 81" stroke="#f4f8cf" stroke-opacity=".6" stroke-width="1.2" fill="none"/>
+<path d="M38 96A26 7 0 0 0 90 96" stroke="#4a5c1a" stroke-width="3" fill="none"/>
+<path d="M50 66q8 4 6 12M52 70q-6 2-8 0q4-4 8 0zM55 74q6-1 8 3q-6 1-8-3z" stroke="#3f5216" fill="#3f5216" fill-opacity=".7" stroke-width="1.2"/>
+<path d="M44 64V100" stroke="#fff" stroke-opacity=".35" stroke-width="2.5"/>`,
+ '檀木算盘':()=>{
+  let rods='',beads='',up=[1,3,0,4,2,0,1,3,2],top=[1,0,0,1,0,1,1,0,1];
+  for(let i=0;i<9;i++){
+   let x=af(21+i*10.75);rods+='<path d="M'+x+' 37V91" stroke="#d9b57a" stroke-width="1.6"/>';
+   let ty=top[i]?46:41.5;beads+='<ellipse cx="'+x+'" cy="'+ty+'" rx="5.2" ry="3.6" fill="url(#bead)" stroke="#2a0e05" stroke-width=".8"/>';
+   for(let j=0;j<4;j++){let y=j<up[i]?59.5+j*7.4:87.4-(3-j)*7.4;beads+='<ellipse cx="'+x+'" cy="'+af(y)+'" rx="5.2" ry="3.6" fill="url(#bead)" stroke="#2a0e05" stroke-width=".8"/>'}
+  }
+  return `<rect x="9" y="30" width="110" height="68" rx="4" fill="url(#wood)" stroke="${AO}" stroke-width="2"/><rect x="16" y="37" width="96" height="54" fill="#21100a"/>${rods}
+<rect x="16" y="50" width="96" height="5" fill="url(#woodV)" stroke="${AO}" stroke-width=".8"/>${beads}
+<path d="M12 33H116" stroke="#f3d3a3" stroke-opacity=".6" stroke-width="1.4"/>
+<path d="M9 36V30h6M119 36V30h-6M9 92v6h6M119 92v6h-6" stroke="#fbbf24" stroke-width="2" fill="none"/>`},
+ '铜雀镇纸':()=>`<rect x="16" y="90" width="96" height="16" rx="3" fill="url(#bronze)" stroke="${AO}" stroke-width="2"/><path d="M20 94H108" stroke="#ffe3bd" stroke-opacity=".55" stroke-width="1.4"/>
+<path d="M28 100h8M44 100h8M60 100h8M76 100h8M92 100h8" stroke="#5c3317" stroke-width="1.4"/>
+<path d="M78 74Q100 58 116 34Q110 62 94 82Z" fill="url(#bronze)" stroke="${AO}" stroke-width="2"/><path d="M86 72L110 42M90 76L112 52" stroke="#5c3317" stroke-width="1.3"/>
+<path d="M42 72Q44 52 66 52Q90 54 92 76Q86 90 62 90Q46 88 42 72Z" fill="url(#bronze)" stroke="${AO}" stroke-width="2"/>
+<path d="M56 62Q74 54 90 70Q76 78 60 75Z" fill="#a8692f" stroke="${AO}" stroke-width="1.5"/><path d="M62 66L84 69M62 71L80 73" stroke="#5c3317" stroke-width="1.2"/>
+<path d="M58 88V92M72 88V92" stroke="#3b200c" stroke-width="3.5"/>
+<path d="M38 38Q34 26 44 28Q42 33 48 36" fill="url(#bronze)" stroke="${AO}" stroke-width="1.5"/>
+<circle cx="44" cy="48" r="12.5" fill="url(#bronze)" stroke="${AO}" stroke-width="2"/><path d="M32 45L18 50L32 54Z" fill="#7c4a1e" stroke="${AO}" stroke-width="1.5"/>
+<circle cx="40" cy="46" r="2.6" fill="#111"/><circle cx="39.3" cy="45.2" r=".9" fill="#fff"/>
+<circle cx="70" cy="82" r="3" fill="#4fae95" opacity=".55"/><circle cx="52" cy="78" r="2.2" fill="#4fae95" opacity=".5"/><circle cx="100" cy="62" r="2" fill="#4fae95" opacity=".5"/>
+<path d="M48 64Q54 55 66 55" stroke="#ffe8c2" stroke-opacity=".75" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+ // 蓝
+ '云锦缎匹':()=>`<path d="M26 56H94Q108 74 116 100Q104 108 92 102Q80 112 66 104Q52 112 40 104Q30 82 26 56Z" fill="url(#silkB)" stroke="#0b1b4a" stroke-width="2"/>
+<path d="M26 56H94Q108 74 116 100Q104 108 92 102Q80 112 66 104Q52 112 40 104Q30 82 26 56Z" fill="url(#cloudp)"/>
+<path d="M114 94Q104 102 92 96Q80 106 66 98Q52 106 40 98" stroke="#fbbf24" stroke-width="3" fill="none"/><path d="M50 66Q58 84 56 100M80 64Q90 80 94 96" stroke="#0b1b4a" stroke-opacity=".45" stroke-width="3" fill="none"/><path d="M62 64Q70 82 74 98" stroke="#fff" stroke-opacity=".3" stroke-width="3" fill="none"/>
+<path d="M20 24H90A9 18 0 0 1 90 60H20Z" fill="url(#silkBV)" stroke="#0b1b4a" stroke-width="2"/><path d="M20 24H90A9 18 0 0 1 90 60H20Z" fill="url(#cloudp)"/>
+<rect x="28" y="24" width="4" height="36" fill="#fbbf24"/><rect x="80" y="24" width="4" height="36" fill="#fbbf24"/>
+<ellipse cx="20" cy="42" rx="9" ry="18" fill="#1e40af" stroke="#0b1b4a" stroke-width="2"/>
+<ellipse cx="20" cy="42" rx="6" ry="12.5" fill="none" stroke="#93c5fd" stroke-width="1.3"/><ellipse cx="20" cy="42" rx="3.4" ry="7" fill="none" stroke="#93c5fd" stroke-width="1.3"/><ellipse cx="20" cy="42" rx="1.6" ry="3" fill="#0b1b4a"/>`,
+ '青霜玉佩':()=>`<path d="M64 4Q50 12 58 24M64 4Q78 12 70 24" stroke="#0ea5e9" stroke-width="2.6" fill="none"/>
+<path d="M64 21L71 28L64 35L57 28Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="1.3"/><path d="M60.5 24.5L67.5 31.5M67.5 24.5L60.5 31.5" stroke="#7dd3fc"/><path d="M64 35V38" stroke="#0ea5e9" stroke-width="2.4"/>
+<path d="M34 67a30 30 0 1 0 60 0a30 30 0 1 0-60 0ZM56 67a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z" fill="url(#jadeP)" fill-rule="evenodd" stroke="#3f7f6a" stroke-width="2"/>
+<circle cx="64" cy="67" r="24" fill="none" stroke="#4f9f86" stroke-opacity=".6" stroke-width="1.4"/><circle cx="64" cy="67" r="12.5" fill="none" stroke="#4f9f86" stroke-opacity=".6" stroke-width="1.2"/>
+${[0,1,2,3,4,5].map(k=>`<path d="M58 49q2-5 7-3q4 2 1 5q-2 1-3-1" fill="none" stroke="#3f7f6a" stroke-width="1.4" transform="rotate(${k*60} 64 67)"/>`).join('')}
+<path d="M41 58A24 24 0 0 1 56 44" stroke="#fff" stroke-width="3" stroke-opacity=".8" fill="none" stroke-linecap="round"/>
+<path d="M64 97V100" stroke="#0ea5e9" stroke-width="2.4"/><circle cx="64" cy="103" r="3.8" fill="url(#jadeP)" stroke="#3f7f6a"/><rect x="60" y="107" width="8" height="3.5" fill="#cbd5e1" stroke="#475569" stroke-width=".8"/>
+${[-7,-5,-3,-1,1,3,5,7].map((o,k)=>`<path d="M${64+o*.4} 110Q${64+o*.8} 118 ${64+o*1.2} 125" stroke="${k%2?'#38bdf8':'#0284c7'}" stroke-width="1.5" fill="none"/>`).join('')}
+<path d="M98 34l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2z" fill="#e0f2fe"/>`,
+ '百炼玄铁锭':()=>`<path d="M16 104L100 104L90 72L30 72Z" fill="url(#iron)" stroke="#020617" stroke-width="2" stroke-linejoin="round"/>
+<path d="M30 72L90 72L96.4 58L36.4 58Z" fill="url(#ironTop)" stroke="#020617" stroke-width="2" stroke-linejoin="round"/>
+<path d="M100 104L110.4 82L96.4 58L90 72Z" fill="#0b1220" stroke="#020617" stroke-width="2" stroke-linejoin="round"/>
+<path d="M30 72L90 72L96.4 58L36.4 58Z" fill="url(#sheen)"/>
+<path d="M24 100L34 80L46 84L40 100ZM52 78L66 76L70 92L56 98ZM74 80L86 78L92 98L78 96Z" fill="#94a3b8" opacity=".14"/>
+<path d="M36 92L48 88M60 84L68 90M80 86L88 92M94 90L104 84" stroke="#0f172a" stroke-width="1.6"/>
+<rect x="52" y="82" width="16" height="14" fill="none" stroke="#38bdf8" stroke-opacity=".7" stroke-width="1.2"/><path d="M56 85h8M60 85v8M56 93h8" stroke="#7dd3fc" stroke-opacity=".8" stroke-width="1.3"/>
+<path d="M30 72L90 72" stroke="#cbd5e1" stroke-opacity=".7" stroke-width="1.2"/><path d="M100 104L90 72" stroke="#38bdf8" stroke-opacity=".6"/>
+<path d="M92 44l2.5 8l8 2.5l-8 2.5l-2.5 8l-2.5-8l-8-2.5l8-2.5z" fill="#e0f2fe"/><circle cx="92" cy="54.5" r="5" fill="#38bdf8" opacity=".5" filter="url(#blur)"/>`,
+ '冷泉剑穗':()=>{
+  let strands='';
+  for(let k=0;k<13;k++){let x0=58+k,x1=46+k*3,c=['#38bdf8','#0284c7','#7dd3fc','#0ea5e9'][k%4];strands+='<path d="M'+x0+' 98Q'+af(x0+(x1-x0)*.4+(k%3-1)*2)+' 112 '+x1+' 124" stroke="'+c+'" stroke-width="1.7" fill="none"/>'}
+  return `<circle cx="64" cy="12" r="6.5" fill="none" stroke="url(#silver)" stroke-width="3.2"/><path d="M64 19V28" stroke="#0ea5e9" stroke-width="3"/>
+<circle cx="47" cy="44" r="5" fill="none" stroke="#0284c7" stroke-width="3"/><circle cx="81" cy="44" r="5" fill="none" stroke="#0284c7" stroke-width="3"/>
+<rect x="52" y="32" width="24" height="24" transform="rotate(45 64 44)" fill="#0369a1" stroke="#0c4a6e" stroke-width="1.6"/>
+<g transform="rotate(45 64 44)" stroke="#7dd3fc" stroke-width="1.7"><path d="M58 33V55M64 33V55M70 33V55M53 38H75M53 44H75M53 50H75"/></g>
+<path d="M64 61V68" stroke="#0ea5e9" stroke-width="3"/><circle cx="64" cy="74" r="6.5" fill="url(#jadeP)" stroke="#3f7f6a" stroke-width="1.3"/>
+<path d="M54 82H74L71 96H57Z" fill="url(#silver)" stroke="#334155" stroke-width="1.4"/><path d="M57 88H71" stroke="#64748b"/>${strands}
+<rect x="54" y="100" width="20" height="4" fill="url(#silver)" stroke="#334155" stroke-width=".8"/>`},
+ '鎏银护腕':()=>`<path d="M34 16Q64 6 94 16L86 112Q64 122 42 112Z" fill="url(#silverH)" stroke="#0f172a" stroke-width="2"/>
+<path d="M34 16Q64 6 94 16Q64 26 34 16Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/><path d="M38 16Q64 22 90 16" stroke="#e2e8f0" stroke-width="2" fill="none"/>
+<path d="M37 30Q64 40 91 30" stroke="#475569" stroke-width="3" fill="none"/><path d="M37 33Q64 43 91 33" stroke="#fff" stroke-opacity=".5" fill="none"/>
+<path d="M41 98Q64 108 87 98" stroke="#475569" stroke-width="3" fill="none"/><path d="M42 101Q64 111 86 101" stroke="#fff" stroke-opacity=".5" fill="none"/>
+<path d="M50 64q4-8 10-4q4 4-1 7M78 64q-4-8-10-4q-4 4 1 7M54 82q10 6 20 0" stroke="#64748b" stroke-width="1.6" fill="none"/>
+<path d="M30 44Q64 54 98 44V53Q64 63 30 53Z" fill="url(#leather)" stroke="#2b1a0e" stroke-width="1.3"/>
+<path d="M32 78Q64 88 96 78V87Q64 97 32 87Z" fill="url(#leather)" stroke="#2b1a0e" stroke-width="1.3"/>
+<rect x="86" y="44" width="9" height="11" rx="1" fill="none" stroke="#e2e8f0" stroke-width="2"/><rect x="84" y="78" width="9" height="11" rx="1" fill="none" stroke="#e2e8f0" stroke-width="2"/>
+<circle cx="64" cy="70" r="5" fill="url(#blueP)" stroke="#0c4a6e" stroke-width="1.3"/>
+<path d="M48 22V108" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+${[24,40,60,92].map(y=>`<circle cx="${y<50?38:40}" cy="${y}" r="1.6" fill="#f8fafc"/><circle cx="${y<50?90:88}" cy="${y}" r="1.6" fill="#f8fafc"/>`).join('')}`,
+ '寒江钓雪图':()=>`<path d="M42 14L64 3L86 14" stroke="#7c5a3a" stroke-width="1.5" fill="none"/>
+<rect x="16" y="18" width="96" height="84" fill="#9fb4bf" stroke="${AO}" stroke-width="1.5"/><rect x="22" y="24" width="84" height="72" fill="url(#paper)"/>
+<g clip-path="url(#pic)"><path d="M22 66L36 46L44 54L58 36L72 56L80 48L106 70V96H22Z" fill="#475569" opacity=".45"/>
+<path d="M36 46L40 52L44 54L48 48L58 36L64 44L58 46L52 44ZM80 48L86 54L92 56Z" fill="#fff"/>
+<path d="M22 74L32 66L44 72L52 68L60 76H22Z" fill="#334155" opacity=".6"/><path d="M32 66L36 70L40 69L44 72L38 72Z" fill="#fff"/>
+<path d="M22 78H106V96H22Z" fill="#94a3b8" opacity=".35"/><path d="M30 84h10M50 88h14M74 84h12M88 90h10" stroke="#64748b" stroke-width="1"/>
+<path d="M58 80Q68 86 80 80Z" fill="#1f2937"/><path d="M64 80L68 72L72 80Z" fill="#3f3f46"/><path d="M63 72L68 68L73 72Z" fill="#111827"/>
+<path d="M70 74L94 60" stroke="#111827" stroke-width="1"/><path d="M94 60V82" stroke="#111827" stroke-width=".5"/>
+${[[30,32],[48,30],[70,34],[90,30],[100,44],[40,58],[84,66],[28,50],[60,62],[96,78],[52,46]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="#fff"/>`).join('')}
+<path d="M98 30v14M95 32h6M98 48v10" stroke="#1f2937" stroke-width="1.6"/><rect x="95.5" y="61" width="6" height="6" fill="#dc2626"/></g>
+<rect x="8" y="12" width="112" height="7" rx="3" fill="url(#woodV)" stroke="${AO}" stroke-width="1.5"/>
+<rect x="10" y="100" width="108" height="9" rx="4.5" fill="url(#woodV)" stroke="${AO}" stroke-width="1.5"/>
+<circle cx="8" cy="104.5" r="5" fill="url(#gold)" stroke="${AO}"/><circle cx="120" cy="104.5" r="5" fill="url(#gold)" stroke="${AO}"/>`,
+ // 紫
+ '鎏金瑞兽盏':()=>{
+  let mane=(cx,cy)=>{let d='';for(let i=0;i<20;i++){let a=i/20*Math.PI*2,r=i%2?7.5:11;d+=(i?'L':'M')+af(cx+r*Math.cos(a))+' '+af(cy+r*Math.sin(a))}return '<path d="'+d+'Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.2"/><circle cx="'+cx+'" cy="'+cy+'" r="6.5" fill="#d97706" stroke="#78350f"/><circle cx="'+(cx-2.4)+'" cy="'+(cy-1.5)+'" r="1.2" fill="#1c0a00"/><circle cx="'+(cx+2.4)+'" cy="'+(cy-1.5)+'" r="1.2" fill="#1c0a00"/><path d="M'+(cx-2)+' '+(cy+2)+'h4" stroke="#1c0a00" stroke-width="1.2"/><circle cx="'+cx+'" cy="'+(cy+11)+'" r="5" fill="none" stroke="#fbbf24" stroke-width="2.2"/>'};
+  return `<path d="M42 116Q64 104 86 116L82 122H46Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.6"/>
+<path d="M58 82H70L73 110H55Z" fill="url(#goldH)" stroke="#78350f" stroke-width="1.5"/><ellipse cx="64" cy="94" rx="8" ry="4.5" fill="url(#gold)" stroke="#78350f"/>
+<path d="M32 28H96Q96 72 72 84H56Q32 72 32 28Z" fill="url(#goldH)" stroke="#78350f" stroke-width="2"/>
+<path d="M35 44Q64 52 93 44" stroke="#92400e" stroke-width="2.2" fill="none"/><path d="M37 50Q64 58 91 50" stroke="#fff7c2" stroke-opacity=".7" stroke-width="1" fill="none"/>
+${[[48,62],[64,66],[80,62]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.6" fill="url(#silkP)" stroke="#581c87" stroke-width="1.2"/><circle cx="${x-1.4}" cy="${y-1.4}" r="1.2" fill="#fff"/>`).join('')}
+<ellipse cx="64" cy="28" rx="32" ry="8" fill="#3b0764" stroke="#fbbf24" stroke-width="3"/><ellipse cx="58" cy="27" rx="14" ry="2.6" fill="#c084fc" opacity=".55"/>
+<path d="M40 36V74" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>${mane(22,44)}${mane(106,44)}`},
+ '太虚云纹璧':()=>`<path d="M16 64a48 48 0 1 0 96 0a48 48 0 1 0-96 0ZM49 64a15 15 0 1 0 30 0a15 15 0 1 0-30 0Z" fill="url(#jadeL)" fill-rule="evenodd" stroke="#4c3d7a" stroke-width="2"/>
+<circle cx="64" cy="64" r="44" fill="none" stroke="#6d5fa3" stroke-opacity=".6" stroke-width="1.4"/><circle cx="64" cy="64" r="19" fill="none" stroke="#6d5fa3" stroke-opacity=".6" stroke-width="1.4"/>
+${Array.from({length:12},(_,k)=>`<path d="M58 34q0-6 6-6q5 0 5 5q0 3-3 3q-3 0-3-2" fill="none" stroke="#5b4b8a" stroke-width="1.6" stroke-linecap="round" transform="rotate(${k*30} 64 64)"/><circle cx="64" cy="42" r="1.4" fill="#7c6bb8" transform="rotate(${k*30+15} 64 64)"/>`).join('')}
+<path d="M24 52A42 42 0 0 1 52 22" stroke="#fff" stroke-width="3.5" stroke-opacity=".75" fill="none" stroke-linecap="round"/>
+<path d="M86 96A30 30 0 0 0 96 80" stroke="#c084fc" stroke-width="2" stroke-opacity=".7" fill="none"/>
+<path d="M100 18l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2z" fill="#f5d0fe"/>`,
+ '紫电剑鞘':()=>`<g transform="rotate(24 64 64)">
+<circle cx="64" cy="7" r="4.5" fill="url(#gold)" stroke="#78350f"/><rect x="60" y="10" width="8" height="24" rx="1.5" fill="#1f1235" stroke="#0d0218"/>
+<path d="M60 13l8 5M60 18l8 5M60 23l8 5M60 28l8 5M68 13l-8 5M68 18l-8 5M68 23l-8 5M68 28l-8 5" stroke="#fbbf24" stroke-width=".9"/>
+<path d="M48 34H80Q76 41 64 41Q52 41 48 34Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.4"/>
+<path d="M56.5 41H71.5L70.5 112Q64 124 57.5 112Z" fill="url(#lacqP)" stroke="#0d0218" stroke-width="2"/>
+<rect x="55.5" y="41" width="17" height="9" rx="1" fill="url(#goldH)" stroke="#78350f"/><circle cx="64" cy="45.5" r="2.4" fill="#e9d5ff" stroke="#581c87"/>
+<rect x="56" y="74" width="16" height="5" fill="url(#goldH)" stroke="#78350f"/>
+<path d="M57.4 104H70.6L70.5 112Q64 124 57.5 112Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.3"/>
+<path d="M64 51L60.5 58L66 62L61.5 70M64 80L67.5 86L61 91L66.5 98" stroke="#c084fc" stroke-width="4.5" fill="none" filter="url(#blur)"/>
+<path d="M64 51L60.5 58L66 62L61.5 70M64 80L67.5 86L61 91L66.5 98" stroke="#f5e8ff" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+<path d="M59.5 52V102" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/></g>
+<path d="M28 60L22 66L28 68L22 76M102 54L96 60L102 63L98 70M30 96L38 92L36 100" stroke="#e9d5ff" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+<path d="M28 60L22 66L28 68L22 76M102 54L96 60L102 63L98 70M30 96L38 92L36 100" stroke="#a855f7" stroke-width="4" fill="none" opacity=".7" filter="url(#blur)"/>`,
+ '天蚕软甲片':()=>{
+  let rows='';
+  for(let r=7;r>=0;r--){let y=26+r*9.5;for(let i=-1;i<9;i++){let x=af(20+i*11+(r%2)*5.5);rows+='<path d="M'+x+' '+af(y)+'h11v7q-5.5 6-11 0z" fill="url(#silkP)" stroke="#5b21b6" stroke-width=".9"/><path d="M'+af(x+2.5)+' '+af(y+1.5)+'v4" stroke="#fff" stroke-opacity=".6"/>'}}
+  return `<g transform="rotate(-8 64 64)"><path d="M22 24Q64 14 106 24L102 102Q64 114 26 102Z" fill="#4c1d95" stroke="#2e1065" stroke-width="2"/>
+<g clip-path="url(#vest)">${rows}<path d="M10 44Q60 30 120 60" stroke="#fff" stroke-opacity=".35" stroke-width="6" fill="none" filter="url(#blur)"/></g>
+<path d="M22 24Q64 14 106 24L102 102Q64 114 26 102Z" fill="none" stroke="#f5d0fe" stroke-width="3"/>
+<path d="M24 32Q64 22 104 32" stroke="#e9d5ff" stroke-dasharray="3 3" fill="none"/>
+<path d="M102 102L80 109L100 80Z" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/><path d="M100 84L84 106" stroke="#c084fc"/></g>
+<ellipse cx="22" cy="104" rx="9" ry="6" fill="#fdf4ff" stroke="#a78bfa" stroke-width="1.2" transform="rotate(-25 22 104)"/><path d="M16 102l10-4M18 107l10-4" stroke="#c4b5fd"/>
+<path d="M108 98Q116 106 110 114Q104 120 114 124M112 94Q124 100 120 110" stroke="#f5d0fe" stroke-width="1.1" fill="none"/>`},
+ '踏风轻功残卷':()=>{
+  let text='';for(let i=0;i<5;i++){let x=86-i*8;for(let j=0;j<5;j++)text+='<path d="M'+x+' '+(38+j*11)+'v'+(4+(i*3+j)%4)+'" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/>'}
+  return `<path d="M20 30H96L101 36L95 42L105 50L98 58L106 66L97 74L103 82L96 90L100 98H20Z" fill="url(#paper)" stroke="#8a6d45" stroke-width="1.5"/>
+<path d="M96 30L101 36L95 42L105 50L98 58L106 66L97 74L103 82L96 90L100 98" fill="none" stroke="#5c3a1e" stroke-width="3" stroke-opacity=".55"/>
+<ellipse cx="80" cy="84" rx="9" ry="5" fill="#8a6d45" opacity=".18"/><ellipse cx="34" cy="40" rx="7" ry="4" fill="#8a6d45" opacity=".15"/>
+<g opacity=".75">${text}</g>
+<path d="M30 72Q40 60 50 70Q58 78 66 70Q72 64 78 68" stroke="#a78bfa" stroke-width="5" fill="none" opacity=".7" filter="url(#blur)"/>
+<path d="M30 72Q40 60 50 70Q58 78 66 70Q72 64 78 68M36 86Q46 78 56 84Q64 90 72 84" stroke="#7c3aed" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M52 46a5 5 0 1 1 5 5a9 9 0 0 1-9-9a12 12 0 0 1 13-11" stroke="#7c3aed" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="40" cy="44" r="3.6" fill="#111827"/><path d="M40 48L36 58L28 62M38 52L46 50L52 44M38 52L30 48L24 50M36 58L44 64L46 70" stroke="#111827" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="86" width="7" height="7" fill="#dc2626"/>
+<rect x="12" y="24" width="9" height="80" rx="3" fill="url(#woodH)" stroke="${AO}" stroke-width="1.5"/><circle cx="16.5" cy="22" r="4.5" fill="url(#gold)" stroke="${AO}"/><circle cx="16.5" cy="106" r="4.5" fill="url(#gold)" stroke="${AO}"/>
+<path d="M110 30L120 34L116 44L108 40Z" fill="url(#paper)" stroke="#8a6d45" transform="rotate(18 114 37)"/>`},
+ '凤鸣冰弦琴':()=>{
+  let hui='';[1/8,1/6,1/5,1/4,1/3,2/5,1/2,3/5,2/3,3/4,4/5,5/6,7/8].forEach(f=>{hui+='<circle cx="'+af(22+96*f)+'" cy="79" r="1.5" fill="url(#pearl)"/>'});
+  let strings='',glow='';for(let i=0;i<7;i++){let y=51+i*3.8;strings+='<path d="M20 '+af(y)+'H118" stroke="#cffafe" stroke-width=".9"/>';glow+='<path d="M20 '+af(y)+'H118" stroke="#22d3ee" stroke-width="2.4"/>'}
+  return `<g transform="translate(64 66) rotate(-30) scale(.9 1.4) translate(-64 -64)"><path d="M4 52Q4 45 13 45H29Q32 50 36 45H114Q123 48 124 56V72Q123 80 114 83H36Q32 78 29 83H13Q4 83 4 76Z" fill="url(#qin)" stroke="#000" stroke-width="2"/>
+<path d="M8 48H114Q120 50 121 54" stroke="#a16207" stroke-opacity=".5" stroke-width="1.4" fill="none"/>
+<path d="M40 58q14-3 28 0M46 70q16 3 30-1M84 60q10-2 22 1" stroke="#5c3a1e" stroke-opacity=".6" fill="none"/>
+<g stroke="#fbbf24" fill="none" stroke-width="1.6" stroke-linecap="round" opacity=".95"><circle cx="66" cy="62" r="2.6" fill="#fbbf24"/><path d="M68 63Q74 66 80 64Q86 60 96 54Q90 62 84 66"/><path d="M76 64Q84 52 98 50Q90 56 86 62"/><path d="M80 66Q94 74 104 66Q108 62 103 61M80 68Q92 80 110 72Q114 70 112 67M64 60l-3-3l1 4"/></g>
+<rect x="17" y="47" width="3" height="34" fill="#d6b37a" stroke="${AO}" stroke-width=".6"/>
+<g opacity=".7" filter="url(#blur)">${glow}</g>${strings}${hui}
+<path d="M4 64Q-4 72 2 84M5 66Q-2 76 6 86" stroke="#7dd3fc" stroke-width="1.6" fill="none"/></g>
+<path d="M104 92l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2zM22 26l1.5 4l4 1.5l-4 1.5l-1.5 4l-1.5-4l-4-1.5l4-1.5z" fill="#cffafe"/>`},
+ // 金
+ '镇山虎符印':()=>`<path d="M14 94H114L108 112H20Z" fill="url(#bronze)" stroke="${AO}" stroke-width="2"/><path d="M16 96H112" stroke="#ffe3bd" stroke-opacity=".6"/>
+<rect x="56" y="99" width="16" height="10" fill="#b91c1c" stroke="#7f1d1d"/><path d="M59 101.5h10M64 101.5v6M59 107h10" stroke="#fecaca" stroke-width="1.2"/>
+<path d="M104 64Q122 56 118 38Q114 30 108 36Q114 50 100 58" fill="url(#gold)" stroke="#78350f" stroke-width="1.8"/>
+<path d="M30 70Q34 52 58 54Q84 50 100 58Q110 64 108 80L106 94H94L92 84Q76 88 60 86L56 94H44V84Q32 84 30 70Z" fill="url(#gold)" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+<path d="M54 56Q58 66 54 76M66 54Q70 64 66 76M80 54Q84 64 80 78M93 57Q97 67 93 80M104 66Q100 70 104 76" stroke="#5c3a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M32 66Q62 63 106 70" stroke="#3a2008" stroke-width="1.4" fill="none"/>
+<path d="M56 60h4M64 59h4M72 59h4M84 60h4" stroke="#fff7c2" stroke-width="1.6"/>
+<path d="M18 58Q18 44 32 44Q46 44 47 58Q47 74 33 75Q18 75 18 58Z" fill="url(#gold)" stroke="#78350f" stroke-width="2"/>
+<path d="M20 48L22 38L30 45ZM36 44L42 36L45 48Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.4"/>
+<path d="M28 49h8M32 47v6M28 52h8M28 55h8" stroke="#5c3a10" stroke-width="1.4"/>
+<circle cx="25" cy="59" r="2.6" fill="#fff7c2" stroke="#5c3a10"/><circle cx="25" cy="59" r="1" fill="#000"/><path d="M19 66q5 3 10 0M22 70h6" stroke="#5c3a10" stroke-width="1.5" fill="none"/>
+<path d="M38 62q4 2 6 6" stroke="#5c3a10" stroke-width="1.3" fill="none"/>
+<path d="M36 60Q48 54 62 56" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+ '玄铁重剑谱':()=>`<path d="M94 12L101 17V121L94 117Z" fill="url(#paper)" stroke="#8a6d45"/><path d="M34 117L40 122H101L94 117Z" fill="#d6c39a" stroke="#8a6d45"/>
+<path d="M96 20v96M98.5 22v96" stroke="#b49a6a" stroke-width=".6"/>
+<rect x="30" y="8" width="64" height="110" rx="2" fill="url(#iron)" stroke="#000" stroke-width="2"/>
+<path d="M40 8V118" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>
+<path d="M40 18H30M40 42H30M40 66H30M40 90H30M40 110H30M38 18V110" stroke="#c9a36a" stroke-width="1.8"/>
+${[18,42,66,90,110].map(y=>`<circle cx="38" cy="${y}" r="1.6" fill="#0b0b0b" stroke="#c9a36a"/>`).join('')}
+<rect x="70" y="16" width="16" height="58" fill="url(#gold)" stroke="#78350f" stroke-width="1.5"/><rect x="72.5" y="19" width="11" height="52" fill="none" stroke="#78350f" stroke-width=".8"/>
+<path d="M74 24h8M78 22v10M74 30l8 4M74 40h8M76 38v8M80 38v8M74 48h8M75 54l6 6M81 54l-6 6M78 64v4" stroke="#1c0a00" stroke-width="1.5" fill="none"/>
+<path d="M48 48H58V104H48Z" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/><path d="M42 44H64V48H42Z" fill="#475569" stroke="#94a3b8" stroke-width="1.2"/>
+<path d="M51 26H55V44H51Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/><circle cx="53" cy="24" r="3" fill="#475569" stroke="#94a3b8"/><path d="M50 52V100" stroke="#cbd5e1" stroke-opacity=".5"/>
+<path d="M82 8H94V20ZM82 118H94V106Z" fill="url(#gold)" stroke="#78350f"/>
+<path d="M44 12Q62 10 66 30" stroke="#fff" stroke-opacity=".2" stroke-width="4" fill="none"/>`,
+ '金缕玉衣残片':()=>{
+  let s='',wire='',skip={'3,0':1,'0,3':1,'3,3':1,'2,3':1};
+  let X=(c,r)=>22+c*22+r*2+Math.sin(r*1.3)*3,Y=(c,r)=>20+r*22+Math.sin(c*1.1)*3;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(skip[c+','+r])continue;
+   let x=af(X(c,r)),y=af(Y(c,r));
+   s+='<rect x="'+x+'" y="'+y+'" width="18" height="18" rx="3" fill="url(#jadeG)" stroke="#14532d" stroke-width="1.3"/><path d="M'+af(x+3)+' '+af(y+4)+'h7" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>';
+   for(const [hx,hy] of [[3,3],[15,3],[3,15],[15,15]])s+='<circle cx="'+af(+x+hx)+'" cy="'+af(+y+hy)+'" r="1.2" fill="#052e16"/>';
+   if(c<3&&!skip[(c+1)+','+r]){let x2=X(c+1,r),y2=Y(c+1,r);wire+='<path d="M'+af(+x+15)+' '+af(+y+3)+'L'+af(x2+3)+' '+af(y2+3)+'M'+af(+x+15)+' '+af(+y+15)+'L'+af(x2+3)+' '+af(y2+15)+'"/>'}
+   if(r<3&&!skip[c+','+(r+1)]){let x2=X(c,r+1),y2=Y(c,r+1);wire+='<path d="M'+af(+x+3)+' '+af(+y+15)+'L'+af(x2+3)+' '+af(y2+3)+'M'+af(+x+15)+' '+af(+y+15)+'L'+af(x2+15)+' '+af(y2+3)+'"/>'}
+  }
+  return s+'<g stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round">'+wire+'</g><g stroke="#fff7c2" stroke-width=".7">'+wire+'</g>'
+   +'<path d="M100 92Q110 98 104 106Q98 112 108 118M60 104Q56 114 64 120" stroke="#fbbf24" stroke-width="1.5" fill="none"/>'
+   +'<path d="M30 112l1.5 4l4 1.5l-4 1.5l-1.5 4l-1.5-4l-4-1.5l4-1.5z" fill="#fde68a"/>'},
+ '龙渊古剑匣':()=>{
+  let scales='';for(let i=0;i<14;i++){let t=i/13,x=af(28+t*72),y=af(53+Math.sin(t*Math.PI*2.4)*4);scales+='<circle cx="'+x+'" cy="'+y+'" r="1.2" fill="#fff7c2"/>'}
+  return `<path d="M8 60H112L122 44H18Z" fill="url(#lacq)" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
+<path d="M8 60H112V94H8Z" fill="url(#lacqF)" stroke="#000" stroke-width="2"/><path d="M112 60L122 44V78L112 94Z" fill="#1c0505" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
+<path d="M8 68H112L122 52" stroke="#fbbf24" stroke-width="1.6" fill="none"/>
+<path d="M24 54Q34 44 44 52T66 52T88 52T104 50" stroke="#92400e" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M24 54Q34 44 44 52T66 52T88 52T104 50" stroke="#fbbf24" stroke-width="3.6" fill="none" stroke-linecap="round"/>${scales}
+<path d="M104 50L112 46L116 49L110 53L104 54Z" fill="#fbbf24" stroke="#92400e"/><path d="M108 46L110 40M112 46L116 41M114 50Q120 52 122 50" stroke="#fde68a" stroke-width="1.2" fill="none"/>
+<path d="M40 52l-3 5M58 52l-2 5M76 51l-2 5M92 52l-1 5" stroke="#fbbf24" stroke-width="1.6"/>
+<path d="M18 46q4-4 8 0M110 46q-4 4-2 0" stroke="#fde68a" fill="none"/>
+<path d="M8 60h8v8M8 94h8v-8M112 60h-8v8M112 94h-8v-8" stroke="#fbbf24" stroke-width="2.2" fill="none"/>
+<path d="M54 72H66V84L60 88L54 84Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.3"/><circle cx="60" cy="78" r="1.8" fill="#1c0505"/>
+<path d="M20 80q6-4 12 0q6 4 12 0M76 80q6-4 12 0q6 4 12 0" stroke="#b45309" stroke-width="1.4" fill="none"/>
+<path d="M12 63H108" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/>`},
+ '落霞九转金丹':()=>`<circle cx="72" cy="56" r="44" fill="url(#sunset)"/>
+${artRays(10,22,40,.08,['#fde68a'],.5,0,72,66)}
+<path d="M30 60q-2-6 4-8q6 2 4 8" fill="#7a4a12"/><rect x="28" y="54" width="6" height="6" rx="1" fill="#b91c1c"/>
+<circle cx="31" cy="68" r="9.5" fill="url(#gourd)" stroke="#5c3a10" stroke-width="1.5"/><circle cx="31" cy="92" r="15" fill="url(#gourd)" stroke="#5c3a10" stroke-width="1.5"/>
+<path d="M24 77Q31 80 38 77" stroke="#b91c1c" stroke-width="3" fill="none"/><path d="M36 79q6 6 2 14" stroke="#ef4444" stroke-width="2" fill="none"/>
+<path d="M24 86Q26 80 32 80" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none"/>
+<path d="M54 100H90L84 110H60Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.5"/>
+${[-34,-20,-6,8,22].map(o=>`<path d="M${72+o} 92Q${72+o+3} 74 ${72+o+7} 92Z" fill="url(#petal)" stroke="#9a3412" stroke-width="1"/>`).join('')}
+<ellipse cx="72" cy="92" rx="30" ry="7" fill="url(#gold)" stroke="#78350f" stroke-width="1.6"/>
+<circle cx="72" cy="66" r="24" fill="#fbbf24" opacity=".6" filter="url(#blur4)"/>
+<circle cx="72" cy="70" r="17" fill="url(#pill)" stroke="#9a3412" stroke-width="1.5"/>
+<path d="M60 72Q66 60 78 64Q86 68 80 76Q74 80 70 74" stroke="#b45309" stroke-opacity=".55" stroke-width="1.5" fill="none"/>
+<ellipse cx="66" cy="62" rx="5" ry="3" fill="#fff" opacity=".85"/>
+<path d="M100 34l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2zM46 30l1.5 4l4 1.5l-4 1.5l-1.5 4l-1.5-4l-4-1.5l4-1.5z" fill="#fff7c2"/>`,
+ '天工机关核心':()=>`<path d="M14 104Q30 96 40 100M118 20Q100 28 104 40" stroke="#5c3317" stroke-width="5" fill="none"/>
+<path d="${artGear(100,36,15,9,5)}" fill="url(#gold)" stroke="#78350f" stroke-width="1.5"/><circle cx="100" cy="36" r="5" fill="#3b200c"/><circle cx="100" cy="36" r="10" fill="none" stroke="#78350f"/>
+<path d="${artGear(102,96,12,8,5)}" fill="url(#bronze)" stroke="${AO}" stroke-width="1.5"/><circle cx="102" cy="96" r="4" fill="#3b200c"/>
+<path d="${artGear(26,34,10,7,5)}" fill="url(#bronze)" stroke="${AO}" stroke-width="1.5"/><circle cx="26" cy="34" r="3.5" fill="#3b200c"/>
+<path d="${artGear(60,66,30,12,7)}" fill="url(#bronze)" stroke="${AO}" stroke-width="2"/>
+<circle cx="60" cy="66" r="23" fill="none" stroke="#5c3317" stroke-width="2"/>
+${[0,1,2,3,4,5].map(k=>{let a=k*Math.PI/3+.3;return `<circle cx="${af(60+17*Math.cos(a))}" cy="${af(66+17*Math.sin(a))}" r="4" fill="#2a1608" stroke="#e0b07a" stroke-width=".8"/>`}).join('')}
+<circle cx="60" cy="66" r="16" fill="#22d3ee" opacity=".55" filter="url(#blur4)"/>
+<circle cx="60" cy="66" r="11" fill="url(#core)" stroke="#0e7490" stroke-width="1.5"/>
+<circle cx="60" cy="66" r="14.5" fill="none" stroke="#67e8f9" stroke-width="1.3" stroke-dasharray="3 2.5"/>
+<path d="M60 59v14M53 66h14" stroke="#fff" stroke-width="1.3" opacity=".8"/>
+<path d="M38 46Q46 38 58 37" stroke="#ffe8c2" stroke-opacity=".6" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+ // 红
+ '云岚传国玉玺':()=>`<path d="M24 72H92L106 58H38Z" fill="url(#jadeS)" stroke="#022c22" stroke-width="2" stroke-linejoin="round"/>
+<path d="M24 72H92V110H24Z" fill="url(#jadeSD)" stroke="#022c22" stroke-width="2"/><path d="M92 72L106 58V96L92 110Z" fill="#064e3b" stroke="#022c22" stroke-width="2" stroke-linejoin="round"/>
+<path d="M24 72H36L50 58H38Z" fill="url(#gold)" stroke="#78350f" stroke-width="1.2"/><path d="M24 72H36V84H24Z" fill="url(#goldH)" stroke="#78350f" stroke-width="1.2"/>
+<path d="M30 102H86M30 106H86" stroke="#a7f3d0" stroke-opacity=".5"/><path d="M28 76V104" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+<path d="M46 66C40 52 56 46 68 50C82 55 88 64 76 68C66 70 60 63 64 56" stroke="#022c22" stroke-width="12" fill="none" stroke-linecap="round"/>
+<path d="M46 66C40 52 56 46 68 50C82 55 88 64 76 68C66 70 60 63 64 56" stroke="url(#jadeS)" stroke-width="8.5" fill="none" stroke-linecap="round"/>
+<path d="M64 56C62 44 58 38 64 30" stroke="#022c22" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M64 56C62 44 58 38 64 30" stroke="#6ee7b7" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+<path d="M46 66C40 52 56 46 68 50C82 55 88 64 76 68" stroke="#ecfdf5" stroke-width="1.4" stroke-dasharray="2 3" fill="none"/>
+<path d="M60 52L52 48L60 46L54 40L61 40L57 33L63 34" fill="#fbbf24" stroke="#78350f" stroke-width="1" stroke-linejoin="round"/>
+<path d="M44 66l-6 4l7 0M80 66l4 6l2-6M70 50l2-6l3 5" stroke="#fbbf24" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M54 30Q52 19 64 17L78 20Q85 23 82 29L73 31Q66 35 54 30Z" fill="url(#jadeS)" stroke="#022c22" stroke-width="1.8"/>
+<path d="M61 18L56 6M68 18L73 6" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><circle cx="70" cy="23" r="1.8" fill="#dc2626"/>
+<path d="M80 28Q92 30 96 22M78 30Q88 36 94 34" stroke="#fde68a" stroke-width="1.2" fill="none"/><path d="M57 28h14" stroke="#022c22" stroke-width="1.2"/>
+<g transform="rotate(-10 20 108)"><rect x="6" y="96" width="26" height="26" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/><path d="M11 101h16M19 101v16M11 109h16M11 117h16M13 105l4 8M25 105l-4 8" stroke="#fee2e2" stroke-width="1.6" fill="none"/></g>`,
+ '霜翎绝世剑典':()=>{
+  let f=artFeather(24,116,106,22,13,6);
+  return `<path d="M96 12L102 17V121L96 117Z" fill="url(#paper)" stroke="#8a6d45"/><path d="M36 117L42 122H102L96 117Z" fill="#d6c39a" stroke="#8a6d45"/>
+<rect x="30" y="8" width="66" height="110" rx="2" fill="url(#frostC)" stroke="#334155" stroke-width="2"/><rect x="30" y="8" width="11" height="110" fill="url(#crimV)" stroke="#450a0a" stroke-width="1.5"/>
+${[20,44,68,92,110].map(y=>`<path d="M30 ${y}H41" stroke="#fbbf24" stroke-width="1.6"/>`).join('')}
+<rect x="72" y="16" width="16" height="56" fill="url(#crim)" stroke="#fbbf24" stroke-width="1.6"/>
+<path d="M76 24h8M80 22v10M76 32l8 4M76 42h8M78 40v8M82 40v8M76 52h8M77 58l6 6M83 58l-6 6" stroke="#fde68a" stroke-width="1.5" fill="none"/>
+<path d="M58 30L61 38V96L58 102L55 96V38Z" fill="url(#steel)" stroke="#475569"/><path d="M50 96H66M58 102V112" stroke="#475569" stroke-width="2.5"/>
+<path d="M48 16l3 3l-3 3l-3-3zM48 12v14M41 19h14M86 100l3 3l-3 3l-3-3zM86 96v14M79 103h14" stroke="#60a5fa" stroke-width="1.1" fill="#bfdbfe"/>
+<path d="${f.vane}" fill="#7dd3fc" opacity=".6" filter="url(#blur)"/>
+<path d="${f.vane}" fill="url(#frost)" stroke="#3b82f6" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="${f.barbs}" stroke="#93c5fd" stroke-width=".8" fill="none"/><path d="${f.shaft}" stroke="#1e3a8a" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M18 120L26 114" stroke="#1e3a8a" stroke-width="2.4" stroke-linecap="round"/>`},
+ '血玉麒麟佩':()=>`<path d="M64 4Q52 10 60 18M64 4Q76 10 68 18" stroke="#dc2626" stroke-width="2.6" fill="none"/>
+<path d="M64 14L70 20L64 26L58 20Z" fill="#b91c1c" stroke="#fbbf24" stroke-width="1.3"/><path d="M60 29H68L70 34H58Z" fill="url(#gold)" stroke="#78350f"/>
+<path d="M38 36Q64 26 90 36Q99 66 90 94Q64 106 38 94Q29 66 38 36Z" fill="url(#bjade)" stroke="#3b0505" stroke-width="2"/>
+<path d="M42 41Q64 32 86 41Q94 66 86 90Q64 100 42 90Q34 66 42 41Z" fill="none" stroke="#fca5a5" stroke-opacity=".5" stroke-width="1.3"/>
+<path d="M42 58Q42 50 50 50L53 44L56 50Q62 53 61 59Q71 57 79 61Q87 55 85 47Q93 53 89 63Q86 67 82 67L84 80H79L77 71Q69 73 62 71L61 81H56V69Q50 66 51 60Q45 63 42 58Z" fill="#fecaca" fill-opacity=".45" stroke="#450a0a" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M53 44L49 36" stroke="#450a0a" stroke-width="1.6"/><circle cx="48" cy="54" r="1.3" fill="#450a0a"/>
+<path d="M62 63q8 3 16 0M84 50q4 4 2 9M58 52q-2 4 2 6" stroke="#450a0a" stroke-width="1.1" fill="none"/>
+<path d="M44 44Q52 36 64 35" stroke="#fff" stroke-opacity=".75" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M64 98V102" stroke="#dc2626" stroke-width="2.4"/><circle cx="64" cy="105" r="3.6" fill="url(#gold)" stroke="#78350f"/>
+${[-6,-4,-2,0,2,4,6].map((o,k)=>`<path d="M${64+o*.4} 108Q${64+o} 116 ${64+o*1.5} 125" stroke="${k%2?'#ef4444':'#b91c1c'}" stroke-width="1.8" fill="none"/>`).join('')}`,
+ '太古凤羽令':()=>{
+  let fs='';[-52,-26,0,26,52].forEach(a=>{let r=a*Math.PI/180,x=64+92*Math.sin(r),y=114-92*Math.cos(r),f=artFeather(64,114,x,y,11,0);
+   let ex=64+76*Math.sin(r),ey=114-76*Math.cos(r);
+   fs+='<path d="'+f.vane+'" fill="url(#feather)" stroke="#7f1d1d" stroke-width="1"/><path d="'+f.barbs+'" stroke="#fde68a" stroke-opacity=".5" stroke-width=".6" fill="none"/>'
+    +'<ellipse cx="'+af(ex)+'" cy="'+af(ey)+'" rx="6" ry="8" fill="#fbbf24" transform="rotate('+a+' '+af(ex)+' '+af(ey)+')"/><ellipse cx="'+af(ex)+'" cy="'+af(ey)+'" rx="4" ry="5.5" fill="#0d9488" transform="rotate('+a+' '+af(ex)+' '+af(ey)+')"/><circle cx="'+af(ex)+'" cy="'+af(ey)+'" r="2.4" fill="#1e1b4b"/>'});
+  return fs+`<path d="M42 36Q42 24 64 20Q86 24 86 36V108H42Z" fill="url(#gold)" stroke="#78350f" stroke-width="2"/>
+<path d="M48 40Q50 32 64 30Q78 32 80 40V102H48Z" fill="url(#crim)" stroke="#78350f" stroke-width="1.5"/>
+<path d="M52 54L64 42L76 54M63 55l2 3M57 63H71M57 70H71V82L67 79M63 70V96" stroke="#fde68a" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+${[0,1,2,3,4,5,6,7].map(i=>`<circle cx="45" cy="${44+i*8}" r="1.4" fill="#fff7c2"/><circle cx="83" cy="${44+i*8}" r="1.4" fill="#fff7c2"/>`).join('')}
+<circle cx="64" cy="25" r="2.6" fill="#1c0505"/><path d="M46 40V100" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>`},
+ '赤霄天命图':()=>`<rect x="20" y="16" width="88" height="90" fill="url(#crim)" stroke="#450a0a" stroke-width="1.5"/>
+<rect x="25" y="21" width="78" height="80" fill="none" stroke="#fbbf24" stroke-width="1.5"/><rect x="28" y="24" width="72" height="74" fill="none" stroke="#fbbf24" stroke-opacity=".6" stroke-width=".8"/>
+<path d="M30 90L40 72L46 80L54 66L64 86M34 90L44 80" stroke="#fde68a" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+<path d="M32 36Q48 40 46 54Q44 66 62 70Q80 74 76 88" stroke="#fde68a" stroke-opacity=".8" stroke-width="2.2" fill="none"/>
+<path d="M36 32q3-5 8-2q3-4 7 0q3 3-1 5M62 34q3-5 8-2q3-4 7 0" stroke="#fbbf24" stroke-width="1.4" fill="none"/>
+<circle cx="86" cy="38" r="7" fill="url(#gold)" stroke="#fde68a"/>${artRays(10,9,14,.12,['#fde68a'],.9,0,86,38)}
+<path d="M64 56L68 62L76 60L70 66L74 74L66 70L60 76L60 68L52 64L60 62Z" fill="url(#gold)" stroke="#78350f" stroke-width=".8"/>
+<path d="M44 82Q52 72 60 66" stroke="#fde68a" stroke-dasharray="2 3" stroke-width="1.4" fill="none"/>
+<rect x="84" y="84" width="10" height="10" fill="#fbbf24" stroke="#7f1d1d"/><path d="M86.5 87h5M89 86v6M86.5 92h5" stroke="#7f1d1d"/>
+<rect x="12" y="9" width="104" height="8" rx="3" fill="url(#gold)" stroke="#78350f" stroke-width="1.5"/>
+<rect x="12" y="104" width="104" height="11" rx="5" fill="url(#goldH)" stroke="#78350f" stroke-width="1.5"/>
+<circle cx="10" cy="13" r="4" fill="url(#gold)" stroke="#78350f"/><circle cx="118" cy="13" r="4" fill="url(#gold)" stroke="#78350f"/><circle cx="10" cy="109.5" r="5" fill="url(#gold)" stroke="#78350f"/><circle cx="118" cy="109.5" r="5" fill="url(#gold)" stroke="#78350f"/>`
+};
+const ITEM_ART_DEFS={
+ '云锦缎匹':ART_CLOUD,
+ '寒江钓雪图':'<clipPath id="pic"><rect x="22" y="24" width="84" height="72"/></clipPath>',
+ '天蚕软甲片':'<clipPath id="vest"><path d="M22 24Q64 14 106 24L102 102Q64 114 26 102Z"/></clipPath>'
+};
+const ART_RARITY=new Map(LOOT_ITEMS.flatMap((pool,r)=>pool.map(([name])=>[name,r])));
+function itemArtURI(item){
+ let name=typeof item==='string'?item:item?.name,known=ART_RARITY.has(name);
+ let rarity=known?ART_RARITY.get(name):clamp((item?.rarity|0),0,4),key='i:'+name+(known?'':'#'+rarity);
+ if(!artCache.has(key))artCache.set(key,known&&ITEM_ART[name]
+  ?artSVG(ITEM_ART[name](),rarity,ITEM_ART_DEFS[name]||'')
+  :artSVG(`<path d="M28 58H100V100H28Z" fill="url(#lacqF)" stroke="#000" stroke-width="2"/><path d="M26 58Q26 34 64 32Q102 34 102 58Z" fill="url(#lacq)" stroke="#000" stroke-width="2"/><path d="M28 58H100M64 32V100" stroke="${ART_GLOW[rarity]}" stroke-width="3"/><rect x="58" y="54" width="12" height="14" fill="url(#gold)" stroke="#78350f"/>`,rarity));
+ return artCache.get(key);
+}
+// Torso armor per tier 1..4: cloth, steel lamellar, silkworm silk, gilded mountain guard.
+function armorArtURI(tier){
+ tier=clamp(tier|0,1,4);
+ let key='a:'+tier;if(artCache.has(key))return artCache.get(key);
+ let torso='M40 28Q64 36 88 28L100 40L96 90Q64 100 32 90L28 40Z',skirt='M33 90L26 118H60L64 102L68 118H102L95 90Q64 100 33 90Z';
+ let pL='M30 36Q12 38 10 58Q18 68 32 64Z',pR='M98 36Q116 38 118 58Q110 68 96 64Z';
+ let base=['','url(#cloth)','url(#steel)','url(#silkP)','url(#gold)'][tier],edge=['','#5b4a32','#0f172a','#3b0764','#78350f'][tier];
+ let tex=['','url(#quilt)','url(#lam)','url(#lam)','url(#scale)'][tier],trim=['','#8b5a2b','#38bdf8','#e9d5ff','#dc2626'][tier];
+ let defs=tier===1
+  ?'<pattern id="quilt" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V10M0 0H10" stroke="#5b4a32" stroke-opacity=".45" stroke-dasharray="2 1.5"/></pattern>'
+  :tier===4?'<pattern id="scale" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M0 0A5 5 0 0 0 10 0M-5 4A5 5 0 0 0 5 4M5 4A5 5 0 0 0 15 4" fill="none" stroke="#78350f" stroke-width="1"/><path d="M2 1.5Q5 4 8 1.5" stroke="#fff7c2" stroke-opacity=".7" fill="none" stroke-width=".7"/></pattern>'
+  :'<pattern id="lam" width="7" height="9" patternUnits="userSpaceOnUse"><path d="M.6 0V6Q3.5 9.5 6.4 6V0" fill="none" stroke="'+edge+'" stroke-opacity=".6"/><path d="M2 1V5.5" stroke="#fff" stroke-opacity="'+(tier===3?.6:.45)+'"/></pattern>';
+ let body=`<path d="${skirt}" fill="${base}" stroke="${edge}" stroke-width="2"/><path d="${skirt}" fill="${tex}"/>
+<path d="M64 102V118" stroke="${edge}" stroke-width="1.5"/><path d="M26 118H60M68 118H102" stroke="${trim}" stroke-width="3"/>
+<path d="${torso}" fill="${base}" stroke="${edge}" stroke-width="2"/><path d="${torso}" fill="${tex}"/>
+<path d="${pL}" fill="${base}" stroke="${edge}" stroke-width="2"/><path d="${pL}" fill="${tex}"/><path d="${pR}" fill="${base}" stroke="${edge}" stroke-width="2"/><path d="${pR}" fill="${tex}"/>
+<path d="M12 56Q20 64 32 61M116 56Q108 64 96 61" stroke="${trim}" stroke-width="2.4" fill="none"/>
+<path d="M44 28Q64 50 84 28" fill="${tier===1?'#8b7355':'#1e293b'}" stroke="${edge}" stroke-width="2"/><path d="M40 28Q64 36 88 28" stroke="${trim}" stroke-width="2.5" fill="none"/>
+<path d="M32 84Q64 94 96 84V92Q64 102 32 92Z" fill="${tier===4?'#7f1d1d':tier===1?'#6b4423':'#334155'}" stroke="${edge}" stroke-width="1.5"/>
+<path d="M44 48Q40 70 44 84" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+ if(tier===1)body+='<path d="M64 46V84" stroke="#5b4a32" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M50 88h28" stroke="#d6b37a" stroke-width="2"/><circle cx="64" cy="88" r="3" fill="#d6b37a" stroke="#5b4a32"/>';
+ else{
+  let mirror=['','','url(#silverH)','url(#pearl)','url(#goldH)'][tier];
+  body+=`<circle cx="64" cy="58" r="11" fill="${mirror}" stroke="${edge}" stroke-width="2"/><circle cx="64" cy="58" r="7" fill="none" stroke="${trim}" stroke-width="1.4"/><ellipse cx="60" cy="54" rx="3.5" ry="2" fill="#fff" opacity=".8"/>
+<rect x="58" y="85" width="12" height="9" rx="1.5" fill="${tier===4?'url(#gold)':'url(#silver)'}" stroke="${edge}"/>`;
+  if(tier===3)body+='<path d="M30 50Q50 40 60 70Q66 82 94 72" stroke="#fdf4ff" stroke-opacity=".5" stroke-width="4" fill="none" filter="url(#blur)"/><path d="M38 72q6-5 12 0q6-5 12 0M70 44q5-4 10 0q5-4 10 0" stroke="#f5d0fe" stroke-width="1.3" fill="none"/>';
+  if(tier===4)body+=[[20,50],[108,50]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="url(#gold)" stroke="#78350f" stroke-width="1.5"/><circle cx="${x-2.5}" cy="${y-1.5}" r="1.3" fill="#7f1d1d"/><circle cx="${x+2.5}" cy="${y-1.5}" r="1.3" fill="#7f1d1d"/><path d="M${x-3} ${y+3}h6" stroke="#7f1d1d" stroke-width="1.4"/>`).join('')
+   +'<circle cx="64" cy="58" r="3" fill="#dc2626" stroke="#fff7c2"/><path d="M60 89.5h8" stroke="#7f1d1d" stroke-width="2"/><path d="M58 106q-4 8 0 14M70 106q4 8 0 14" stroke="#dc2626" stroke-width="2.4" fill="none"/>';
+ }
+ let uri=artSVG(body,tier-1,defs);artCache.set(key,uri);return uri;
+}
+const SUPPLY_ART={
+ med:()=>`<path d="M90 96q10-14 22-12q-4 14-22 12zM92 96q4-18 16-24q2 14-16 24z" fill="#16a34a" stroke="#14532d" stroke-width="1.2"/><path d="M84 104Q94 94 106 80" stroke="#14532d" stroke-width="1.5" fill="none"/>
+<path d="M50 44Q30 58 34 86Q40 108 64 108Q88 108 94 86Q98 58 78 44V38H50Z" fill="url(#porc)" stroke="#334155" stroke-width="2"/>
+<rect x="52" y="28" width="24" height="12" rx="2" fill="url(#porc)" stroke="#334155" stroke-width="1.5"/>
+<path d="M48 28Q64 12 80 28Q64 34 48 28Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.5"/><path d="M50 30Q64 36 78 30" stroke="#fbbf24" stroke-width="1.6" fill="none"/>
+<rect x="52" y="62" width="24" height="24" transform="rotate(45 64 74)" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+<path d="M64 65V83M55 74H73" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<path d="M42 58Q38 74 44 92" stroke="#fff" stroke-opacity=".85" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+ powder:()=>`<path d="M84 104Q100 104 112 98Q104 108 86 108Z" fill="url(#blueP)"/>
+<path d="M36 58Q30 100 64 106Q98 100 92 58Z" fill="url(#jarB)" stroke="#0b1b4a" stroke-width="2"/>
+<path d="M36 56Q50 30 64 36Q80 28 92 56Z" fill="url(#blueP)" stroke="#0369a1" stroke-width="1.2"/>
+<ellipse cx="64" cy="57" rx="29" ry="7" fill="none" stroke="#bfdbfe" stroke-width="3"/>
+<path d="M64 70L76 74V84Q76 94 64 98Q52 94 52 84V74Z" fill="#e0f2fe" stroke="#0b1b4a" stroke-width="1.5"/><path d="M64 74V94M56 80H72" stroke="#2563eb" stroke-width="1.6"/>
+<path d="M42 66Q40 84 48 96" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M98 36l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2zM28 40l1.5 4l4 1.5l-4 1.5l-1.5 4l-1.5-4l-4-1.5l4-1.5z" fill="#e0f2fe"/><circle cx="56" cy="44" r="1.5" fill="#fff"/><circle cx="72" cy="40" r="1.2" fill="#fff"/>`,
+ spool:()=>{
+  let wraps='';for(let i=0;i<11;i++){let x=34+i*4.2;wraps+='<path d="M'+af(x)+' 34Q'+af(x+6)+' 64 '+af(x)+' 94" stroke="#6b4423" stroke-width="1.2" fill="none"/>'}
+  return `<ellipse cx="32" cy="64" rx="11" ry="36" fill="url(#wood)" stroke="${AO}" stroke-width="2"/>
+<path d="M32 34H80V94H32Z" fill="url(#rope)" stroke="${AO}" stroke-width="1.5"/>${wraps}
+<path d="M80 86Q100 92 98 110Q98 122 106 120" stroke="#c9965a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="80" cy="64" rx="11" ry="36" fill="url(#wood)" stroke="${AO}" stroke-width="2"/><ellipse cx="80" cy="64" rx="5" ry="15" fill="none" stroke="#5c3317" stroke-width="1.4"/><ellipse cx="80" cy="64" rx="2.4" ry="5" fill="#1c0f08"/>
+<path d="M74 38Q71 64 74 90" stroke="#ffe3bd" stroke-opacity=".5" stroke-width="2" fill="none"/>
+<path d="M108 116V82M108 90Q122 90 122 74M108 90Q94 90 94 74M108 84Q110 70 118 66" stroke="#0f172a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M108 116V82M108 90Q122 90 122 74M108 90Q94 90 94 74M108 84Q110 70 118 66" stroke="#cbd5e1" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M106 112V84" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/>
+<circle cx="108" cy="119" r="4" fill="none" stroke="#cbd5e1" stroke-width="2.4"/>`}
+};
+const SUPPLY_KIND={'金疮药':'med','药':'med','护甲粉':'powder','线轴':'spool','飞索线轴':'spool'};
+function supplyArtURI(kind){
+ kind=SUPPLY_KIND[kind]||kind;
+ let key='s:'+kind;
+ if(!artCache.has(key)&&SUPPLY_ART[kind])artCache.set(key,artSVG(SUPPLY_ART[kind](),kind==='powder'?1:0));
+ return artCache.get(key)||'';
+}
+// Unrevealed slots: one shared shrouded bundle, so neither name nor rarity leaks before the scan ends.
+function mysteryArtURI(){
+ if(!artCache.has('?'))artCache.set('?',artSVG(`<ellipse cx="64" cy="110" rx="40" ry="6" fill="#000" opacity=".35"/>
+<path d="M22 106Q16 70 40 58Q52 52 50 42Q64 36 78 42Q76 52 88 58Q112 70 106 106Q64 116 22 106Z" fill="url(#shroud)" stroke="#475569" stroke-width="2"/>
+<path d="M50 42Q38 24 52 26Q58 30 60 39M78 42Q90 24 76 26Q70 30 68 39" fill="url(#shroud)" stroke="#475569" stroke-width="2"/>
+<path d="M36 72Q46 84 42 100M92 72Q82 84 86 100M56 62Q64 70 72 62" stroke="#0b1320" stroke-width="2" fill="none"/>
+<path d="M54 70Q54 58 64 58Q74 58 74 66Q74 72 66 75V82" stroke="#94a3b8" stroke-opacity=".55" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="66" cy="92" r="3.4" fill="#94a3b8" fill-opacity=".55"/>`,0,'',true));
+ return artCache.get('?');
+}
+function artImg(uri,cls){
+ let e=document.createElement('img');
+ e.className=cls;e.alt='';e.src=uri;e.draggable=false;
+ return e;
+}
 const LOOT_ZONES=[
  {id:'hall',name:'藏锋秘藏殿',tag:'极危 · 秘藏殿',tier:2,x:0,z:-24,r:13,fill:'#ef44442e',stroke:'#f87171',label:'#fecaca'},
  {id:'snow',name:'听雪秘阁',tag:'高危 · 秘藏禁地',tier:1,x:0,z:-50,r:11,fill:'#fbbf2429',stroke:'#fbbf24',label:'#fde68a'},
@@ -3584,6 +4127,7 @@ function bagChips(box,list,empty,onPick){
   let s=document.createElement('span');
   s.className='bagChip r'+(a.rarity||0);
   s.textContent=RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两';
+  s.appendChild(artImg(itemArtURI(a),'chipArt'));
   if(onPick){s.title='点击存入安全箱';s.onclick=()=>onPick(a)}
   box.appendChild(s);
  }
@@ -3714,7 +4258,7 @@ function safeDock(box,withBag){
   let a=safeBox[i],s=elt('div','safeSlot'+(a?' filled r'+(a.rarity||0):''));
   if(a){
    let out=elt('button','','移出');out.onclick=()=>safeToBag(i);
-   s.appendChild(elt('span','',RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两'));s.appendChild(out);
+   s.appendChild(artImg(itemArtURI(a),'chipArt'));s.appendChild(elt('span','',RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两'));s.appendChild(out);
   }else s.textContent='空位 · 阵亡不掉落';
   slots.appendChild(s);
  }
@@ -3830,6 +4374,16 @@ function closeLoot(reason){
  if(reason)say(reason,1.2);
 }
 function lootHint(text,cls){$('lootHint').textContent=text;$('lootHint').className=cls}
+// Supply pickups (takeSupplies text) shown with their icons.
+function supplyHint(sup){
+ let box=$('lootHint');box.className='';box.replaceChildren();
+ box.appendChild(elt('span','','补给'));
+ for(const [,kind,n] of sup.matchAll(/(线轴|护甲粉) \+(\d+)/g)){
+  let s=elt('span','hintSup');
+  s.appendChild(artImg(supplyArtURI(kind),'hintArt'));s.appendChild(elt('span','',kind+' +'+n));
+  box.appendChild(s);
+ }
+}
 function renderLoot(){
  let c=lootChest;if(!c)return;
  let left=c.items.filter(i=>!i.taken),seen=left.filter(i=>i.shown);
@@ -3848,6 +4402,7 @@ function renderLoot(){
    let take=elt('button','lootTake',it.taken?'已取':(i<9?i+1+' 拾取':'拾取'));
    row.className+=' r'+it.rarity+(it.taken?' taken':'')+(i===c.popIdx?' pop':'');
    row.appendChild(elt('span','lootBadge',r.short+' · '+r.label));
+   row.appendChild(artImg(itemArtURI(it),'lootArt'));
    row.appendChild(elt('div','lootName',it.name));
    row.appendChild(elt('div','lootPrice',it.price+' 两'));
    take.disabled=it.taken;take.onclick=()=>takeLoot(i);btns.appendChild(take);
@@ -3859,28 +4414,28 @@ function renderLoot(){
   }else if(i===c.reveal){
    let scan=elt('div','scanWrap'),bar=elt('div','lootBar');
    row.className+=' scan now';
-   scan.appendChild(elt('span','scanRing'));scan.appendChild(elt('span','scanLens'));
+   scan.appendChild(artImg(mysteryArtURI(),'lootGhost'));scan.appendChild(elt('span','scanRing'));scan.appendChild(elt('span','scanLens'));
    row.appendChild(scan);row.appendChild(elt('div','lootQueue','鉴定中…'));
    lootBar=elt('i','');bar.appendChild(lootBar);row.appendChild(bar);
   }else{
-   row.className+=' scan';row.appendChild(elt('div','lootQueue','？ 待鉴定'));
+   row.className+=' scan';row.appendChild(artImg(mysteryArtURI(),'lootGhost'));row.appendChild(elt('div','lootQueue','？ 待鉴定'));
   }
   list.appendChild(row);
  });
  c.popIdx=-1;
  if(c.meds){
-  let row=document.createElement('div'),badge=document.createElement('span'),meta=document.createElement('div'),take=document.createElement('button');
-  row.className='lootSlot lootWide r0';badge.className='lootBadge';meta.className='lootMeta lootName';take.className='lootTake';
-  badge.textContent='药';meta.textContent='金疮药 · 携带 '+meds+'/4';
+  let row=document.createElement('div'),badge=artImg(supplyArtURI('med'),'lootIcon'),meta=document.createElement('div'),take=document.createElement('button');
+  row.className='lootSlot lootWide r0';meta.className='lootMeta lootName';take.className='lootTake';
+  meta.textContent='金疮药 · 携带 '+meds+'/4';
   take.textContent=meds<4?'拾取':'药已满';take.disabled=meds>=4;take.onclick=takeMed;
   row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
   list.appendChild(row);
  }
  if(c.armor>0){
   let cfg=ARMOR_TIERS[c.armor],ok=armorUpgrade(c);
-  let row=document.createElement('div'),badge=document.createElement('span'),meta=document.createElement('div'),take=document.createElement('button');
-  row.className='lootSlot lootWide r'+(c.armor-1);badge.className='lootBadge';meta.className='lootMeta lootName';take.className='lootTake';
-  badge.textContent='甲';meta.textContent=cfg.name+' · '+cfg.max+' 护甲（现 '+ARMOR_TIERS[p.armorTier].short+' '+p.armor+'/'+p.armorMax+'）';
+  let row=document.createElement('div'),badge=artImg(armorArtURI(c.armor),'lootIcon'),meta=document.createElement('div'),take=document.createElement('button');
+  row.className='lootSlot lootWide r'+(c.armor-1);meta.className='lootMeta lootName';take.className='lootTake';
+  meta.textContent=cfg.name+' · '+cfg.max+' 护甲（现 '+ARMOR_TIERS[p.armorTier].short+' '+p.armor+'/'+p.armorMax+'）';
   take.textContent=ok?'换上':'已有更佳';take.disabled=!ok;take.onclick=()=>takeArmor();
   row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
   list.appendChild(row);
@@ -4085,7 +4640,7 @@ function advanceRaid(dt){
   else{
    c.searched=true;opened++;populateChest(c);lootRev++;
    let sup=takeSupplies(c);
-   if(interactiveLoot){openLoot(c);if(sup)lootHint('补给'+sup,'')}else autoLoot(c,sup);
+   if(interactiveLoot){openLoot(c);if(sup)supplyHint(sup)}else autoLoot(c,sup);
   }
  }
 }
