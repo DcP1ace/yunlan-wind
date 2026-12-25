@@ -908,6 +908,379 @@ button{border-radius:1px;background:#091922a6}
         #seasonLetter p{font-size:12px;line-height:1.6}
         #seasonSeal{width:50px;height:50px;font-size:11px}
       }
+      /* === UI v2 · Ink-Obsidian × Tactical ================================= */
+      :root{
+        --ui-bg:#070b10;
+        --ui-panel:#0c141ce8;
+        --ui-panel-2:#101a24f2;
+        --ui-border:#c9a45a55;
+        --ui-border-strong:#e0c07acc;
+        --ui-gold:#e8c57a;
+        --ui-gold-2:#f4ddb0;
+        --ui-jade:#7de8c8;
+        --ui-red:#ef4444;
+        --ui-ink:#f3ead4;
+        --ui-muted:#9eb0bb;
+        --ui-shadow:0 18px 48px #000c,inset 0 1px 0 #ffe7b21f;
+        --r0:#e5e7eb;--r1:#38bdf8;--r2:#c084fc;--r3:#fbbf24;--r4:#ef4444;
+      }
+      body{background:#0a1218;color:var(--ui-ink);font-family:'Microsoft YaHei','Noto Sans SC',system-ui,sans-serif}
+      #ui{background:linear-gradient(180deg,#0509108a,transparent 18%,transparent 70%,#04080fd4);text-shadow:0 1px 6px #000a}
+      #ui button,.lootFoot button,#atlas button,#seasonFoot button,#panel button,#camp button{
+        border-radius:4px;border:1px solid #d7b56a66;background:linear-gradient(180deg,#16232ee8,#0b141cf0);
+        color:var(--ui-ink);box-shadow:inset 0 1px 0 #ffe7b222;transition:background .12s,border-color .12s,color .12s,box-shadow .12s,filter .12s
+      }
+      #ui button:hover,#atlas button:hover,#seasonFoot button:hover,#panel button:hover,#camp button:hover{
+        background:linear-gradient(180deg,#2a2418f2,#1a160ff0);border-color:var(--ui-gold-2);color:#fff6de
+      }
+      #ui button.on,#ui .on,#lootAll.on,#seasonClaim.on,#panel button.on,#raidBtn{
+        background:linear-gradient(180deg,#f0d59a,#c9924a);color:#24180c;border-color:#ffe6b0;
+        text-shadow:none;box-shadow:0 0 0 1px #fff1c844,0 6px 16px #0006,inset 0 1px 0 #fff6d8aa
+      }
+      #ui button.on:hover,#lootAll.on:hover,#seasonClaim.on:hover,#raidBtn:hover{filter:brightness(1.08);color:#1a1208}
+
+      header{align-items:flex-start;padding-top:2px}
+      header .name{font-size:clamp(20px,2.2vw,30px);color:#fff3d2;letter-spacing:.2em}
+      header .name:after{background:linear-gradient(180deg,#c43a28,#8d1d16);border-color:#ffcc8766;box-shadow:0 2px 8px #0008}
+      #area{display:inline-block;margin-top:4px;padding:2px 8px;border:1px solid #d7b56a44;border-radius:999px;background:#0c141ccc;color:#f0d7a4;letter-spacing:.12em}
+      #state{border:1px solid #d7b56a33;border-radius:999px;background:#0c141ccc!important;padding:6px 18px!important;color:#ffe9bb}
+      header .row{gap:6px;padding:4px;border:1px solid #d7b56a33;border-radius:8px;background:#0b131bcc}
+      header .row button,#seasonBtn,#menu,#drill,#view,#demoBtn{padding:6px 10px;font-size:13px;border-radius:5px}
+      #extras{gap:6px}
+      #extras button{padding:6px 10px;font-size:12px;border-radius:5px}
+
+      #camp{
+        left:4.5vw;top:50%;width:min(360px,34vw);padding:22px 22px 18px;border:1px solid var(--ui-border-strong);
+        border-radius:10px;background:linear-gradient(165deg,#121c26f4,#0a1218f7);box-shadow:var(--ui-shadow)
+      }
+      #camp small{color:#d7c08a;letter-spacing:.22em}
+      #camp h1{margin:8px 0 10px;color:#fff1cc;text-shadow:0 2px 16px #0008}
+      #camp p{color:#c5d2d8}
+      #vault{color:#e8d3a4}
+      #ui #raidBtn,#camp #raidBtn{
+        margin-top:4px;border-radius:6px;letter-spacing:.08em;padding:11px 18px;font-weight:800;
+        background:linear-gradient(180deg,#f0d59a,#c9924a)!important;color:#24180c!important;border-color:#ffe6b0!important
+      }
+      #up,#forge{margin-top:8px;margin-right:6px;border-radius:6px}
+
+      #radar{
+        left:3vw;top:clamp(86px,13vh,128px);padding:8px 8px 7px;border:1px solid #e0c07a77;border-radius:12px;
+        background:linear-gradient(180deg,#101820ee,#0a1218f0);box-shadow:0 10px 24px #0009,inset 0 1px 0 #ffe7b222;text-align:center
+      }
+      #radar #map{
+        width:clamp(108px,10.4vw,148px);border-radius:50%;
+        border:2px solid #e8c57a;box-shadow:0 0 0 3px #1a140caa,0 0 0 5px #e8c57a55,0 4px 14px #000b
+      }
+      #radar #bag,#radar #haul,#radar #leverHud,#radar #blessing{
+        display:block;margin-top:5px;padding:3px 6px;border-radius:6px;background:#0d1822cc;color:#f3e2b8!important;
+        font:600 12px 'Microsoft YaHei',sans-serif;letter-spacing:.02em;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+      }
+      #radar #haul{color:#f6d27a!important}#radar #leverHud{color:#fcd34d!important}
+      #radar #leverHud[data-open="1"]{color:#86efac!important}
+      #radar #north{margin-top:6px;border-radius:6px!important;background:linear-gradient(180deg,#f0d59a,#c9924a)!important;color:#24180c!important;border:1px solid #ffe6b0!important}
+
+      #brief{top:clamp(86px,13vh,128px);gap:6px}
+      #brief button{
+        min-width:168px;border:1px solid #d7b56a55!important;border-right:3px solid #e8c57a!important;border-radius:8px 0 0 8px;
+        background:linear-gradient(90deg,#0c1418aa,#121c26f2)!important;padding:8px 12px!important
+      }
+      #brief #evac{color:#9af0d0;border-right-color:#74cba8!important}
+      #streak{font:800 26px KaiTi,serif;color:#f0d59a;margin:4px 0 0}
+
+      #seasonHud{
+        top:clamp(54px,8vh,78px);max-width:min(340px,38vw);padding:6px 14px;border-radius:999px;
+        border:1px solid #e0c07a88;background:#10161ef2;color:#f3e2b8;box-shadow:0 8px 18px #0008,inset 0 1px 0 #ffe7b21a
+      }
+      #seasonHud[data-claim="1"]{border-color:#f0c14d;color:#fff4cc;box-shadow:0 0 16px #f0c14d44,0 8px 18px #0008}
+
+      footer{align-items:flex-end}
+      #stats{
+        min-width:188px;padding:8px 10px 7px;border:1px solid #d7b56a44;border-radius:10px;
+        background:linear-gradient(180deg,#101820e8,#0a1218f0);box-shadow:0 8px 20px #0008,inset 0 1px 0 #ffe7b21a
+      }
+      #hpText,#ready,#armorWrap small{color:#f3e2b8;letter-spacing:.06em}
+      .meter{transform:none;border-radius:999px;border:1px solid #ffe6b044;background:#070d14cc;overflow:hidden;height:10px;margin:5px 0}
+      #hp{background:linear-gradient(90deg,#1aa88a,#8dffd8)}
+      #qi{background:linear-gradient(90deg,#d4a017,#ffe08a)}
+      .armorMeter{height:8px;border-radius:999px}
+      #weapons{gap:6px;padding:6px;border:1px solid #d7b56a44;border-radius:10px;background:#0c141ce0}
+      #weapons button{
+        transform:none!important;min-width:92px;padding:7px 10px!important;border-radius:7px;
+        background:#101820f0!important;border:1px solid #d7b56a55
+      }
+      #weapons button.on{background:linear-gradient(180deg,#f0d59a,#c9924a)!important;color:#24180c!important}
+      #weapons svg{width:22px;height:22px}
+      #cmd{gap:5px;padding:6px;border:1px solid #d7b56a33;border-radius:10px;background:#0c141cd8}
+      #cmd button{border-radius:6px;padding:7px 8px;background:#101820e8}
+      #cmd button.hot,#cmd button:hover{background:linear-gradient(180deg,#f0d59a,#c9924a);color:#24180c}
+      #use{border-radius:8px;box-shadow:0 8px 18px #0008}
+
+      #bossBar{top:13%;padding:6px 12px 8px;border:1px solid #e0c07a55;border-radius:8px;background:#120c10d8}
+      #bossBar>div{height:8px;border-radius:999px;overflow:hidden;border-color:#e0c07a88;background:#1a1014}
+      #bossHp{background:linear-gradient(90deg,#b91c1c,#fb7185)}
+      #notice{color:#fff1cc;letter-spacing:.08em}
+      #zoneBanner{border-radius:4px;padding:8px 28px}
+      #tips{padding:4px 12px}
+      #moveGuide{padding:4px 8px}
+      #panel{
+        width:min(460px,92vw);padding:22px 24px;border-radius:12px;border:1px solid var(--ui-border-strong);
+        background:linear-gradient(165deg,#121c26f7,#0a1218fb);box-shadow:var(--ui-shadow);color:var(--ui-ink)
+      }
+      #panel h2{color:#fff1cc;letter-spacing:.16em}
+      #panel p{color:#d5e0e6;line-height:1.55;font-size:13px}
+      #panel.raidReport{width:min(560px,94vw);padding:18px 20px}
+      #info .repGrid>span,#info .repLine{border-radius:6px;background:#0d1822e6;border-color:#d7b56a44}
+      #info .repGrade{border-radius:8px}
+      #manual{color:#f0d59a;border-bottom-color:#e8c57a}
+
+      #seasonPanel{background:radial-gradient(circle at 50% 30%,#1a140c66,#04080cf2)}
+      #seasonCard{
+        width:min(880px,96vw);max-height:min(92vh,760px);color:var(--ui-ink);
+        background:linear-gradient(165deg,#121820f7,#0b1218fb);border:1px solid var(--ui-border-strong);
+        border-radius:12px;box-shadow:var(--ui-shadow)
+      }
+      #seasonBanner{background:linear-gradient(90deg,#1a120c,#2a1c10 50%,#1a120c);border-bottom:1px solid #e0c07a66;color:#f6e2b4}
+      #seasonBanner strong{color:#fff1cc}
+      #seasonBanner small{color:#d7c08a}
+      #seasonList{background:#0c1418f2;border-right:1px solid #d7b56a44}
+      #seasonList li{border:1px solid #d7b56a33;background:#121c26cc;border-radius:7px;color:#e8dcc4}
+      #seasonList li[data-state="locked"]{opacity:.5}
+      #seasonList li[data-state="active"]{border-color:#e8c57a;background:#1a2218ee;box-shadow:inset 3px 0 0 #e8c57a}
+      #seasonList li[data-state="done"]{border-color:#f0c14d;background:#241c10ee}
+      #seasonList li[data-state="claimed"]{border-color:#3f8f72;background:#10241eee}
+      #seasonList b{color:#f3e2b8}
+      #seasonList small{color:#b7c6ce}
+      #seasonLetter{background:linear-gradient(180deg,#101820f2,#0c1418f5);color:#e7eef2}
+      #seasonLetter h3{color:#fff1cc}
+      #seasonLetter p{color:#d5dee4}
+      #seasonLetter .seasonObj{border:1px solid #d7b56a55;background:#141c24ee;border-radius:8px}
+      #seasonLetter .seasonObj b{color:#f0d59a}
+      #seasonBar{height:9px;border-radius:999px;background:#1a140c;border:1px solid #e0c07a55}
+      #seasonBar i{background:linear-gradient(90deg,#c9924a,#f0d59a)}
+      #seasonReward{color:#f0d59a}
+      #seasonSeal{border-color:#c43a28;color:#e07060;background:#1a1010aa}
+      #seasonFoot{border-top:1px solid #d7b56a44;background:#0d141af5}
+      #seasonFoot button{color:#f3ead4;border-color:#d7b56a66;background:#121c26ee}
+      #seasonFoot button.on{background:linear-gradient(180deg,#f0d59a,#c9924a);color:#24180c;border-color:#ffe6b0}
+      #seasonFoot button:disabled{opacity:.42;background:#1a2228;color:#8b979e}
+
+      #atlas{background:#04080ce0}
+      #atlas section{
+        width:min(97vw,1160px);max-height:min(96vh,790px);padding:12px 14px 10px;border-radius:12px;
+        border:1px solid var(--ui-border-strong);background:linear-gradient(165deg,#101820f7,#0a1218fb);box-shadow:var(--ui-shadow)
+      }
+      .chartHead{padding:4px 2px 10px;border-bottom:1px solid #d7b56a55;margin-bottom:10px}
+      .chartHead strong{color:#fff1cc;letter-spacing:.12em}
+      .chartHead span{color:#d7c08a}
+      #bigMap{border:1px solid #e0c07a66;border-radius:8px;box-shadow:inset 0 0 0 1px #0008}
+      .charter{padding:2px 4px 2px 8px;color:#e7eef2}
+      .charter h3{color:#f0d59a}
+      .charter p{color:#c5d2d8}
+      .routes button{border-radius:6px}
+      .mapLegend{border-top:1px solid #d7b56a44;padding-top:8px;color:#e8d7b0}
+      #safeSection,#lootSafe{
+        box-sizing:border-box;min-width:0;overflow:visible;margin:0;padding:10px;
+        border:1px solid #e0c07a66;border-radius:10px;background:linear-gradient(180deg,#121820f2,#0c1418f5)
+      }
+      .safeHead{flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;color:#f0d59a}
+      .safeHead b{flex:1 1 148px;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.28;font-size:12px}
+      .safeBest{padding:5px 10px!important;font-size:12px!important;font-weight:700;border-radius:999px!important;
+        background:linear-gradient(180deg,#f0d59a,#c9924a)!important;color:#24180c!important;border-color:#ffe6b0!important}
+      .safeBest:disabled{opacity:.45;filter:grayscale(.3)}
+      .safeSlots{display:grid;grid-template-columns:1fr;gap:6px}
+      #safeSection .safeSlots{grid-template-columns:1fr 1fr}
+      .safeSlot{
+        min-width:0;min-height:36px;padding:6px 7px;border-radius:7px;box-sizing:border-box;
+        display:flex;align-items:center;justify-content:space-between;gap:6px
+      }
+      .safeSlot.filled>span,.safeName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .safeOut,.safeSlot button{flex-shrink:0;padding:4px 8px;font-size:11px;border-radius:999px}
+      .safeNote{display:block;margin:8px 0 6px;font-size:11px;color:#9eb5bf;line-height:1.4}
+      .bagChipRow{display:flex;flex-wrap:wrap;gap:5px}
+      .bagChip{border-radius:999px;padding:2px 8px 2px 4px;max-width:100%}
+      #contents{display:flex;flex-wrap:wrap;gap:4px}
+
+      /* Loot modal: wide 2-pane tactical container */
+      #lootModal{padding:10px;background:radial-gradient(circle at 50% 42%,#0a121866,#04080ce6)}
+      #lootCard{
+        width:min(900px,96vw);max-height:calc(100vh - 16px);overflow:hidden;display:flex;flex-direction:column;
+        padding:10px;border-radius:12px;border:1px solid var(--ui-border-strong);
+        background:linear-gradient(165deg,#101820f7,#0a1218fb);box-shadow:var(--ui-shadow);gap:6px
+      }
+      #lootCard[data-zone="1"]{border-color:#f0c14dcc}
+      #lootCard[data-zone="2"]{border-color:#ef4444cc}
+      .lootHead{
+        display:flex;align-items:center;gap:10px;margin:0;padding:7px 10px;border-radius:10px;
+        border:1px solid #e0c07a55;background:linear-gradient(120deg,#16120ef2,#121c26f4 48%,#161018f2);
+        box-shadow:inset 0 1px 0 #ffe7b222,0 8px 18px #0006
+      }
+      #lootCard[data-kind="wood"] .lootHead{background:linear-gradient(120deg,#2a1a12f4,#141c24f4 52%,#1c140ef4);box-shadow:inset 0 0 22px #7c4a1e33,inset 0 1px 0 #ffe7b222}
+      #lootCard[data-kind="jade"] .lootHead{background:linear-gradient(120deg,#0e282cf4,#12202af4 52%,#102028f4);border-color:#7dd3fcaa;box-shadow:inset 0 0 24px #38bdf833,inset 0 1px 0 #c8f3ff22}
+      #lootCard[data-kind="gilded"] .lootHead{background:linear-gradient(120deg,#24162ef4,#1a1828f4 52%,#2a1d10f4);border-color:#f0c14dbb;box-shadow:inset 0 0 24px #c084fc33,0 0 16px #f0c14d22}
+      #lootCard[data-kind="dragon"] .lootHead{background:linear-gradient(120deg,#3a0c12f4,#241018f4 52%,#3a220ef4);border-color:#ef4444cc;box-shadow:inset 0 0 26px #ef444444,0 0 18px #f0c14d28}
+      .lootHead>.chestFrame{
+        flex:0 0 auto;width:78px;height:78px;min-width:78px;max-width:78px;display:grid;place-items:center;border-radius:10px;
+        border:1px solid #e8c57a99;background:radial-gradient(circle at 50% 40%,#2a2418,#0c1218 72%);
+        box-shadow:0 0 18px #e8c57a33,inset 0 0 16px #0008
+      }
+      .lootHead>.lootHeadCopy{flex:1 1 auto;min-width:0}
+      #lootCard[data-kind="jade"] .chestFrame{border-color:#7dd3fcaa;box-shadow:0 0 18px #38bdf844,inset 0 0 16px #0008}
+      #lootCard[data-kind="gilded"] .chestFrame{border-color:#f0c14dcc;box-shadow:0 0 20px #f0c14d44,inset 0 0 16px #0008}
+      #lootCard[data-kind="dragon"] .chestFrame{border-color:#ef4444cc;box-shadow:0 0 22px #ef444455,0 0 10px #f0c14d33,inset 0 0 16px #0008}
+      .chestArt{width:68px;height:68px;max-width:68px;max-height:68px;filter:drop-shadow(0 8px 10px #000c)}
+      .lootHeadCopy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+      #lootTitle{font:700 20px KaiTi,serif;letter-spacing:.14em;color:#fff1cc}
+      #lootSub{display:flex;flex-wrap:wrap;gap:5px;margin:0;white-space:normal;overflow:visible;color:#c5d2d8}
+      .lootPill{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;border:1px solid #d7b56a55;background:#0c141ccc;font-size:11px;letter-spacing:.06em;color:#e8d7b0}
+      .lootPill.danger{border-color:#ef444488;color:#fecaca;background:#2a1014cc}
+      .lootPill.remain{border-color:#7de8c855;color:#baf5e4}
+      #lootStats{margin:2px 0 0;gap:10px;font-size:12px;color:#f0d59a}
+      #lootBagInfo,#lootTally{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #lootClose{
+        flex-shrink:0;padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.08em;border-radius:6px;
+        border:1px solid #e0c07a88;background:linear-gradient(180deg,#2a2418,#16120e);box-shadow:inset 0 1px 0 #ffe7b244,0 4px 10px #0007
+      }
+      #redBanner{
+        display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;margin:0;padding:5px 10px;
+        border-radius:8px;border:1px solid #f0c14d99;letter-spacing:.04em;text-shadow:none;
+        background:linear-gradient(105deg,#3a0c12,#6b1520 42%,#4a2410 78%,#2a0c10);
+        box-shadow:inset 0 1px 0 #ffe7b233,0 0 18px #ef444433
+      }
+      #redBanner::after{opacity:.45;animation-duration:2.4s}
+      .redKicker{padding:2px 8px;border-radius:999px;border:1px solid #f0c14dcc;background:#f0c14d22;color:#ffe7a8;font:700 12px KaiTi,serif;letter-spacing:.12em}
+      .redLead{font:700 13px KaiTi,serif;color:#fecaca;letter-spacing:.1em}
+      .redName{font:700 16px KaiTi,serif;color:#fff4cc}
+      .redPrice{font:700 14px Georgia,serif;color:#f0d59a}
+
+      .lootBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,292px);gap:8px;flex:1 1 auto;min-height:0}
+      #lootList{
+        min-height:0;overflow:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:6px;padding:6px;
+        border:1px solid #d7b56a33;border-radius:10px;background:#070d14c8;align-content:start
+      }
+      .lootSlot{
+        --rc:var(--r0);border:1px solid #9ca3af33;border-left:1px solid #9ca3af33;border-radius:8px;
+        background:linear-gradient(180deg,#141c26e8,#0d141ce8);box-shadow:inset 0 1px 0 #ffffff10,var(--rglow,none)
+      }
+      .lootSlot.r1{--rc:var(--r1)}.lootSlot.r2{--rc:var(--r2)}.lootSlot.r3{--rc:var(--r3)}.lootSlot.r4{--rc:var(--r4)}
+      .lootCell{
+        position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;
+        gap:3px;min-height:162px;padding:7px;overflow:hidden;min-width:0
+      }
+      .lootCell::before{content:"";position:absolute;left:8px;right:8px;top:0;height:2px;background:var(--rc);box-shadow:0 0 10px var(--rc);border-radius:0 0 2px 2px}
+      .lootCell .lootBadge{align-self:flex-start;border-radius:999px;background:#071017cc}
+      .lootCell .lootArt,.lootCell .lootGhost{
+        flex:1 1 auto;min-height:0;width:100%;height:auto;max-height:none;object-fit:contain;align-self:center;
+        background:radial-gradient(ellipse at 50% 42%,#1a2430aa,#101622 74%);border-radius:6px
+      }
+      .lootCell .lootName,.lootCell .lootPrice,.lootCell .lootBtns,.lootCell .lootQueue,.lootCell .lootBar{flex-shrink:0}
+      .lootCell .lootName{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+      .lootCell .lootPrice{font-size:12px;color:#f6dfac}
+      .lootCell.h2{min-height:330px}
+      /* keep 1x1 art from inflating its grid row, so 2x2 cards sharing those rows stay compact */
+      .lootCell:not(.h2):not(.w2):not(.scan) .lootArt,.lootCell:not(.h2):not(.w2):not(.scan) .lootGhost{flex:1 1 64px;height:64px;max-height:96px}
+      .lootCell.w2.h2 .lootName{font-size:16px}
+      .lootCell .lootBtns{display:flex;gap:5px}
+      .lootBtns .lootTake,.lootSafeBtn,.lootCell .lootTake{
+        min-width:0;padding:5px 6px;font-size:12px;border-radius:999px;font-weight:700
+      }
+      .lootSafeBtn{color:#f6e2b4;border-color:#e0c07a88;background:#2a1d08cc}
+      .lootSafeBtn.hot{background:linear-gradient(180deg,#d4a017,#8a4b12);color:#fff7d6}
+      .lootCell.w2:not(.h2):not(.scan){
+        display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+        column-gap:6px;row-gap:3px;min-height:162px;overflow:hidden
+      }
+      .lootCell.w2:not(.h2) .lootBadge{grid-area:1/1}
+      .lootCell.w2:not(.h2) .lootName{grid-area:2/1;align-self:start}
+      .lootCell.w2:not(.h2) .lootPrice{grid-area:4/1;align-self:end}
+      .lootCell.w2:not(.h2) .lootBtns{grid-area:5/1}
+      .lootCell.w2:not(.h2) .lootArt{
+        grid-area:1/2/6/3;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;transform:none;margin:0
+      }
+      .lootCell.w2:not(.h2) .lootArt.painted{transform:none;padding:2px}
+      .lootSlot.scan{background:repeating-linear-gradient(135deg,#0d1b24f0 0 8px,#112430f0 8px 16px)}
+      .lootSupply{
+        grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center!important;
+        justify-content:flex-start;gap:8px;min-height:58px!important;height:58px;max-height:62px;
+        padding:5px 8px!important;overflow:hidden;border-left:3px solid var(--rc)
+      }
+      .lootSupply.lootHalf{grid-column:span 2}
+      .lootSupply .lootIcon{width:40px;height:40px;margin:0;border-radius:6px}
+      .lootSupply .lootMeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+      .lootSupply .lootName{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .lootSupply .lootStat{font-size:11px;color:#c5d2d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .lootSupply .lootBar{margin-top:3px;height:4px;border-radius:999px}
+      .lootSupply .lootTake{margin-left:auto;min-width:64px;padding:5px 10px;border-radius:999px;font-size:12px}
+      #lootSafe{display:flex;flex-direction:column;min-height:0;overflow:auto}
+      #lootHint{margin:0;min-height:16px;padding:3px 8px;border-radius:6px;background:#0c1418aa;color:#f0d59a}
+      .lootFoot{gap:8px}
+      .lootFoot button{border-radius:8px;padding:8px 12px}
+      .safeHead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px}
+      .safeBest{padding:4px 8px!important;font-size:11px!important}
+      .lootCell.h2:not(.w2){
+        display:grid;grid-template-columns:minmax(0,1fr);
+        grid-template-rows:auto minmax(0,1fr) auto auto auto;
+        justify-items:stretch;align-content:stretch;gap:3px
+      }
+      .lootCell.h2:not(.w2) > .lootBadge{justify-self:start}
+      .lootCell.h2:not(.w2) > .lootArt,
+      .lootCell.h2:not(.w2) > .lootGhost,
+      .lootCell.h2:not(.w2) > .scanWrap,
+      .lootCell.h2:not(.w2) > .lootArt.painted{
+        grid-row:2;flex:none;width:min(100%,168px);height:auto;max-width:100%;max-height:100%;
+        aspect-ratio:1/1;object-fit:contain;object-position:center;
+        justify-self:center;align-self:center;margin:0;min-height:0
+      }
+      .lootCell.h2:not(.w2) > .scanWrap{display:grid;place-items:center}
+      .lootCell.h2:not(.w2) .lootName{margin-top:0}
+      #panel:not([hidden]){display:flex;flex-direction:column;align-items:center}
+      #panel.raidReport:not([hidden]){align-items:stretch}
+      #panel h2,#panel p{width:100%}
+      .panelActs{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:100%;margin-top:12px}
+      #panel.raidReport .panelActs{justify-content:flex-start}
+      #panel button{
+        min-width:108px;min-height:36px;padding:8px 14px;border-radius:6px;font-weight:700;letter-spacing:.04em
+      }
+      #panel.raidReport{
+        width:min(580px,94vw);padding:20px 22px 16px;border-radius:14px;
+        border:1px solid #e0c07acc;
+        background:linear-gradient(165deg,#121820f8,#0a1018fc);
+        box-shadow:0 22px 56px #000c,inset 0 0 0 1px #ffe7b224,0 0 0 4px #070b10,0 0 0 5px #c9a45a66
+      }
+      #panel.raidReport h2{
+        text-align:left;padding-bottom:10px;margin:0 0 2px;border-bottom:1px solid #d7b56a44;letter-spacing:.18em
+      }
+      #panel.raidReport #restart{
+        background:linear-gradient(180deg,#f0d59a,#c9924a);color:#24180c;border-color:#ffe6b0;
+        text-shadow:none;box-shadow:0 0 0 1px #fff1c844,0 6px 16px #0006,inset 0 1px 0 #fff6d8aa;font-weight:800
+      }
+      #panel.raidReport #restart:hover{filter:brightness(1.08);color:#1a1208}
+      #panel #manual{margin-top:10px}
+
+      @media(max-width:760px){
+        #lootCard{width:min(96vw,860px);padding:10px}
+        .lootBody{grid-template-columns:1fr}
+        #lootList{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .lootSupply.lootHalf{grid-column:span 1}
+        .lootHead>.chestFrame{width:76px;height:76px;min-width:76px;max-width:76px}.chestArt{width:64px;height:64px;max-width:64px;max-height:64px}
+        #lootTitle{font-size:18px}
+        #camp{width:auto;left:3vw;right:3vw}
+        #safeSection .safeSlots{grid-template-columns:1fr}
+      }
+      @media(max-width:520px){
+        #lootList{grid-template-columns:repeat(2,minmax(0,1fr))}
+      }
+      @media(max-height:720px){
+        #lootCard{padding:8px;gap:5px}
+        .lootCell{min-height:150px}
+        .lootCell.h2{min-height:306px}
+        .lootCell.w2:not(.h2):not(.scan){min-height:150px}
+        .lootHead>.chestFrame{width:68px;height:68px;min-width:68px;max-width:68px}.chestArt{width:58px;height:58px;max-width:58px;max-height:58px}
+        .lootCell.h2:not(.w2) > .lootArt,.lootCell.h2:not(.w2) > .lootArt.painted{width:min(100%,148px);max-height:min(148px,100%)}
+        #lootTitle{font-size:18px}
+      }
+      @media(max-width:1100px){
+        .lootBody{grid-template-columns:minmax(0,1fr) minmax(252px,270px)}
+      }
       </style>
   </head>
   <body>
@@ -997,11 +1370,12 @@ button{border-radius:1px;background:#091922a6}
 </div>
 <div id="lootModal" hidden>
  <section id="lootCard" role="dialog" aria-label="搜刮物资">
-  <div class="lootHead" id="lootHead"><img class="chestArt" id="lootChestArt" alt=""><div><strong id="lootTitle"></strong><small id="lootSub"></small></div><button id="lootClose" title="Esc 关闭">关闭 ×</button></div>
-  <div id="lootStats"><span id="lootBagInfo"></span><span id="lootTally"></span></div>
+  <div class="lootHead" id="lootHead"><div class="chestFrame"><img class="chestArt" id="lootChestArt" alt=""></div><div class="lootHeadCopy"><strong id="lootTitle"></strong><small id="lootSub"></small><div id="lootStats"><span id="lootBagInfo"></span><span id="lootTally"></span></div></div><button id="lootClose" title="Esc 关闭">ESC 关闭</button></div>
   <div id="redBanner" hidden></div>
-  <div id="lootList"></div>
-  <div id="lootSafe"></div>
+  <div class="lootBody">
+   <div id="lootList"></div>
+   <div id="lootSafe"></div>
+  </div>
   <div id="lootHint"></div>
   <div class="lootFoot"><button id="lootAll" class="on">一键全拿 (F / 空格)</button><button id="lootLeave">关闭 (Esc)</button></div>
  </section>
@@ -1018,8 +1392,12 @@ button{border-radius:1px;background:#091922a6}
       <div hidden id="panel">
         <h2 id="headline"></h2>
         <p id="info"></p>
-        <button id="resume" class="on">继续</button>
-        <button id="restart">重新开始</button><br><button id="panelAudio">静音</button><br><a id="manual" href="./index.html" download="云岚谷-踏风.html">下载离线版</a>
+        <div class="panelActs">
+          <button id="resume" class="on">继续</button>
+          <button id="restart">重新开始</button>
+          <button id="panelAudio">静音</button>
+        </div>
+        <a id="manual" href="./index.html" download="云岚谷-踏风.html">下载离线版</a>
       </div>
     </div>
     <div id="error">
@@ -4795,7 +5173,7 @@ function protectBest(){
 }
 function safeDock(box,withBag){
  box.replaceChildren();
- let head=elt('div','safeHead'),best=elt('button','','最贵入箱');
+ let head=elt('div','safeHead'),best=elt('button','safeBest','最贵入箱');
  head.appendChild(elt('b','','🔒 安全箱 '+safeBox.length+'/'+SAFE_CAP+' · 保底 '+safeTotal()+' 两'));
  best.disabled=bestForSafe()<0;best.title='把背包中最值钱的物品锁入安全箱';best.onclick=protectBest;
  head.appendChild(best);box.appendChild(head);
@@ -4803,15 +5181,15 @@ function safeDock(box,withBag){
  for(let i=0;i<SAFE_CAP;i++){
   let a=safeBox[i],s=elt('div','safeSlot'+(a?' filled r'+(a.rarity||0):''));
   if(a){
-   let out=elt('button','','移出');out.onclick=()=>safeToBag(i);
-   s.appendChild(artImg(itemArtURI(a),'chipArt'));s.appendChild(elt('span','',RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两'));s.appendChild(out);
+   let out=elt('button','safeOut','移出');out.onclick=()=>safeToBag(i);
+   s.appendChild(artImg(itemArtURI(a),'chipArt'));s.appendChild(elt('span','safeName',RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两'));s.appendChild(out);
   }else s.textContent='空位 · 阵亡不掉落';
   slots.appendChild(s);
  }
  box.appendChild(slots);
  if(withBag){
   box.appendChild(elt('small','safeNote','「入箱」或 Shift+数字 直接锁入 · 点选背包物品转存'));
-  if(bag.length){let chips=elt('div','');bagChips(chips,bag,'',bagToSafe);box.appendChild(chips)}
+  if(bag.length){let chips=elt('div','bagChipRow');bagChips(chips,bag,'',bagToSafe);box.appendChild(chips)}
  }
  if(!withBag&&safeMsg)box.appendChild(elt('small','safeNote',safeMsg));
 }
@@ -4872,11 +5250,22 @@ function announce(it,where){
  sparks(where,red?0xff4a3a:0xffd36b,red?30:18);
  if(red){sparks(where,0xfbbf24,18);hitFlash=max(hitFlash,.42)}
 }
+function paintRedBanner(name,price){
+ let b=$('redBanner');if(!b)return;
+ b.textContent='大红出货 · '+name+' · '+price+' 两';
+ if(typeof b.replaceChildren==='function'){
+  b.replaceChildren();
+  b.appendChild(elt('span','redKicker','绝世大红'));
+  b.appendChild(elt('span','redLead','大红出货'));
+  b.appendChild(elt('span','redName',name));
+  b.appendChild(elt('span','redPrice',price+' 两'));
+ }
+ b.hidden=false;
+}
 function jackpot(it){
  $('lootCard').classList.add('jackpot');
  let m=$('lootModal');m.classList.remove('redFlash');void m.offsetWidth;m.classList.add('redFlash');
- $('redBanner').textContent='★ 大红出货 · '+it.name+' · '+it.price+' 两 ★';
- $('redBanner').hidden=false;
+ paintRedBanner(it.name,it.price);
 }
 function loot(tier){
  let zt=lootZoneAt(p.x,p.z)?.tier||0;
@@ -4904,7 +5293,7 @@ function openLoot(c){
  let red=c.items.find(i=>i.shown&&i.rarity===4);
  $('lootCard').classList[red?'add':'remove']('jackpot');
  $('redBanner').hidden=!red;
- if(red)$('redBanner').textContent='★ 大红出货 · '+red.name+' · '+red.price+' 两 ★';
+ if(red)paintRedBanner(red.name,red.price);
  c.popIdx=-1;
  lootHint('','');
  tone(300,520,.16,.035);
@@ -4934,7 +5323,15 @@ function renderLoot(){
  let c=lootChest;if(!c)return;
  let left=c.items.filter(i=>!i.taken),seen=left.filter(i=>i.shown);
  $('lootTitle').textContent=chestName(c)+' · '+RARITY[chestGrade(c)].label;
- $('lootSub').textContent=(c.zone?c.zone.name+' · '+c.zone.tag:region(c.x,c.z)+' · 外围')+'　剩 '+left.length+' 件';
+ let subText=(c.zone?c.zone.name+' · '+c.zone.tag:region(c.x,c.z)+' · 外围')+'　剩 '+left.length+' 件';
+ $('lootSub').textContent=subText;
+ let sub=$('lootSub');
+ if(sub&&typeof sub.replaceChildren==='function'){
+  sub.replaceChildren();
+  if(c.zone){sub.appendChild(elt('span','lootPill',c.zone.name));sub.appendChild(elt('span','lootPill danger',(c.zone.tag||'').split(' · ')[0]||c.zone.tag))}
+  else sub.appendChild(elt('span','lootPill',region(c.x,c.z)+' · 外围'));
+  sub.appendChild(elt('span','lootPill remain','剩 '+left.length+' 件'));
+ }
  $('lootCard').dataset.zone=c.zoneTier||0;
  let kind=chestArtKind(c);$('lootCard').dataset.kind=kind;
  let chestArt=$('lootChestArt');if(chestArt){
@@ -4979,10 +5376,12 @@ function renderLoot(){
   list.appendChild(row);
  });
  c.popIdx=-1;
+ let pair=!!(c.meds&&c.armor>0);
  if(c.meds){
   let row=document.createElement('div'),badge=artImg(supplyArtURI('med'),'lootIcon'),meta=document.createElement('div'),take=document.createElement('button');
-  row.className='lootSlot lootWide r0';meta.className='lootMeta lootName';take.className='lootTake';
-  meta.textContent='金疮药 · 携带 '+meds+'/4';
+  row.className='lootSlot lootWide lootSupply r0'+(pair?' lootHalf':'');meta.className='lootMeta';take.className='lootTake';
+  meta.appendChild(elt('div','lootName','金疮药'));
+  meta.appendChild(elt('div','lootStat','携带 '+meds+'/4'));
   take.textContent=meds<4?'拾取':'药已满';take.disabled=meds>=4;take.onclick=takeMed;
   row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
   list.appendChild(row);
@@ -4990,8 +5389,12 @@ function renderLoot(){
  if(c.armor>0){
   let cfg=ARMOR_TIERS[c.armor],ok=armorUpgrade(c);
   let row=document.createElement('div'),badge=artImg(armorArtURI(c.armor),'lootIcon'),meta=document.createElement('div'),take=document.createElement('button');
-  row.className='lootSlot lootWide r'+(c.armor-1);meta.className='lootMeta lootName';take.className='lootTake';
-  meta.textContent=cfg.name+' · '+cfg.max+' 护甲（现 '+ARMOR_TIERS[p.armorTier].short+' '+p.armor+'/'+p.armorMax+'）';
+  row.className='lootSlot lootWide lootSupply r'+(c.armor-1)+(pair?' lootHalf':'');meta.className='lootMeta';take.className='lootTake';
+  meta.appendChild(elt('div','lootName',cfg.name));
+  meta.appendChild(elt('div','lootStat',cfg.max+' 护甲 · 现 '+ARMOR_TIERS[p.armorTier].short+' '+p.armor+'/'+p.armorMax));
+  let bar=elt('div','lootBar'),fill=elt('i','');
+  fill.style.width=(p.armorMax?Math.round(100*p.armor/p.armorMax):0)+'%';
+  bar.appendChild(fill);meta.appendChild(bar);
   take.textContent=ok?'换上':'已有更佳';take.disabled=!ok;take.onclick=()=>takeArmor();
   row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
   list.appendChild(row);
