@@ -855,3 +855,585 @@ test('backpack map chips and result summary track item rarities and labels',()=>
   assert.equal(res.resultHasBagHTML,true);
   assert.equal(res.emptyHTML,'空');
 });
+
+test('blue focus charge reaches tiers 1 and 2, resists white hits, and cancels on dodge, jump or Z',()=>{
+  const res=run(`
+    training();
+    const bounds=[focusTier(0),focusTier(.24),focusTier(.25),focusTier(.71),focusTier(.72),focusTier(1)];
+    down('KeyK');sim(.1);
+    const early=[heldHeavy,charge>0&&charge<.25,p.focusTier,bluePoise()];
+    sim(.18);
+    const tier1=[heldHeavy,charge>=.25&&charge<.72,p.focusTier,bluePoise()];
+    sim(.4);
+    const tier2=[heldHeavy,charge>=.72&&charge<1,p.focusTier,bluePoise()];
+
+    // Dodge cancels charge and clears tier without firing on release.
+    tap('ShiftLeft');sim(.02);up('KeyK');sim(.2);
+    const afterDodge=[heldHeavy,charge,p.focusTier,p.dash>0,practiceHits];
+
+    // Jump cancels charge.
+    resetDrill();down('KeyK');sim(.3);
+    const beforeJump=p.focusTier;
+    tap('Space');sim(.02);up('KeyK');
+    const afterJump=[beforeJump,heldHeavy,charge,p.focusTier,p.y>0];
+
+    // Z (red counter) cancels charge immediately and enters red stance.
+    resetDrill();down('KeyK');sim(.65);
+    const beforeZ=p.focusTier;
+    tap('KeyZ');
+    const afterZ=[beforeZ,heldHeavy,charge,p.focusTier,p.red>0];
+    up('KeyK');sim(.2);
+    const noReleaseAfterZ=practiceHits;
+
+    // Blue poise tanks white hits without losing charge, while blue focus breaks it.
+    resetDrill();start();
+    const foe=enemies[0];enemies=[foe];foe.x=p.x;foe.z=p.z-2;foe.home={x:foe.x,z:foe.z};foe.wind=0;
+    down('KeyK');sim(.3);
+    p.inv=0;p.hp=100;hurt(foe,10,false,false);
+    const afterWhite=[heldHeavy,charge>=.25,p.hp];
+    p.inv=0;hurt(foe,10,false,true);
+    const afterBlue=[heldHeavy,charge,p.hp];
+    up('KeyK');
+    return {bounds,early,tier1,tier2,afterDodge,afterJump,afterZ,noReleaseAfterZ,afterWhite,afterBlue};
+  `);
+  assert.deepEqual(res.bounds,[0,0,1,1,2,2]);
+  assert.deepEqual(res.early,[true,true,0,false]);
+  assert.deepEqual(res.tier1,[true,true,1,true]);
+  assert.deepEqual(res.tier2,[true,true,2,true]);
+  assert.deepEqual(res.afterDodge,[false,0,0,true,0]);
+  assert.deepEqual(res.afterJump,[1,false,0,0,true]);
+  assert.deepEqual(res.afterZ,[2,false,0,0,true]);
+  assert.equal(res.noReleaseAfterZ,0);
+  assert.deepEqual(res.afterWhite,[true,true,90]);
+  assert.deepEqual(res.afterBlue,[false,0,80]);
+});
+
+test('red counter disarms enemy blue focus strike without HP damage and F executes finisher',()=>{
+  const res=run(`
+    start();
+    const e=enemies[0];enemies=[e];
+    e.x=p.x;e.z=p.z-2;e.home={x:e.x,z:e.z};e.hp=200;e.maxhp=200;e.wind=0;e.focus=false;
+    p.inv=0;p.hp=100;p.zc=0;
+
+    // Tap KeyZ enters red counter stance with cooldown.
+    tap('KeyZ');
+    const stance=[p.red,p.zc>0];
+    // Incoming blue focus hit during stance triggers counter: no HP loss, 28 dmg, disarmed & executable.
+    hurt(e,30,false,true);
+    const countered=[p.hp,p.red,e.hp,e.exec>0,e.disarmed>0,e.stun>=3,finishable()===e];
+
+    // Press F within 3.4m executes finisher art and deals large damage (weapon 0: 40 + 80 = 120).
+    tap('KeyF');
+    const finStart=[!!pending?.finisher,banner.name,e.exec,p.inv>0];
+    sim(1.0);
+    const afterFin=[e.hp,p.hp];
+
+    // Proactive KeyZ during final 0.36s of an enemy blue windup also triggers counter; middle mouse works too.
+    e.x=p.x;e.z=p.z-2;e.home={x:e.x,z:e.z};
+    p.zc=0;p.red=0;p.inv=0;e.stun=0;e.exec=0;e.disarmed=0;e.hp=94;e.wind=.25;e.focus=true;
+    screenEl.onpointerdown({pointerType:'mouse',button:1,pointerId:1,clientX:0,clientY:0,preventDefault(){}});
+    const midCounter=[e.hp,e.exec>0,e.disarmed>0,p.hp];
+    tap('KeyF');sim(1.0);
+    const killedByFin=[e.hp<=0,kills];
+    return {stance,countered,finStart,afterFin,midCounter,killedByFin};
+  `);
+  assert.deepEqual(res.stance,[.36,true]);
+  assert.deepEqual(res.countered,[100,0,172,true,true,true,true]);
+  assert.deepEqual(res.finStart,[true,'绝影处决',0,true]);
+  assert.deepEqual(res.afterFin,[52,100]);
+  assert.deepEqual(res.midCounter,[66,true,true,100]);
+  assert.deepEqual(res.killedByFin,[true,1]);
+});
+
+test('white hit breaks red counter stance, blue focus breaks Q parry, and Q still parries white hits',()=>{
+  const res=run(`
+    start();
+    const e=enemies[0];enemies=[e];
+    e.x=p.x;e.z=p.z-2;e.home={x:e.x,z:e.z};e.hp=120;e.wind=0;e.focus=false;e.stun=0;
+
+    // White hit breaks red stance without disarming or countering.
+    p.inv=0;p.hp=100;p.zc=0;p.block=0;
+    tap('KeyZ');
+    const redBefore=p.red;
+    hurt(e,12,false,false);
+    const afterWhite=[redBefore>0,p.red,p.hp,e.hp,e.exec,e.disarmed];
+
+    // Blue focus strike breaks Q parry and damages player.
+    p.inv=0;p.hp=100;p.q=0;p.red=0;e.stun=0;
+    tap('KeyQ');
+    const blockBefore=p.block;
+    hurt(e,18,false,true);
+    const blueVsParry=[blockBefore>0,p.block,p.hp,e.stun];
+
+    // Q parry still works against a white strike.
+    p.inv=0;p.hp=100;p.q=0;p.red=0;e.stun=0;
+    tap('KeyQ');
+    hurt(e,12,false,false);
+    const whiteVsParry=[p.hp,e.stun,e.hp];
+    return {afterWhite,blueVsParry,whiteVsParry};
+  `);
+  assert.deepEqual(res.afterWhite,[true,0,88,120,0,0]);
+  assert.deepEqual(res.blueVsParry,[true,0,82,0]);
+  assert.deepEqual(res.whiteVsParry,[100,1.5,86]);
+});
+
+test('enemy melee swing counter telegraphs blue focus on 3rd swordsman and 2nd heavy or boss swing',()=>{
+  const res=run(`
+    function recordSwings(kind,boss,count){
+      start();
+      const e=actor(p.x,p.z-1.6,kind,boss?290:[94,67,132][kind]);
+      e.home={x:e.x,z:e.z};e.boss=boss;e.cool=0;e.special=99;
+      enemies=[e];
+      const seq=[];
+      let prevWind=0;
+      for(let step=0;step<2400&&seq.length<count;step++){
+        p.inv=5;p.hp=100;
+        // Keep melee targets in range after swordsman lunges.
+        e.x=p.x;e.z=p.z-(kind===1?5:1.6);e.home.x=e.x;e.home.z=e.z;
+        if(boss)e.special=99;
+        sim(1/60);
+        if(prevWind<=0&&e.wind>0)seq.push([e.atk,!!e.focus]);
+        prevWind=e.wind;
+      }
+      return seq;
+    }
+    const sword=recordSwings(0,false,6);
+    const heavy=recordSwings(2,false,4);
+    const boss=recordSwings(2,true,4);
+    const archer=recordSwings(1,false,3);
+
+    // Verify a blue swing from tick() actually passes focus=true into hurt() and gets countered by red stance.
+    start();
+    const h=actor(p.x,p.z-1.8,2,132);
+    h.home={x:h.x,z:h.z};h.atk=1;h.cool=0;enemies=[h];
+    sim(.05);
+    const armedBlue=[h.atk,h.focus,h.wind>0];
+    // Fast-forward just before impact and raise red stance.
+    h.wind=.04;p.inv=0;p.hp=100;p.zc=0;p.red=.36;
+    sim(.08);
+    const tickCounter=[p.hp,h.hp,h.exec>0,h.disarmed>0];
+    return {sword,heavy,boss,archer,armedBlue,tickCounter};
+  `);
+  assert.deepEqual(res.sword,[[1,false],[2,false],[3,true],[4,false],[5,false],[6,true]]);
+  assert.deepEqual(res.heavy,[[1,false],[2,true],[3,false],[4,true]]);
+  assert.deepEqual(res.boss,[[1,false],[2,true],[3,false],[4,true]]);
+  assert.deepEqual(res.archer,[[0,false],[0,false],[0,false]]);
+  assert.deepEqual(res.armedBlue,[2,true,true]);
+  assert.deepEqual(res.tickCounter,[100,104,true,true]);
+});
+
+test('raid grapple consumes spools to zero, refuses when empty, refills via addSpools and kills, while G and training stay free',()=>{
+  const res=run(`
+    const startSpools=grappleSpools;
+    start();
+    // E latches and consumes 1 spool in raid.
+    tap('KeyE');
+    const afterFirst=[!!pull,grappleSpools];
+
+    // Drain to 1, latch once to hit 0, then verify E refuses at 0 and never goes negative.
+    pull=null;p.pullCd=0;stamina=100;grappleSpools=1;
+    tap('KeyE');
+    const atZero=[!!pull,grappleSpools];
+    pull=null;p.pullCd=0;stamina=100;
+    tap('KeyE');
+    const refusedAtZero=[!!pull,grappleSpools];
+
+    // G roof climb works at 0 spools and never consumes spools.
+    p.x=0;p.z=19;orbit=0;pull=null;p.pullCd=0;stamina=100;
+    tap('KeyG');
+    const roofAtZero=[!!pull&&!!pull.roof,grappleSpools];
+
+    // addSpools refills up to SPOOL_MAX (6) and ignores non-positive or overflow.
+    const r1=addSpools(2),s1=grappleSpools;
+    const r2=addSpools(10),s2=grappleSpools;
+    const r3=addSpools(1),s3=grappleSpools;
+    const r4=addSpools(-3),s4=grappleSpools;
+
+    // G with full spools still spends 0.
+    pull=null;p.pullCd=0;stamina=100;p.x=0;p.z=19;orbit=0;
+    tap('KeyG');
+    const roofFull=[!!pull&&!!pull.roof,grappleSpools];
+
+    // Killing enemies refills spools (+1 normal, +2 boss, capped at 6).
+    pull=null;grappleSpools=2;
+    const e=enemies[0];damage(e,e.hp+10);
+    const afterMobKill=grappleSpools;
+    grappleSpools=3;
+    damage(wanted,wanted.hp+10);
+    const afterBossKill=grappleSpools;
+
+    // Training mode never consumes spools on KeyE (enter training from ready state).
+    depart();training();
+    const trainStart=grappleSpools;
+    tap('KeyE');
+    const trainAfterE=[!!pull,grappleSpools];
+    return {
+      max:SPOOL_MAX,startSpools,afterFirst,atZero,refusedAtZero,
+      roofAtZero,refills:[[r1,s1],[r2,s2],[r3,s3],[r4,s4]],
+      roofFull,afterMobKill,afterBossKill,trainStart,trainAfterE
+    };
+  `);
+  assert.equal(res.max,6);
+  assert.equal(res.startSpools,6);
+  assert.deepEqual(res.afterFirst,[true,5]);
+  assert.deepEqual(res.atZero,[true,0]);
+  assert.deepEqual(res.refusedAtZero,[false,0]);
+  assert.deepEqual(res.roofAtZero,[true,0]);
+  assert.deepEqual(res.refills,[[2,2],[4,6],[0,6],[0,6]]);
+  assert.deepEqual(res.roofFull,[true,6]);
+  assert.equal(res.afterMobKill,3);
+  assert.equal(res.afterBossKill,5);
+  assert.equal(res.trainStart,6);
+  assert.deepEqual(res.trainAfterE,[true,6]);
+});
+
+test('armor starts equipped only when interactiveLoot is true at depart, soaks damage before HP, and Digit4 powder restores armor',()=>{
+  const res=run(`
+    // Legacy headless depart() keeps p.armor === 0 and exact HP damage.
+    const legacyInit=[interactiveLoot,p.armorTier,p.armorMax,p.armor,armorPowders];
+    start();p.inv=0;p.block=0;hurt(enemies[0],12);
+    const legacyHurt=[p.armor,p.hp];
+
+    // Fresh depart() with interactiveLoot=true grants tier-1 armor (50) and 2 powders.
+    interactiveLoot=true;depart();
+    const tiers=ARMOR_TIERS.map(t=>t.max);
+    const freshInit=[p.armorTier,p.armorMax,p.armor,armorPowders];
+
+    start();enemies=[];
+    const foe=actor(p.x,p.z-2,0,94);
+    // Damage absorbed completely by armor leaves HP untouched.
+    p.inv=0;hurt(foe,30);
+    const afterPartial=[p.armor,p.hp];
+    // Overflow damage breaks remaining 20 armor and carries 15 to HP.
+    p.inv=0;hurt(foe,35);
+    const afterBreak=[p.armor,p.hp];
+
+    // Digit4 starts 1.6s channel; taking a hit interrupts it without spending powder.
+    tap('Digit4');
+    const started=[!!armorJob,armorJob?.left,armorPowders];
+    p.inv=0;hurt(foe,10);
+    const interrupted=[armorJob,armorPowders,p.armor,p.hp];
+
+    // Restart Digit4 and let full ~1.6s channel complete -> +50 armor, -1 powder.
+    tap('Digit4');
+    sim(1.0);
+    const midChannel=[!!armorJob,p.armor,armorPowders];
+    sim(.65);
+    const afterPowder=[armorJob,p.armor,armorPowders];
+
+    // Full armor refuses to spend another powder.
+    tap('Digit4');
+    const refusedFull=[armorJob,armorPowders];
+
+    // Higher tier armor caps powder restore at armorMax.
+    equipArmor(3);p.armor=60;
+    tap('Digit4');sim(1.65);
+    const tier3Cap=[p.armorTier,p.armorMax,p.armor,armorPowders];
+    return {
+      legacyInit,legacyHurt,tiers,freshInit,afterPartial,afterBreak,
+      started,interrupted,midChannel,afterPowder,refusedFull,tier3Cap
+    };
+  `);
+  assert.deepEqual(res.legacyInit,[false,0,0,0,0]);
+  assert.deepEqual(res.legacyHurt,[0,88]);
+  assert.deepEqual(res.tiers,[0,50,75,100,125]);
+  assert.deepEqual(res.freshInit,[1,50,50,2]);
+  assert.deepEqual(res.afterPartial,[20,100]);
+  assert.deepEqual(res.afterBreak,[0,85]);
+  assert.deepEqual(res.started,[true,1.6,2]);
+  assert.deepEqual(res.interrupted,[null,2,0,75]);
+  assert.deepEqual(res.midChannel,[true,0,2]);
+  assert.deepEqual(res.afterPowder,[null,50,1]);
+  assert.deepEqual(res.refusedFull,[null,1]);
+  assert.deepEqual(res.tier3Cap,[3,100,100,0]);
+});
+
+test('delta search reveal respects per-rarity timings, scans sequentially, reports slot sizes, and triggers red banner',()=>{
+  const res=run(`
+    interactiveLoot=true;enemies=[];
+    p.x=0;p.z=-21;interact();sim(.7);
+    const c=lootChest;
+    c.items=[
+      {name:'松烟墨',price:55,rarity:0,shown:false,taken:false},
+      {name:'云锦缎匹',price:140,rarity:1,shown:false,taken:false},
+      {name:'云岚传国玉玺',price:1200,rarity:4,shown:false,taken:false}
+    ];
+    c.meds=0;c.armor=0;c.reveal=0;c.revealLeft=REVEAL_TIME[0];c.peak=0;
+    $('redBanner').hidden=true;$('redBanner').textContent='';
+    renderLoot();
+
+    const sizes=[
+      itemSize({name:'松烟墨'}),
+      itemSize({name:'云锦缎匹'}),
+      itemSize({name:'玄铁重剑谱'}),
+      itemSize({name:'云岚传国玉玺'})
+    ];
+    const cls0=$('lootList').children.map(el=>el.className);
+    const shown0=c.items.map(i=>i.shown);
+
+    // After 0.30s (>0.28 white), only white is shown; blue is now scanning.
+    sim(.3);
+    const shown1=c.items.map(i=>i.shown);
+    const cls1=$('lootList').children[1].className;
+    const redHidden1=$('redBanner').hidden;
+
+    // After 0.40s (>0.36 blue), white+blue shown; red (2x2) is now scanning.
+    sim(.4);
+    const shown2=c.items.map(i=>i.shown);
+    const cls2=$('lootList').children[2].className;
+    const redHidden2=$('redBanner').hidden;
+
+    // After 0.70s (<1.35 red), red is still unrevealed.
+    sim(.7);
+    const shownMidRed=c.items.map(i=>i.shown);
+    const redHiddenMid=$('redBanner').hidden;
+
+    // After 0.75s more (total 1.45s > 1.35 red), red reveals and raises the banner.
+    sim(.75);
+    const shown3=c.items.map(i=>i.shown);
+    const redBanner=[$('redBanner').hidden,$('redBanner').textContent];
+    return {
+      times:REVEAL_TIME,sizes,cls0,shown0,shown1,cls1,redHidden1,
+      shown2,cls2,redHidden2,shownMidRed,redHiddenMid,shown3,redBanner
+    };
+  `);
+  assert.deepEqual(res.times,[.28,.36,.65,1,1.35]);
+  assert.deepEqual(res.sizes,[[1,1],[2,1],[1,2],[2,2]]);
+  assert.match(res.cls0[0],/scan now/);
+  assert.match(res.cls0[1],/w2.*scan/);
+  assert.doesNotMatch(res.cls0[1],/\bnow\b/);
+  assert.match(res.cls0[2],/w2 h2 scan/);
+  assert.deepEqual(res.shown0,[false,false,false]);
+  assert.deepEqual(res.shown1,[true,false,false]);
+  assert.match(res.cls1,/w2 scan now/);
+  assert.equal(res.redHidden1,true);
+  assert.deepEqual(res.shown2,[true,true,false]);
+  assert.match(res.cls2,/w2 h2 scan now/);
+  assert.equal(res.redHidden2,true);
+  assert.deepEqual(res.shownMidRed,[true,true,false]);
+  assert.equal(res.redHiddenMid,true);
+  assert.deepEqual(res.shown3,[true,true,true]);
+  assert.equal(res.redBanner[0],false);
+  assert.match(res.redBanner[1],/大红出货.*云岚传国玉玺/);
+});
+
+test('safe box enforces 2-slot cap across chest and bag swaps, tracks haulTotal, and survives death or timeout',()=>{
+  const res=run(`
+    interactiveLoot=true;enemies=[];
+    interact();sim(.7);
+    const c=lootChest;
+    c.items=[
+      {name:'松烟墨',price:55,rarity:0,shown:true,taken:false},
+      {name:'青霜玉佩',price:140,rarity:1,shown:true,taken:false},
+      {name:'鎏金瑞兽盏',price:260,rarity:2,shown:true,taken:false},
+      {name:'玄铁重剑谱',price:550,rarity:3,shown:true,taken:false}
+    ];
+    c.meds=0;c.armor=0;c.reveal=4;
+
+    // Stow from chest directly into safe box, and take another item to bag.
+    const fromChest=takeToSafe(1);
+    const toBag=takeLoot(0);
+    const haul1=[safeBox.length,safeTotal(),bag.length,total(),haulTotal()];
+
+    // Fill 2nd safe slot from chest; 3rd cheaper item rejected, pricier item swaps cheapest back to chest.
+    const fill2=takeToSafe(2);
+    const rejectCheap=bagToSafe(0);
+    const swapFromChest=takeToSafe(3);
+    const afterChestSwap={
+      safePrices:safeBox.map(x=>x.price),
+      returnedToChest:{name:c.items[3].name,price:c.items[3].price,taken:c.items[3].taken}
+    };
+    closeLoot();
+
+    // Retrieve from safe to bag; refuse when bag is full.
+    const retrieveOk=safeToBag(0);
+    const afterRetrieve=[safeBox.length,bag.length];
+    bag.push({name:'a',price:10,rarity:0},{name:'b',price:20,rarity:0});
+    const retrieveFull=safeToBag(0);
+    bag.pop();bag.pop();
+
+    // protectBest moves the highest-value eligible bag item into safe box, then returns false when optimal.
+    bag=[{name:'素银簪',price:60,rarity:0},{name:'云岚传国玉玺',price:1200,rarity:4}];
+    safeBox=[{name:'鎏金瑞兽盏',price:260,rarity:2},{name:'玄铁重剑谱',price:550,rarity:3}];
+    const pb1=protectBest();
+    const pb2=protectBest();
+    const afterPB=[safeBox.map(x=>x.price),bag.map(x=>x.price),total(),safeTotal(),haulTotal()];
+
+    // Death (pause('lost')) banks safeTotal() while losing bag.
+    pause('lost');
+    const afterDeath=[mode,bank,earned];
+    return {
+      cap:SAFE_CAP,fromChest,toBag,haul1,fill2,rejectCheap,swapFromChest,
+      afterChestSwap,retrieveOk,afterRetrieve,retrieveFull,pb1,pb2,afterPB,afterDeath
+    };
+  `);
+  assert.equal(res.cap,2);
+  assert.equal(res.fromChest,true);
+  assert.equal(res.toBag,true);
+  assert.deepEqual(res.haul1,[1,140,1,55,195]);
+  assert.equal(res.fill2,true);
+  assert.equal(res.rejectCheap,false);
+  assert.equal(res.swapFromChest,true);
+  assert.deepEqual(res.afterChestSwap,{
+    safePrices:[550,260],
+    returnedToChest:{name:'青霜玉佩',price:140,taken:false}
+  });
+  assert.equal(res.retrieveOk,true);
+  assert.deepEqual(res.afterRetrieve,[1,2]);
+  assert.equal(res.retrieveFull,false);
+  assert.equal(res.pb1,true);
+  assert.equal(res.pb2,false);
+  assert.deepEqual(res.afterPB,[[1200,550],[60,260],320,1750,2070]);
+  assert.deepEqual(res.afterDeath,['lost',1750,1750]);
+
+  // Timeout also banks safe box while losing regular bag.
+  const timeoutRes=run(`
+    start();enemies=[];
+    bag=[{name:'松烟墨',price:70,rarity:0}];
+    safeBox=[{name:'血玉麒麟佩',price:1250,rarity:4}];
+    clock=deadline-.02;sim(.05);
+    return [mode,bank,earned,$('headline').textContent];
+  `);
+  assert.deepEqual(timeoutRes,['lost',1250,1250,'撤离超时']);
+});
+
+test('lever extraction arms patrols, opens for 1.8s channel, and closes on expiry',()=>{
+  const res=run(`
+    start();
+    bag=[{name:'青霜玉佩',price:140,rarity:1}];
+    safeBox=[{name:'玄铁重剑谱',price:550,rarity:3}];
+
+    // Idle lever exit refuses interaction.
+    p.x=LEVER_EXIT.x;p.z=LEVER_EXIT.z;interact();
+    const idleBlocked=[job,lever.phase,nearby()===LEVER_EXIT];
+
+    // Pull switch at (-22,-11) -> arming for 12s and redirects nearby non-boss patrols.
+    const nearPatrols=enemies.filter(e=>!e.boss&&Math.min(dist(e,LEVER_SWITCH),dist(e,LEVER_EXIT))<=26);
+    const oldHomes=nearPatrols.map(e=>[e.home.x,e.home.z]);
+    p.x=LEVER_SWITCH.x;p.z=LEVER_SWITCH.z;interact();
+    const movedCount=nearPatrols.filter((e,i)=>e.home.x!==oldHomes[i][0]||e.home.z!==oldHomes[i][1]).length;
+    const afterPull=[lever.phase,lever.timer,movedCount>0&&movedCount<=3];
+
+    // Exit stays blocked while arming.
+    p.x=LEVER_EXIT.x;p.z=LEVER_EXIT.z;interact();
+    const armingBlocked=job;
+
+    // After 12s -> open for 45s; interact starts 1.8s extraction channel and completes.
+    enemies=[];
+    sim(12.1);
+    const leverOpened=[lever.phase,lever.timer>44&&lever.timer<=45];
+    interact();
+    const chanDur=job?.dur;
+    sim(1.9);
+    const extracted=[mode,lastExtract,bank,earned,extracts];
+    return {idleBlocked,afterPull,armingBlocked,leverOpened,chanDur,extracted};
+  `);
+  assert.deepEqual(res.idleBlocked,[null,'idle',true]);
+  assert.deepEqual(res.afterPull,['arming',12,true]);
+  assert.equal(res.armingBlocked,null);
+  assert.deepEqual(res.leverOpened,['open',true]);
+  assert.equal(res.chanDur,1.8);
+  assert.deepEqual(res.extracted,['won','lever',690,690,1]);
+
+  // Leaving the gate open for 45s closes it back to idle and cancels an active channel.
+  const expireRes=run(`
+    start();enemies=[];
+    bag=[{name:'青霜玉佩',price:140,rarity:1}];
+    p.x=LEVER_SWITCH.x;p.z=LEVER_SWITCH.z;interact();
+    sim(12.1);
+    p.x=LEVER_EXIT.x;p.z=LEVER_EXIT.z;
+    sim(44.5);
+    interact();
+    const started=!!job;
+    sim(.8);
+    return [started,lever.phase,job,mode];
+  `);
+  assert.deepEqual(expireRes,[true,'idle',null,'run']);
+});
+
+test('drop-bag exit keeps only safe box and bounty while normal exit banks bag, safe box and bounty',()=>{
+  const dropRes=run(`
+    start();enemies=[];
+    bag=[{name:'鎏金瑞兽盏',price:260,rarity:2}];
+    safeBox=[{name:'赤霄天命图',price:1420,rarity:4}];
+    collected=1; // 100两 wind seal bounty
+    p.x=DROP_EXIT.x;p.z=DROP_EXIT.z;interact();
+    const dur=job?.dur;
+    sim(1.6);
+    return [dur,mode,lastExtract,bag.length,dropped.length,dropped[0]?.price,earned,bank,extracts];
+  `);
+  assert.deepEqual(dropRes,[1.5,'won','drop',0,1,260,1520,1520,1]);
+
+  const normalRes=run(`
+    start();enemies=[];
+    bag=[{name:'玄铁重剑谱',price:550,rarity:3}];
+    safeBox=[{name:'云岚传国玉玺',price:1300,rarity:4}];
+    kills=3; // 140两 kill bounty
+    p.x=exits[0].x;p.z=exits[0].z;interact();
+    const dur=job?.dur;
+    sim(3.1);
+    return [dur,mode,lastExtract,bag.length,safeBox.length,earned,bank,extracts];
+  `);
+  assert.deepEqual(normalRes,[3,'won','normal',1,1,1990,1990,1]);
+});
+
+test('raid settlement report renders grades, rarity pills, safe box summary and embeds bagHTML',()=>{
+  const res=run(`
+    // 1) Normal win with S grade (>=2000 score).
+    start();enemies=[];
+    bag=[{name:'玄铁重剑谱',price:550,rarity:3},{name:'松烟墨',price:55,rarity:0}];
+    safeBox=[{name:'云岚传国玉玺',price:1300,rarity:4}];
+    kills=3;
+    const expectedBag=bagHTML();
+    p.x=exits[0].x;p.z=exits[0].z;interact();sim(3.1);
+    const winHTML=$('info').innerHTML;
+
+    // 2) Drop-bag win caps S grade down to A and notes dropped items.
+    depart();start();enemies=[];
+    bag=[{name:'鎏金瑞兽盏',price:260,rarity:2}];
+    safeBox=[{name:'赤霄天命图',price:1420,rarity:4},{name:'云岚传国玉玺',price:1300,rarity:4}];
+    p.x=DROP_EXIT.x;p.z=DROP_EXIT.z;interact();sim(1.6);
+    const dropHTML=$('info').innerHTML;
+
+    // 3) Death with high-value safe box (>=800 -> B) vs low-value safe box (<800 -> C).
+    depart();start();enemies=[];
+    bag=[{name:'松烟墨',price:60,rarity:0}];
+    safeBox=[{name:'云岚传国玉玺',price:1200,rarity:4}];
+    const lostBag=bagHTML();
+    pause('lost');
+    const lostB=$('info').innerHTML;
+
+    depart();start();enemies=[];
+    bag=[{name:'松烟墨',price:60,rarity:0}];
+    safeBox=[{name:'青霜玉佩',price:140,rarity:1}];
+    pause('lost');
+    const lostC=$('info').innerHTML;
+
+    return {
+      win:{
+        gradeS:winHTML.includes('repGrade gS'),
+        pills:['白 ×1','蓝 ×0','紫 ×0','金 ×1','红 ×1'].every(s=>winHTML.includes(s)),
+        safeInfo:winHTML.includes('安全箱保护')&&winHTML.includes('1300 两')&&winHTML.includes('云岚传国玉玺'),
+        embedsBagHTML:winHTML.includes(expectedBag)
+      },
+      drop:{
+        cappedA:dropHTML.includes('repGrade gA')&&!dropHTML.includes('repGrade gS'),
+        dropLine:dropHTML.includes('丢包舍弃 260 两')&&dropHTML.includes('鎏金瑞兽盏'),
+        embedsEmptyBag:dropHTML.includes('<b>背包：</b>空')
+      },
+      lostB:{
+        gradeB:lostB.includes('repGrade gB'),
+        lossAndSafe:lostB.includes('损失 60 两')&&lostB.includes('安全箱保护')&&lostB.includes('1200 两'),
+        embedsBagHTML:lostB.includes(lostBag),
+        onlySafeInPills:lostB.includes('白 ×0')&&lostB.includes('红 ×1')
+      },
+      lostC:{
+        gradeC:lostC.includes('repGrade gC')
+      }
+    };
+  `);
+  assert.deepEqual(res.win,{gradeS:true,pills:true,safeInfo:true,embedsBagHTML:true});
+  assert.deepEqual(res.drop,{cappedA:true,dropLine:true,embedsEmptyBag:true});
+  assert.deepEqual(res.lostB,{gradeB:true,lossAndSafe:true,embedsBagHTML:true,onlySafeInPills:true});
+  assert.deepEqual(res.lostC,{gradeC:true});
+});

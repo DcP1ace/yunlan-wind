@@ -734,6 +734,82 @@ button{border-radius:1px;background:#091922a6}
         .lootTake,.lootFoot button{min-height:44px}
         #zoneBanner{top:47%;padding:6px 18px;font-size:14px}
       }
+      /* Naraka-style combat: armor bar, red counter, finisher prompt. */
+      #armorWrap small{display:block;font-size:12px;letter-spacing:.08em}
+      .armorMeter{position:relative;height:7px;margin:3px 0 4px;border-color:#bfe8ff77;overflow:hidden}
+      .armorMeter i{transition:width .09s linear;background:#e5e7eb}
+      .armorMeter::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--seg,50%) - 2px),#070f17 calc(var(--seg,50%) - 2px),#070f17 var(--seg,50%))}
+      #armorWrap.flash .armorMeter{box-shadow:0 0 10px #7dd3fc}
+      #cmd #counterCmd,#touch #counterBtn{color:#ffb0b4;border-color:#ff5252aa;background:linear-gradient(135deg,#3a1118de,#1b121cf0)}
+      #cmd #counterCmd.hot{background:linear-gradient(135deg,#ff4d5a,#ff9b6a);color:#1b090c;box-shadow:0 0 16px #ff3b3088}
+      #cmd #armorBtn{color:#8be4ff;border-color:#38bdf899}
+      #cmd #lineBtn.empty{opacity:.6;color:#fca5a5;border-color:#ef444488}
+      #use.finisher{background:linear-gradient(90deg,#521015f2,#9e1c24e6);border-color:#ff7b7b;color:#fff0d1;animation:redPulse 1s ease-in-out infinite}
+      /* Delta-style container grid, spinning search, safe box, haul HUD and raid report. */
+      #lootCard{width:min(580px,96vw)}
+      #lootList{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(96px,auto);grid-auto-flow:dense;gap:6px;padding:6px;border:1px solid #d5ae6a33;background:#050e15b0}
+      .lootCell{flex-direction:column;align-items:stretch;justify-content:space-between;gap:3px;padding:7px 8px 7px 10px;min-width:0}
+      .lootCell.w2{grid-column:span 2}.lootCell.h2{grid-row:span 2}
+      .lootCell .lootBadge{align-self:flex-start;font-size:11px;padding:1px 5px}
+      .lootCell .lootName{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+      .lootCell.w2 .lootName,.lootCell.h2 .lootName{font-size:16px}
+      .lootCell.w2.h2 .lootName{font-size:19px;font-family:KaiTi,serif}
+      .lootCell .lootBar{margin-top:2px}
+      .lootWide{grid-column:1/-1}
+      .lootDim{position:absolute;top:3px;right:5px;font:600 10px monospace;color:#cbd5e177;pointer-events:none}
+      .lootBtns{display:flex;gap:4px}
+      .lootBtns .lootTake{flex:1;min-width:0;padding:5px 4px;font-size:12px}
+      .lootSafeBtn{flex-shrink:0;padding:5px 6px;font-size:12px;color:#fde68a;border-color:#fbbf2499;background:#2a1d08cc}
+      .lootSafeBtn.hot{background:linear-gradient(135deg,#b45309,#7c2d12);color:#fff7d6;box-shadow:0 0 10px #fbbf2466}
+      .lootQueue{margin:auto 0;text-align:center;font-size:12px;color:#7b8a99;letter-spacing:.08em}
+      .lootSlot.scan{background:repeating-linear-gradient(135deg,#0d1b24f0 0 8px,#112430f0 8px 16px)}
+      .lootSlot.scan.now{border-color:#fde68a66;--rc:#fde68a;box-shadow:inset 0 0 14px #38bdf833}
+      .lootSlot.scan.now .lootQueue{color:#fde68a}
+      .scanWrap{position:relative;width:38px;height:38px;margin:2px auto 0;display:grid;place-items:center}
+      .scanRing{position:absolute;inset:0;border-radius:50%;border:2px solid #38bdf833;border-top-color:#fde68a;border-right-color:#38bdf8;animation:scanSpin .7s linear infinite}
+      .scanLens{width:12px;height:12px;border-radius:50%;border:2px solid #ffe6a8;position:relative;box-shadow:0 0 8px #38bdf8aa;animation:magOrbit .9s linear infinite}
+      .scanLens::after{content:"";position:absolute;width:7px;height:2px;background:#ffe6a8;right:-6px;bottom:-3px;transform:rotate(45deg)}
+      @keyframes scanSpin{to{transform:rotate(360deg)}}
+      @keyframes magOrbit{0%{transform:translate(0,-5px)}25%{transform:translate(5px,0)}50%{transform:translate(0,5px)}75%{transform:translate(-5px,0)}100%{transform:translate(0,-5px)}}
+      .lootSlot.pop{animation:popReveal .45s ease-out}
+      .lootSlot.r3.pop{animation:goldPop .8s ease-out}
+      .lootSlot.r4.pop{animation:redPop 1s ease-out,redPulse 1.6s ease-in-out 1s infinite}
+      @keyframes popReveal{0%{transform:scale(.94);filter:brightness(1.8)}100%{transform:none;filter:none}}
+      @keyframes goldPop{0%{transform:scale(.9);filter:brightness(2.4) saturate(1.5);box-shadow:0 0 40px #fbbf24}100%{transform:none;filter:none}}
+      @keyframes redPop{0%{transform:scale(.86);filter:brightness(2.8) saturate(1.6);box-shadow:0 0 60px #ef4444,0 0 30px #fbbf24}35%{transform:scale(1.05)}100%{transform:none;filter:none}}
+      #lootModal.redFlash{animation:redBloom .8s ease-out}
+      @keyframes redBloom{0%{background:radial-gradient(circle at 50% 50%,#ef4444aa,#fbbf2444 45%,#040d14c4)}100%{background:radial-gradient(circle at 50% 50%,#07141c66,#040d14c4)}}
+      #redBanner{position:relative;overflow:hidden;margin:0 0 10px;padding:7px 14px;text-align:center;font:700 17px KaiTi,serif;letter-spacing:.14em;color:#fff4cc;border:1px solid #fbbf24cc;background:linear-gradient(105deg,#5a0b12,#b91c1c 45%,#92400e 80%,#450a0a);box-shadow:0 0 24px #ef4444aa;text-shadow:0 0 10px #fbbf24}
+      #redBanner::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#fde68a88 48%,transparent 70%);transform:translateX(-120%);animation:lootShimmer 1.5s ease-in-out infinite}
+      #lootSafe,#safeSection{margin:8px 0 4px;padding:7px 9px;border:1px solid #fbbf2466;background:#0a1822cc}
+      .safeHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:#fde68a}
+      .safeHead button{padding:3px 8px;font-size:11px;border-color:#fbbf2488;color:#fde68a}
+      .safeSlots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+      .safeSlot{--rc:#fbbf24;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:32px;padding:5px 8px;font-size:12px;color:#7b8a99;border:1px dashed #64748b66;background:#071119aa}
+      .safeSlot.filled{border-style:solid;border-color:var(--rc);color:var(--rc);background:#10202be6}
+      .safeSlot.r0{--rc:#e5e7eb}.safeSlot.r1{--rc:#38bdf8}.safeSlot.r2{--rc:#c084fc}.safeSlot.r4{--rc:#ef4444;box-shadow:0 0 10px #ef444455}
+      .safeSlot button{flex-shrink:0;padding:3px 7px;font-size:11px}
+      .safeNote{display:block;margin:6px 0 2px;font-size:11px;color:#9eb5bf}
+      .bagChip[title]{cursor:pointer}
+      #haul{font-size:12px;color:#fde68a;letter-spacing:.02em;text-shadow:0 1px 4px #000}
+      #leverHud{font-size:12px;color:#fcd34d}#leverHud[data-open="1"]{color:#86efac}
+      #panel.raidReport{width:min(540px,94vw);text-align:left}
+      #info .repLine,#info .repMeta,#info .repGrid>span{display:block}
+      #info .repTop{display:flex;align-items:center;gap:12px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #dfb77255}
+      #info .repGrade{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;font:900 30px Georgia,serif;border:2px solid currentColor;background:#08131ccc}
+      #info .repGrade.gS{color:#fbbf24;border-color:#ef4444;box-shadow:0 0 22px #ef4444aa,inset 0 0 12px #fbbf2444}
+      #info .repGrade.gA{color:#c084fc;box-shadow:0 0 14px #c084fc66}#info .repGrade.gB{color:#38bdf8}#info .repGrade.gC{color:#cbd5e1}
+      #info .repMeta b{display:block;font-size:16px;color:#ffebbd}#info .repMeta small{font-size:12px;color:#cbd5e1}
+      #info .repGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+      #info .repGrid>span{padding:6px 8px;text-align:center;border:1px solid #d5ae6a44;background:#0a1721cc}
+      #info .repGrid small{display:block;font-size:11px;color:#9eb5bf}#info .repGrid b{font-size:15px;color:#fff3d6}
+      #info .repPills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+      #info .repPill{display:inline-block;padding:1px 8px;font-size:12px;color:#64748b;border:1px solid #64748b55;background:#08121acc}
+      #info .repPill.on.r0{color:#e5e7eb;border-color:#e5e7eb}#info .repPill.on.r1{color:#38bdf8;border-color:#38bdf8}#info .repPill.on.r2{color:#c084fc;border-color:#c084fc}
+      #info .repPill.on.r3{color:#fbbf24;border-color:#fbbf24;box-shadow:0 0 8px #fbbf2444}#info .repPill.on.r4{color:#ef4444;border-color:#ef4444;box-shadow:0 0 12px #ef444477;font-weight:700}
+      #info .repLine{margin:4px 0;padding:4px 8px;font-size:12px;line-height:1.6;border-left:3px solid #dfb77266;background:#09151fcc}
+      #info .repSafe{border-left-color:#fbbf24}#info .repDrop{border-left-color:#38bdf8;color:#7dd3fc}
+      @media(max-width:520px){#lootList{grid-template-columns:repeat(2,minmax(0,1fr))}#info .repGrid{grid-template-columns:1fr}}
       </style>
   </head>
   <body>
@@ -762,19 +838,20 @@ button{border-radius:1px;background:#091922a6}
 </section>
 <section id="radar" hidden>
 <canvas id="map" width="240" height="240"></canvas>
-<div id="bag"></div><div id="blessing" style="font-size:12px;color:#93ffe9"></div><small>金 · 箱　红 · 敌　绿 · 撤</small>
+<div id="bag"></div><div id="haul"></div><div id="leverHud"></div><div id="blessing" style="font-size:12px;color:#93ffe9"></div><small>金 · 箱　红 · 敌　绿 · 撤　橙 · 拉闸　青 · 丢包</small>
 <button id="north" style="display:block;width:100%;font-size:12px;margin-top:4px;padding:5px;background:#f4db93;color:#17232b">北行 · 藏锋寺</button>
 </section>
-<div id="cmd" hidden><button id="lineBtn">E 飞索</button><button id="roofBtn">G 登檐</button><button id="leap">空格 跳跃</button><button id="heavy">K 蓄力</button><button id="focusBtn">X 锁敌</button><button id="launchBtn" title="U 挑飞，按住斩空中追击">U 挑飞</button><button id="med"></button></div>
+<div id="cmd" hidden><button id="lineBtn">E 飞索</button><button id="roofBtn">G 登檐</button><button id="leap">空格 跳跃</button><button id="heavy">K 蓄力</button><button id="focusBtn">X 锁敌</button><button id="launchBtn" title="U 挑飞，按住斩空中追击">U 挑飞</button><button id="counterCmd" title="Z / 鼠标中键 红光振刀，克制敌方蓝霸体">Z 振刀</button><button id="armorBtn" hidden></button><button id="med"></button></div>
 <button hidden id="use"></button><div id="notice"></div>
       <div id="moveGuide" hidden><div id="nextArt"></div><div id="moveSequence"></div></div><div id="trialTools" hidden><button id="retryMove">重置</button><button id="swapTarget">换木桩</button></div><div id="tips"></div>
       <div id="stick"><div id="knob"></div></div>
       <div id="touch">
         <button id="dodge">闪</button><button id="guard">架</button
-        ><button id="ult">破</button><button id="hit" class="on">斩</button>
+        ><button id="counterBtn">振</button><button id="ult">破</button><button id="hit" class="on">斩</button>
       </div>
       <footer>
         <div id="stats">
+          <div id="armorWrap" hidden><small id="armorText"></small><div class="meter armorMeter"><i id="armor"></i></div></div>
           <span id="hpText"></span>
           <div class="meter"><i id="hp"></i></div>
           <div class="meter" style="height: 5px"><i id="qi"></i></div>
@@ -798,9 +875,10 @@ button{border-radius:1px;background:#091922a6}
    <canvas id="bigMap" width="480" height="480" aria-label="点选行走目标"></canvas>
    <div class="charter">
     <small>点击地图行走 · 移动键接管</small>
-    <p>白 / 蓝 / 紫 / 金 / 红 宝箱品阶　绿框 撤离<br>红金虚线圈 高物资区 · 青菱 风印</p>
+    <p>白 / 蓝 / 紫 / 金 / 红 宝箱品阶　绿框 撤离<br>橙 机关拉闸 → 金框 烽火暗闸（1.8 秒撤离）<br>青框 丢包密道（1.5 秒 · 只保安全箱）<br>红金虚线圈 高物资区 · 青菱 风印</p>
     <div class="routes"><button id="lootRoute">最近宝箱</button><button id="huntRoute">讨伐镇山将</button><button id="iceRoute">前往听雪岭</button><button id="exitRoute"></button></div>
     <h3 id="carried"></h3><p id="contents"></p>
+    <div id="safeSection"></div>
     <small>悬赏 · 成功撤离结算</small>
     <p id="orders"></p>
    </div>
@@ -811,7 +889,9 @@ button{border-radius:1px;background:#091922a6}
  <section id="lootCard" role="dialog" aria-label="搜刮物资">
   <div class="lootHead"><div><strong id="lootTitle"></strong><small id="lootSub"></small></div><button id="lootClose" title="Esc 关闭">关闭 ×</button></div>
   <div id="lootStats"><span id="lootBagInfo"></span><span id="lootTally"></span></div>
+  <div id="redBanner" hidden></div>
   <div id="lootList"></div>
+  <div id="lootSafe"></div>
   <div id="lootHint"></div>
   <div class="lootFoot"><button id="lootAll" class="on">一键全拿 (F / 空格)</button><button id="lootLeave">关闭 (Esc)</button></div>
  </section>
@@ -2202,10 +2282,10 @@ function frost(h, step, swing, turn, o, t, m,action) {
               0.316 + (m===1?.65:.41)*swing
             );
             elbow = loc(0.442, 1.222 + 0.17 * swing, 0.065 + 0.22 * swing);
-            if (o.block > 0) hand = loc(0.31, 1.389, 0.41);
+            if (o.block > 0 || o.red > 0) hand = loc(0.31, 1.389, 0.41);
             if(heldHeavy){hand=loc(.59,1.43+.21*charge,-.14);elbow=loc(.52,1.28,-.26)}
           }
-          if(action&&o.block<=0){
+          if(action&&o.block<=0&&!(o.red>0)){
             let point=s>0?action.grip:action.left;
             hand=loc(...point);
             let bone=sub(hand,up),length=hypot(...bone);
@@ -2276,8 +2356,8 @@ function frost(h, step, swing, turn, o, t, m,action) {
             );
           if (s === 1) {
             let angle = turn * 1.56,
-              axis = action&&o.block<=0?action.axis:unit(
-                o.block > 0
+              axis = action&&o.block<=0&&!(o.red>0)?action.axis:unit(
+                o.block > 0 || o.red > 0
                   ? [-0.95, 0.62, 0.015]
                   : swing > 0.005
                     ? o.plunge ? [.05,-.86,.48] : m===1 ? [.14,.04,1] : [sin(angle),.16 + turn*.36,cos(angle)+.06]
@@ -2623,7 +2703,7 @@ function frost(h, step, swing, turn, o, t, m,action) {
                 rod(tip, rt(tip, 0, 0, 0.13), 0.03, 0.002, o.wind < 0.44 ? 0xffd27a : 0xff7b28, 4);
               }
             }
-            if (s == 1 && kind !== 1) {
+            if (s == 1 && kind !== 1 && !(o.disarmed > 0)) {
               let axis = unit(
                 o.block > 0
                   ? [-0.95, 0.62, 0.015]
@@ -2741,9 +2821,56 @@ const exits=[
  {x:-21,z:19,name:'西渡口',gate:true}, {x:22,z:-21,name:'北山门',gate:true},
  {x:-53,z:-52,name:'雪关',gate:true}, {x:52,z:52,name:'芦洲码头',gate:true}
 ];
+// Special extractions stay out of exits[]: the evac button and its routing only know the four gates.
+// All three sit 30m+ from the spawn, its chest and the west-ferry route.
+const LEVER_SWITCH={x:-22,z:-11,name:'烽火机关台',lever:true};
+const LEVER_EXIT={x:-30,z:-22,name:'烽火暗闸',gate:true,kind:'lever'};
+const DROP_EXIT={x:32,z:28,name:'丢包密道',gate:true,kind:'drop'};
+const specialExits=[LEVER_EXIT,DROP_EXIT,LEVER_SWITCH];
+const LEVER_ARM=12,LEVER_OPEN=45,LEVER_CHANNEL=1.8,DROP_CHANNEL=1.5,SAFE_CAP=2;
+// The safe box survives death; lastExtract/dropped describe how the raid ended for the report.
+let safeBox=[],lever={phase:'idle',timer:0},lastExtract='normal',dropped=[],safeMsg='';
+let hudHaul=-1,hudSafe=-1,hudLever=null;
 // Browsers get the loot page; the DOM-less test harness keeps one-item auto loot.
 let interactiveLoot = typeof document.body?.nodeType === 'number';
-let lootChest=null, lootRev=0, lootBar=null, lootZone=null, zoneBanner=0, zoneSeen={}, messageColor='';
+// Armor soaks hits before HP. Only real browsers start a raid wearing any, so headless HP maths stay exact.
+const ARMOR_TIERS=[
+ {name:'无甲',short:'无',max:0,color:'#64748b',hex:0x64748b,segs:1},
+ {name:'白甲 · 粗布甲',short:'白甲',max:50,color:'#e5e7eb',hex:0xd9dee6,segs:2},
+ {name:'蓝甲 · 精钢甲',short:'蓝甲',max:75,color:'#38bdf8',hex:0x38bdf8,segs:3},
+ {name:'紫甲 · 天蚕甲',short:'紫甲',max:100,color:'#c084fc',hex:0xc084fc,segs:4},
+ {name:'金甲 · 镇山甲',short:'金甲',max:125,color:'#fbbf24',hex:0xfbbf24,segs:5}
+];
+const POWDER_MAX=4,SPOOL_MAX=6,POWDER_TIME=1.6;
+let armorPowders=0,armorJob=null,armorFlash=0,grappleSpools=SPOOL_MAX;
+function equipArmor(tier){
+ const cfg=ARMOR_TIERS[clamp(tier|0,0,4)];
+ p.armorTier=ARMOR_TIERS.indexOf(cfg);p.armorMax=p.armor=cfg.max;
+}
+function addSpools(n){
+ if(!raid||dojo||grappleSpools>=SPOOL_MAX||!(n>0))return 0;
+ let got=min(n,SPOOL_MAX-grappleSpools);grappleSpools+=got;return got;
+}
+function useArmorPowder(){
+ if(!raid||mode!=='run'||armorJob||job||pull||p.plunge||p.dash>0)return;
+ if(p.armorMax<=0)return say('尚未穿甲 · 搜箱获取护甲',.9);
+ if(armorPowders<=0)return say('没有护甲粉了',.8);
+ if(p.armor>=p.armorMax)return say('护甲已满',.7);
+ route=null;heavyInput=heldHeavy=false;charge=0;
+ armorJob={left:POWDER_TIME};
+ tone(360,540,.16,.035,'triangle');
+ say('打甲中 · 可缓步移动',1.2,'#7dd3fc');
+}
+function stepArmorJob(dt){
+ if(!armorJob)return;
+ if((armorJob.left-=dt)>0)return;
+ armorJob=null;
+ if(armorPowders<=0||p.armorMax<=0)return;
+ armorPowders--;p.armor=min(p.armorMax,p.armor+50);armorFlash=.3;
+ sparks(p,ARMOR_TIERS[p.armorTier].hex,16);tone(440,880,.24,.045,'triangle');
+ say('护甲修复 +50',1.1,ARMOR_TIERS[p.armorTier].color);
+}
+let lootChest=null, lootRev=0, lootBar=null, lootPct=-1, lootZone=null, zoneBanner=0, zoneSeen={}, messageColor='';
 const RARITY=[
  {label:'凡品',short:'白',color:'#e5e7eb',hex:0xd9dee6},
  {label:'良品',short:'蓝',color:'#38bdf8',hex:0x38bdf8},
@@ -2766,7 +2893,18 @@ const CHEST_WEIGHTS=[
  [[10,36,36,14,4],[0,26,44,24,6],[0,8,40,38,14],[0,0,22,48,30]]
 ];
 const DROP_WEIGHTS=[[60,30,9,1,0],[45,38,14,3,0],[15,35,34,14,2],[0,0,25,50,25]];
-const REVEAL_TIME=[.22,.26,.34,.46,.6];
+// Seconds of spinning search per rarity. The spawn chest never rolls red, so two golds still finish in 2s.
+const REVEAL_TIME=[.28,.36,.65,1,1.35];
+// Container footprints [cols, rows]; kept off item objects so swapped chest items keep their shape.
+const ITEM_SIZE={
+ '檀木算盘':[2,1],
+ '云锦缎匹':[2,1],'鎏银护腕':[1,2],'寒江钓雪图':[2,1],
+ '鎏金瑞兽盏':[1,2],'紫电剑鞘':[1,2],'天蚕软甲片':[2,2],'踏风轻功残卷':[2,1],'凤鸣冰弦琴':[2,2],
+ '玄铁重剑谱':[1,2],'金缕玉衣残片':[2,2],'龙渊古剑匣':[2,1],'天工机关核心':[2,2],
+ '云岚传国玉玺':[2,2],'霜翎绝世剑典':[1,2],'血玉麒麟佩':[1,2],'太古凤羽令':[2,2],'赤霄天命图':[2,2]
+};
+const ONE_CELL=[1,1];
+function itemSize(it){return ITEM_SIZE[it?.name]||ONE_CELL}
 const LOOT_ZONES=[
  {id:'hall',name:'藏锋秘藏殿',tag:'极危 · 秘藏殿',tier:2,x:0,z:-24,r:13,fill:'#ef44442e',stroke:'#f87171',label:'#fecaca'},
  {id:'snow',name:'听雪秘阁',tag:'高危 · 秘藏禁地',tier:1,x:0,z:-50,r:11,fill:'#fbbf2429',stroke:'#fbbf24',label:'#fde68a'},
@@ -2892,6 +3030,7 @@ function clearHunt(){
  orbit=0;cameraDrag=null;route=null;chartRoute=null;
  opened=earned=bestHit=streak=0;lastHit=-5;splashes=[];
  wanted=null;lootZone=null;zoneBanner=0;zoneSeen={};
+ lever.phase='idle';lever.timer=0;lastExtract='normal';dropped=[];safeMsg='';
 }
 function buildHunt(){
  for(let [x,z,tier] of stations){
@@ -2950,16 +3089,17 @@ function drawMark(){
 }
 function drawExtraction(){
  if(!raid||!job||!job.c.gate)return;
- let c=job.c,u=clamp(1-job.left/3,0,1);
+ let c=job.c,u=clamp(1-job.left/(job.dur||3),0,1);
+ let ring=c.kind==='drop'?0x38bdf8:c.kind==='lever'?0xfde047:0x6af9ae;
  strip(c.x,c.z,2.31,.05,0x16463a,.06,50);
  strip(c.x,c.z,.25+2.06*u,.12,0xc8ffea,.07,50);
- if(u>.01)strip(c.x,c.z,2.31,.09,0x6af9ae,.075,50,0,TAU*u);
+ if(u>.01)strip(c.x,c.z,2.31,.09,ring,.075,50,0,TAU*u);
 }
 // Reuse a stationary camera's opaque colour and depth buffers. Actors, projectiles,
 // UI and particles still animate at the display frame rate.
 let stillFrame=null;
 function environment(){
-  let key=[W,H,cx,cy,cz,yaw,tilt,raid,opened,lootRev,route?.x,route?.z].join('|');
+  let key=[W,H,cx,cy,cz,yaw,tilt,raid,opened,lootRev,route?.x,route?.z,lever.phase].join('|');
   if(stillFrame&&stillFrame.key===key&&time-stillFrame.time<.145){
     buf.set(stillFrame.color);Z.set(stillFrame.depth);pose(0,0,0,0);return
   }
@@ -3126,6 +3266,8 @@ try{
 }catch{saved=false}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify({bank,rank,extracts,forge,muted}));saved=true}catch{saved=false}}
 function total(){return bag.reduce((a,b)=>a+b.price,0)}
+function safeTotal(){let s=0;for(const a of safeBox)s+=a.price;return s}
+function haulTotal(){return total()+safeTotal()}
 function depart(){
  let chosen = weapon ?? 0;
  reset();
@@ -3139,6 +3281,8 @@ function depart(){
  enemies=[[.7,9,0],[-11,15,0],[-16,6,1],[-14,-5,2],[-9,-3,0],[3,-6,1],[15,7,2],[15,16,0],[17,-15,0],[14,-17,1],[-11,-20,2],[0,-21,2],[5,-19,1],[-4,-19,0]].map(([x,z,k],i)=>{
  let e=actor(x,z,k,i===11?290:[94,67,132][k]);e.home={x,z};e.boss=i===11;e.cool=1;return e});
  buildHunt();
+ // interactiveLoot is read here only: tests flip it after depart() and still expect bare HP.
+ equipArmor(interactiveLoot?1:0);armorPowders=interactiveLoot?2:0;grappleSpools=SPOOL_MAX;
  say('M 查看地图 · 绿框撤离',1.7);
 }
 function cost(){return 160*(rank+1)}
@@ -3231,15 +3375,19 @@ function miniMap(g){
     g.strokeStyle='#fff7b5';g.setLineDash([6,5]);g.lineWidth=3;g.beginPath();g.moveTo(0,0);
     g.lineTo((route.x-p.x)*SCALE*scale,(route.z-p.z)*SCALE*scale);g.stroke();g.setLineDash([])
   }
-  for(let list of [chests,enemies,seals,exits])for(let o of list){
+  for(let list of [chests,enemies,seals,exits,specialExits])for(let o of list){
     let d=dist(p,o),r=d*SCALE*scale;
-    if(o.used||o.taken||o.hp&&!o.boss&&d>15||r>104&&!o.gate&&!o.boss)continue;
+    if(o.used||o.taken||o.hp&&!o.boss&&d>15||r>104&&!o.gate&&!o.boss&&!o.lever)continue;
     let a=angle(p,o),px=sin(a)*min(104,r),pz=cos(a)*min(104,r);
     g.save();g.translate(px,pz);g.strokeStyle='#16252e';g.lineWidth=2.6;g.beginPath();
-    if(o.gate){g.rect(-7,-7,14,14);g.fillStyle='#6af9ae'}
+    if(o.lever){g.moveTo(0,-8);g.lineTo(7.5,6);g.lineTo(-7.5,6);g.closePath();g.fillStyle=lever.phase==='idle'?'#fb923c':'#fde047'}
+    else if(o.gate){g.rect(-7,-7,14,14);g.fillStyle=exitColor(o)}
     else if(o.hp){g.arc(0,0,o.boss?8:6.1,0,TAU);g.fillStyle='#ff5842'}
     else{g.rotate(PI*.25);g.rect(-5.8,-5.8,11.6,11.6);g.fillStyle=o.seal?'#83fbff':RARITY[chestGrade(o)].color}
-    g.fill();g.stroke();if(o.gate){g.fillStyle='#122c28';g.fillRect(-3.5,-3.5,7,7)}
+    g.fill();g.stroke();
+    if(o.kind==='drop'){g.fillStyle='#0b2533';g.fillRect(-4.5,-3.5,9,2.2);g.fillRect(-4.5,1.3,9,2.2)}
+    else if(o.kind==='lever'){g.fillStyle='#2a1a06';g.fillRect(-1.6,-4.5,3.2,9)}
+    else if(o.gate){g.fillStyle='#122c28';g.fillRect(-3.5,-3.5,7,7)}
     g.restore()
   }
   g.textAlign='center';g.font='bold 23px Georgia';g.fillStyle='#ffefbd';g.fillText('N',0,-91);
@@ -3277,14 +3425,31 @@ function paintMap(m,large){
   m.strokeStyle='#ffefa9';m.lineWidth=1.6;m.stroke();
   m.fillStyle='#ffefa9';m.fillRect(117+goal.x*SCALE,117+goal.z*SCALE,6,6);
  }
- if(large){m.fillStyle='#f9cd86';for(let w of walks)m.fillRect(120+w.x*SCALE-1,120-14*SCALE,2,24*SCALE);mapSeals(m)}
- for(let o of [...chests,...enemies,...exits,p]){
+ if(large){
+  m.fillStyle='#f9cd86';for(let w of walks)m.fillRect(120+w.x*SCALE-1,120-14*SCALE,2,24*SCALE);mapSeals(m);
+  m.save();m.setLineDash([3,2]);m.strokeStyle='#fbbf24aa';m.lineWidth=1;m.beginPath();
+  m.moveTo(120+LEVER_SWITCH.x*SCALE,120+LEVER_SWITCH.z*SCALE);m.lineTo(120+LEVER_EXIT.x*SCALE,120+LEVER_EXIT.z*SCALE);m.stroke();
+  m.setLineDash([]);m.textAlign='center';m.font='bold 8px KaiTi,serif';m.strokeStyle='#0d151be0';m.lineWidth=2.4;
+  for(let [o,t] of [[LEVER_SWITCH,'机关'],[LEVER_EXIT,'暗闸撤'],[DROP_EXIT,'丢包撤']]){
+   let x=120+o.x*SCALE,y=120+o.z*SCALE+15;
+   m.strokeText(t,x,y);m.fillStyle=o.lever?'#fdba74':exitColor(o);m.fillText(t,x,y);
+  }
+  m.restore();
+ }
+ for(let o of [...chests,...enemies,...exits,...specialExits,p]){
   if(o.used||o.hp&&o!==p&&!o.boss&&dist(o,p)>13)continue;
-  let x=120+o.x*SCALE,y=120+o.z*SCALE,r=o.gate?6:o===p||o.boss?4:large?2:2.6;
+  let x=120+o.x*SCALE,y=120+o.z*SCALE,r=o.gate||o.lever?6:o===p||o.boss?4:large?2:2.6;
+  if(o.lever){
+   m.fillStyle='#132227';m.beginPath();m.moveTo(x,y-r-2);m.lineTo(x+r+2,y+r+1);m.lineTo(x-r-2,y+r+1);m.fill();
+   m.fillStyle=lever.phase==='idle'?'#fb923c':'#fde047';m.beginPath();m.moveTo(x,y-r);m.lineTo(x+r,y+r);m.lineTo(x-r,y+r);m.fill();
+   continue;
+  }
   m.fillStyle='#132227';m.fillRect(x-r-1,y-r-1,2*r+2,2*r+2);
-  m.fillStyle=o===p?'#fff':o.gate?'#61ffbd':o.boss?'#ff6964':o.hp?'#ff583c':RARITY[chestGrade(o)].color;
+  m.fillStyle=o===p?'#fff':o.gate?(o.kind?exitColor(o):'#61ffbd'):o.boss?'#ff6964':o.hp?'#ff583c':RARITY[chestGrade(o)].color;
   m.fillRect(x-r,y-r,2*r,2*r);
-  if(o.gate){m.fillStyle='#164c43';m.fillRect(x-3,y-3,6,6)}
+  if(o.kind==='drop'){m.fillStyle='#0b2533';m.fillRect(x-4,y-3,8,2);m.fillRect(x-4,y+1,8,2)}
+  else if(o.kind==='lever'){m.fillStyle='#2a1a06';m.fillRect(x-1.5,y-4,3,8)}
+  else if(o.gate){m.fillStyle='#164c43';m.fillRect(x-3,y-3,6,6)}
   if(o===p){
    m.beginPath();m.moveTo(x-5*co,y+5*si);m.lineTo(x-13*si,y-13*co);
    m.lineTo(x+5*co,y-5*si);m.fill();
@@ -3306,8 +3471,7 @@ function showMap(){
  openingMode=mode;chartRoute=route;clearInput();mode='chart';
  $('atlas').hidden=false;
  $('chartTitle').textContent=(lootZone?lootZone.name:zone())+'　·　'+Math.ceil(deadline-clock)+' 秒';
- $('carried').textContent='背包 '+bag.length+'/'+(4+rank)+'　'+total()+' 两　'+rarityText(bag);
- bagChips($('contents'),bag,'尚未拾取物品');
+ safeMsg='';renderMapInventory();
  $('orders').textContent='开箱 '+min(opened,2)+'/2　击败 '+min(kills,3)+'/3　镇山将 '+(wanted?.hp>0?'在守':'已击败')+'　·　风印 '+collected+'　·　撤离额外 +'+prize()+' 两';
  $('exitRoute').textContent='前往'+closest(exits).name+' · '+Math.ceil(dist(p,closest(exits)))+' 米';
  $('lootRoute').disabled=!chests.some(c=>!c.used);
@@ -3318,7 +3482,7 @@ function clickMap(e){
  let r=$('bigMap').getBoundingClientRect();
  let x=clamp(((e.clientX-r.left)/r.width*240-120)/SCALE,-63,63);
  let z=clamp(((e.clientY-r.top)/r.height*240-120)/SCALE,-63,63);
- let spot={x,z},picked=closest([...exits,...chests.filter(c=>!c.used)],spot);
+ let spot={x,z},picked=closest([...exits,...specialExits,...chests.filter(c=>!c.used)],spot);
  if(picked&&dist(spot,picked)<4.2)spot=picked;
  else for(let [u,v,w] of walls)if(abs(x-u)<w+.5&&abs(z-v)<.7)spot.z=v+1;
  closeMap(spot);
@@ -3333,8 +3497,8 @@ function hudExtra(live){
  }
  $('order').textContent=objective();
  let ex=closest(exits);
- $('evac').textContent=(!bag.length&&!collected?'空包 · ':'' )+ex.name+'　'+Math.ceil(dist(p,ex))+' 米';
- $('evac').disabled=!bag.length&&!collected;
+ $('evac').textContent=(!canExtract()?'空包 · ':'' )+ex.name+'　'+Math.ceil(dist(p,ex))+' 米';
+ $('evac').disabled=!canExtract();
  $('north').textContent=route?'停步 · '+Math.ceil(dist(p,route))+' 米':'M　地图与背包';
  $('bag').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两';
  $('streak').textContent=streak>1&&clock-lastHit<1.7?streak+' 连击':'';
@@ -3347,7 +3511,7 @@ $('huntRoute').onclick=()=>closeMap(wanted);
 $('iceRoute').onclick=()=>closeMap({x:0,z:-48,name:'听雪岭'});
 $('bigMap').onclick=clickMap;
 $('unfold').onclick=showMap;
-$('evac').onclick=()=>{if(bag.length||collected)setRoute(closest(exits))};
+$('evac').onclick=()=>{if(canExtract())setRoute(closest(exits))};
 $('closeMap').onclick=()=>closeMap(chartRoute);
 $('forge').onclick=()=>{
  if(mode!=='model'||prevMode!=='ready'||forge>=4||bank<300*(1+forge))return;
@@ -3378,6 +3542,29 @@ function populateChest(c){
  for(let i=0;i<n;i++)c.items.push(rollItem(w,i?rest:first));
  c.meds=t===0||Math.random()<.38?1:0;
  c.reveal=0;c.revealLeft=REVEAL_TIME[c.items[0].rarity];
+ // Tactical supplies live beside items[], never inside it or the bag.
+ let g=chestGrade(c),r=Math.random();
+ c.spools=g>=2?2:1;
+ c.plates=g>=3?2:g>=1||r<.5?1:0;
+ c.armor=g>=4?4:g===3?(r<.5?4:3):g===2?(r<.55?3:2):g===1?(r<.45?2:r<.75?1:0):(r<.35?1:0);
+}
+// Spools and armor powder are picked up the moment a search finishes.
+function takeSupplies(c){
+ let s=addSpools(c.spools||0),pw=min(c.plates||0,POWDER_MAX-armorPowders);
+ c.spools=0;if(pw>0){armorPowders+=pw;c.plates-=pw}
+ return (s?'  线轴 +'+s:'')+(pw?'  护甲粉 +'+pw:'');
+}
+function armorUpgrade(c){
+ return c&&c.armor>0&&(c.armor>p.armorTier||c.armor===p.armorTier&&p.armor<p.armorMax);
+}
+function takeArmor(quiet=false){
+ let c=lootChest;
+ if(!armorUpgrade(c))return false;
+ let cfg=ARMOR_TIERS[c.armor];
+ equipArmor(c.armor);c.armor=0;armorFlash=.3;
+ tone(380,760,.2,.04,'triangle');
+ if(!quiet){lootHint('换上 '+cfg.name+' · '+cfg.max+' 护甲','');renderLoot()}
+ return true;
 }
 function rarityCounts(list){
  let n=[0,0,0,0,0];
@@ -3390,15 +3577,45 @@ function rarityText(list){
  return out.join(' ');
 }
 function byValue(list){return list.slice().sort((a,b)=>(b.rarity||0)-(a.rarity||0)||b.price-a.price)}
-function bagChips(box,list,empty){
+function bagChips(box,list,empty,onPick){
  if(!list.length){box.textContent=empty;return}
  box.replaceChildren();
  for(const a of byValue(list)){
   let s=document.createElement('span');
   s.className='bagChip r'+(a.rarity||0);
   s.textContent=RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两';
+  if(onPick){s.title='点击存入安全箱';s.onclick=()=>onPick(a)}
   box.appendChild(s);
  }
+}
+function itemsHTML(list){
+ return byValue(list).map(a=>'<span style="color:'+RARITY[a.rarity||0].color+'">['+RARITY[a.rarity||0].short+'] '+a.name+' '+a.price+'两</span>').join(' · ')||'空';
+}
+function raidGrade(won){
+ if(!won)return safeTotal()>=800?'B':'C';
+ let s=earned+kills*60+(wanted&&wanted.hp<=0?300:0);
+ let g=s>=2000?'S':s>=1000?'A':s>=400?'B':'C';
+ return lastExtract==='drop'&&g==='S'?'A':g;
+}
+// Delta-style settlement. list is bagHTML(), embedded verbatim.
+function raidReport(t,list){
+ let won=t==='won',safe=safeTotal(),grade=raidGrade(won);
+ let n=rarityCounts(won?bag.concat(safeBox):safeBox),pills='';
+ for(let i=4;i>=0;i--)pills+='<span class="repPill r'+i+(n[i]?' on':'')+'">'+RARITY[i].short+' ×'+n[i]+'</span>';
+ let how=won?{normal:'常规撤离',lever:'拉闸撤离 · '+LEVER_EXIT.name,drop:'丢包紧急通道 · '+DROP_EXIT.name}[lastExtract]
+  :clock>=deadline?'行动超时 · 撤离失败':'身陨谷中 · 物资遗失';
+ let head=(won?'入库 '+earned+' 两（悬赏 '+prize()+' 两）':'损失 '+total()+' 两')+'　银库 '+bank+' 两';
+ let cell=(label,v)=>'<span><small>'+label+'</small><b>'+v+'</b></span>';
+ let lostDrop=won&&lastExtract==='drop'&&dropped.length;
+ return '<span class="repTop"><span class="repGrade g'+grade+'">'+grade+'</span><span class="repMeta"><b>'+how+'</b><small>'+head+'</small></span></span>'
+  +'<span class="repGrid">'+(won?cell('撤出物资总值',haulTotal()+' 两'):cell('遗失背包',total()+' 两'))
+  +cell('安全箱保护',safe+' 两')+cell(won?'本局入库':'保底入库',earned+' 两')+'</span>'
+  +'<span class="repPills">'+pills+'</span>'
+  +'<span class="repLine">击败 '+kills+' 人 · 用时 '+Math.round(clock)+' 秒 · 最高 '+bestHit+' 连击 · 开箱 '+opened+' · 风印 '+collected+'</span>'
+  +(safeBox.length?'<span class="repLine repSafe">🔒 安全箱：'+itemsHTML(safeBox)+'</span>':'')
+  +(lostDrop?'<span class="repLine repDrop">丢包舍弃 '+dropped.reduce((a,b)=>a+b.price,0)+' 两：'+itemsHTML(dropped)+'</span>':'')
+  +'<span class="repLine"><b>'+(won?'背包：':'遗失背包：')+'</b>'+list+'</span>'
+  +(saved?'':'<span class="repLine">浏览器未开启存储，银库仅本次有效</span>');
 }
 function bagHTML(){
  let n=rarityCounts(bag),head=[];
@@ -3417,6 +3634,102 @@ function stow(it){
  bag[low]=obj;
  return {gain:it.price-out.price,out};
 }
+// Safe box: two slots kept through death, banked with the bag on any extraction.
+function elt(tag,cls,text){
+ let e=document.createElement(tag);e.className=cls;
+ if(text!=null)e.textContent=text;
+ return e;
+}
+function cheapestSafe(){
+ let low=0;
+ for(let k=1;k<safeBox.length;k++)if(safeBox[k].price<safeBox[low].price)low=k;
+ return low;
+}
+// Index of the bag item worth locking away, or -1 when the box already holds better.
+function bestForSafe(){
+ if(!bag.length)return -1;
+ let hi=0;
+ for(let k=1;k<bag.length;k++)if(bag[k].price>bag[hi].price)hi=k;
+ return safeBox.length<SAFE_CAP||bag[hi].price>safeBox[cheapestSafe()].price?hi:-1;
+}
+function safeClink(){noteAt(0,740,1110,.09,.038,'triangle');noteAt(.055,1110,1480,.11,.042)}
+function invHint(text){
+ safeMsg=text;
+ if(lootChest)lootHint(text,'');
+}
+function refreshInv(){
+ if(lootChest)renderLoot();
+ if(mode==='chart')renderMapInventory();
+}
+// Chest -> safe box. A full box returns its cheapest item to the chest slot.
+function takeToSafe(i){
+ let c=lootChest,it=c?.items[i];
+ if(!it||!it.shown||it.taken)return false;
+ let obj={name:it.name,price:it.price,rarity:it.rarity||0},out=null;
+ if(safeBox.length>=SAFE_CAP){
+  let low=cheapestSafe();out=safeBox[low];
+  if(it.price<=out.price){lootHint('安全箱已满 · '+it.name+' 不及箱中最廉之物','');tone(220,180,.12,.03);return false}
+  safeBox[low]=obj;
+  c.items[i]={name:out.name,price:out.price,rarity:out.rarity||0,shown:true,taken:false};
+ }else{safeBox.push(obj);it.taken=true}
+ safeClink();
+ lootHint('🔒 '+it.name+' 锁入安全箱'+(out?' · '+out.name+' 退回箱中':'')+' · 阵亡亦不丢失',it.rarity>=3?'r'+it.rarity:'');
+ if(!settleChest(c))renderLoot();
+ return true;
+}
+function bagToSafe(ref){
+ let i=typeof ref==='number'?ref:bag.indexOf(ref),it=bag[i];
+ if(!it)return false;
+ if(safeBox.length<SAFE_CAP){bag.splice(i,1);safeBox.push(it)}
+ else{
+  let low=cheapestSafe();
+  if(it.price<=safeBox[low].price){invHint('安全箱已满 · '+it.name+' 不及箱中最廉之物');tone(220,180,.12,.03);refreshInv();return false}
+  bag[i]=safeBox[low];safeBox[low]=it;
+ }
+ safeClink();invHint('🔒 '+it.name+' 存入安全箱');refreshInv();
+ return true;
+}
+function safeToBag(i){
+ let it=safeBox[i];
+ if(!it)return false;
+ if(bag.length>=4+rank){invHint('背包已满 · 无法移出 '+it.name);tone(220,180,.12,.03);refreshInv();return false}
+ safeBox.splice(i,1);bag.push(it);
+ tone(420,310,.1,.03);invHint(it.name+' 移回背包');refreshInv();
+ return true;
+}
+function protectBest(){
+ let i=bestForSafe();
+ if(i>=0)return bagToSafe(i);
+ invHint(bag.length?'安全箱已存最值钱的物品':'背包里没有物品');refreshInv();
+ return false;
+}
+function safeDock(box,withBag){
+ box.replaceChildren();
+ let head=elt('div','safeHead'),best=elt('button','','最贵入箱');
+ head.appendChild(elt('b','','🔒 安全箱 '+safeBox.length+'/'+SAFE_CAP+' · 保底 '+safeTotal()+' 两'));
+ best.disabled=bestForSafe()<0;best.title='把背包中最值钱的物品锁入安全箱';best.onclick=protectBest;
+ head.appendChild(best);box.appendChild(head);
+ let slots=elt('div','safeSlots');
+ for(let i=0;i<SAFE_CAP;i++){
+  let a=safeBox[i],s=elt('div','safeSlot'+(a?' filled r'+(a.rarity||0):''));
+  if(a){
+   let out=elt('button','','移出');out.onclick=()=>safeToBag(i);
+   s.appendChild(elt('span','',RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两'));s.appendChild(out);
+  }else s.textContent='空位 · 阵亡不掉落';
+  slots.appendChild(s);
+ }
+ box.appendChild(slots);
+ if(withBag){
+  box.appendChild(elt('small','safeNote','「入箱」或 Shift+数字 直接锁入 · 点选背包物品转存'));
+  if(bag.length){let chips=elt('div','');bagChips(chips,bag,'',bagToSafe);box.appendChild(chips)}
+ }
+ if(!withBag&&safeMsg)box.appendChild(elt('small','safeNote',safeMsg));
+}
+function renderMapInventory(){
+ $('carried').textContent='背包 '+bag.length+'/'+(4+rank)+'　'+total()+' 两　'+rarityText(bag)+(safeBox.length?'　·　安全箱 '+safeTotal()+' 两':'');
+ bagChips($('contents'),bag,'尚未拾取物品',bagToSafe);
+ safeDock($('safeSection'),false);
+}
 function noteAt(delay,f,end,length,volume,type='sine'){
  if(muted||!sound||sound.state!=='running')return;
  try{
@@ -3434,17 +3747,46 @@ function chime(rarity){
   noteAt(0,587,592,.16,.048,'triangle');noteAt(.08,880,886,.18,.052,'triangle');
   noteAt(.16,988,995,.2,.052);noteAt(.24,1175,1190,.38,.06);burstSound(4800,.26,.055,true);return
  }
- noteAt(0,147,138,.55,.075,'triangle');noteAt(0,294,286,.42,.04,'sawtooth');
- noteAt(.09,880,885,.22,.052,'triangle');noteAt(.17,1175,1182,.24,.058);
- noteAt(.25,1319,1325,.28,.058);noteAt(.33,1480,1500,.52,.066);burstSound(6200,.44,.085,true);
+ // Red: temple bell strike, pentatonic jade run, then a second deeper bell.
+ noteAt(0,110,104,1.25,.09,'triangle');noteAt(0,277,268,.95,.05,'sawtooth');noteAt(.01,440,432,.7,.04);
+ noteAt(.1,880,886,.22,.055,'triangle');noteAt(.18,1175,1184,.24,.062);noteAt(.26,1319,1328,.28,.064);
+ noteAt(.34,1568,1580,.3,.066);noteAt(.42,1760,1790,.72,.075);
+ noteAt(.42,82,78,1.3,.085,'triangle');noteAt(.42,207,200,1,.045,'sawtooth');
+ burstSound(6600,.5,.095,true);
+}
+// Map-wide alarm gong for the lever exit.
+function gong(){
+ noteAt(0,98,84,1.6,.1,'triangle');noteAt(0,247,231,1.1,.05,'sawtooth');noteAt(.02,392,380,.9,.035);
+ noteAt(.6,98,86,1.3,.075,'triangle');noteAt(.6,247,238,.8,.035,'sawtooth');
+ burstSound(900,.4,.09);
+}
+// Blue focus rises a fifth per tier; the red counter is a bright metallic clang.
+function focusChime(tier){
+ let f=tier>1?1318:1046;
+ noteAt(0,f,f*1.48,.19,.05,'triangle');noteAt(.04,f*1.5,f*1.52,.24,.035);
+ if(tier>1)burstSound(5200,.14,.08,true);
+}
+function enemyFocusChime(boss){
+ let f=boss?740:980;
+ noteAt(0,f,f*1.72,.26,.06,'triangle');noteAt(.06,f*1.5,f*1.56,.28,.042);burstSound(4600,.18,.1,true);
+}
+function counterClang(){
+ noteAt(0,1840,1780,.52,.085,'triangle');noteAt(0,2760,2680,.44,.055);
+ noteAt(.02,920,390,.3,.065,'sawtooth');burstSound(6400,.28,.22,true);
 }
 function announce(it,where){
  chime(it.rarity);
  if(it.rarity<3)return;
  let red=it.rarity===4;
- say((red?'★ 绝世出世 · ':'秘宝现世 · ')+it.name+'（'+it.price+' 两）'+(red?' ★':''),red?3:2.2,RARITY[it.rarity].color);
+ say((red?'★ 大红出货 · ':'◆ 出金 · 秘宝现世 · ')+it.name+'（'+it.price+' 两）'+(red?' ★':''),red?3:2.2,RARITY[it.rarity].color);
  sparks(where,red?0xff4a3a:0xffd36b,red?30:18);
- if(red)hitFlash=max(hitFlash,.35);
+ if(red){sparks(where,0xfbbf24,18);hitFlash=max(hitFlash,.42)}
+}
+function jackpot(it){
+ $('lootCard').classList.add('jackpot');
+ let m=$('lootModal');m.classList.remove('redFlash');void m.offsetWidth;m.classList.add('redFlash');
+ $('redBanner').textContent='★ 大红出货 · '+it.name+' · '+it.price+' 两 ★';
+ $('redBanner').hidden=false;
 }
 function loot(tier){
  let zt=lootZoneAt(p.x,p.z)?.tier||0;
@@ -3454,13 +3796,13 @@ function loot(tier){
  say('缴获 ['+RARITY[it.rarity].short+'] '+it.name+'  +'+r.gain+' 两',1.65,it.rarity?RARITY[it.rarity].color:'');
 }
 // Headless fallback: the single most valuable item goes straight to the bag.
-function autoLoot(c){
+function autoLoot(c,extra=''){
  let it=c.items.reduce((a,b)=>b.price>a.price?b:a),r=stow(it);
  let medicine=c.meds&&meds<4;
  if(medicine)meds++;
  for(const i of c.items)i.shown=i.taken=true;
  c.meds=0;c.used=true;lootRev++;
- say((r?it.name+'  +'+r.gain+' 两':'背包已满 · 已保留高价物品')+(medicine?'  药 +1':''),1.65,it.rarity>=2?RARITY[it.rarity].color:'');
+ say((r?it.name+'  +'+r.gain+' 两':'背包已满 · 已保留高价物品')+(medicine?'  药 +1':'')+extra,1.65,it.rarity>=2?RARITY[it.rarity].color:'');
  chime(it.rarity);
 }
 function openLoot(c){
@@ -3468,7 +3810,12 @@ function openLoot(c){
  releaseMouseLook();clearInput();
  document.body.classList.add('looting');
  $('lootModal').hidden=false;
- $('lootCard').classList.remove('jackpot');
+ $('lootModal').classList.remove('redFlash');
+ let red=c.items.find(i=>i.shown&&i.rarity===4);
+ $('lootCard').classList[red?'add':'remove']('jackpot');
+ $('redBanner').hidden=!red;
+ if(red)$('redBanner').textContent='★ 大红出货 · '+red.name+' · '+red.price+' 两 ★';
+ c.popIdx=-1;
  lootHint('','');
  tone(300,520,.16,.035);
  renderLoot();
@@ -3491,37 +3838,54 @@ function renderLoot(){
  $('lootCard').dataset.zone=c.zoneTier||0;
  $('lootBagInfo').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两　'+rarityText(bag);
  $('lootTally').textContent=seen.length?'箱中 '+rarityText(seen):'';
- let list=$('lootList');list.replaceChildren();lootBar=null;
+ let list=$('lootList');list.replaceChildren();lootBar=null;lootPct=-1;
+ // Footprints show before the search ends, so a hidden 2×2 already promises something big.
  c.items.forEach((it,i)=>{
-  let row=document.createElement('div'),badge=document.createElement('span'),meta=document.createElement('div');
-  let name=document.createElement('div'),price=document.createElement('div'),take=document.createElement('button');
-  let r=RARITY[it.rarity];
-  row.className='lootSlot '+(it.shown?'r'+it.rarity+(it.taken?' taken':''):'scan');
-  badge.className='lootBadge';name.className='lootName';price.className='lootPrice';meta.className='lootMeta';take.className='lootTake';
+  let [w,h]=itemSize(it),row=elt('div','lootSlot lootCell'+(w>1?' w2':'')+(h>1?' h2':''));
+  row.appendChild(elt('span','lootDim',w+'×'+h));
   if(it.shown){
-   badge.textContent=r.short+' · '+r.label;name.textContent=it.name;price.textContent=it.price+' 两';
-   take.textContent=it.taken?'已取':(i<9?i+1+' 拾取':'拾取');take.disabled=it.taken;
-   take.onclick=()=>takeLoot(i);
-  }else{
-   badge.textContent='？';name.textContent=i===c.reveal?'搜寻中…':'尚未翻检';price.textContent='— 两';
-   take.textContent='拾取';take.disabled=true;
-   if(i===c.reveal){
-    let bar=document.createElement('div');bar.className='lootBar';
-    lootBar=document.createElement('i');bar.appendChild(lootBar);price.appendChild(bar);
+   let r=RARITY[it.rarity],btns=elt('div','lootBtns');
+   let take=elt('button','lootTake',it.taken?'已取':(i<9?i+1+' 拾取':'拾取'));
+   row.className+=' r'+it.rarity+(it.taken?' taken':'')+(i===c.popIdx?' pop':'');
+   row.appendChild(elt('span','lootBadge',r.short+' · '+r.label));
+   row.appendChild(elt('div','lootName',it.name));
+   row.appendChild(elt('div','lootPrice',it.price+' 两'));
+   take.disabled=it.taken;take.onclick=()=>takeLoot(i);btns.appendChild(take);
+   if(!it.taken){
+    let safe=elt('button','lootSafeBtn'+(it.rarity>=3?' hot':''),'入箱');
+    safe.title='存入安全箱'+(i<9?'（Shift+'+(i+1)+'）':'');safe.onclick=()=>takeToSafe(i);btns.appendChild(safe);
    }
+   row.appendChild(btns);
+  }else if(i===c.reveal){
+   let scan=elt('div','scanWrap'),bar=elt('div','lootBar');
+   row.className+=' scan now';
+   scan.appendChild(elt('span','scanRing'));scan.appendChild(elt('span','scanLens'));
+   row.appendChild(scan);row.appendChild(elt('div','lootQueue','鉴定中…'));
+   lootBar=elt('i','');bar.appendChild(lootBar);row.appendChild(bar);
+  }else{
+   row.className+=' scan';row.appendChild(elt('div','lootQueue','？ 待鉴定'));
   }
-  meta.appendChild(name);meta.appendChild(price);
-  row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
   list.appendChild(row);
  });
+ c.popIdx=-1;
  if(c.meds){
   let row=document.createElement('div'),badge=document.createElement('span'),meta=document.createElement('div'),take=document.createElement('button');
-  row.className='lootSlot r0';badge.className='lootBadge';meta.className='lootMeta lootName';take.className='lootTake';
+  row.className='lootSlot lootWide r0';badge.className='lootBadge';meta.className='lootMeta lootName';take.className='lootTake';
   badge.textContent='药';meta.textContent='金疮药 · 携带 '+meds+'/4';
   take.textContent=meds<4?'拾取':'药已满';take.disabled=meds>=4;take.onclick=takeMed;
   row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
   list.appendChild(row);
  }
+ if(c.armor>0){
+  let cfg=ARMOR_TIERS[c.armor],ok=armorUpgrade(c);
+  let row=document.createElement('div'),badge=document.createElement('span'),meta=document.createElement('div'),take=document.createElement('button');
+  row.className='lootSlot lootWide r'+(c.armor-1);badge.className='lootBadge';meta.className='lootMeta lootName';take.className='lootTake';
+  badge.textContent='甲';meta.textContent=cfg.name+' · '+cfg.max+' 护甲（现 '+ARMOR_TIERS[p.armorTier].short+' '+p.armor+'/'+p.armorMax+'）';
+  take.textContent=ok?'换上':'已有更佳';take.disabled=!ok;take.onclick=()=>takeArmor();
+  row.appendChild(badge);row.appendChild(meta);row.appendChild(take);
+  list.appendChild(row);
+ }
+ safeDock($('lootSafe'),true);
  $('lootAll').disabled=!left.length&&!(c.meds&&meds<4);
 }
 // Slot reveal is driven by simulation time, so it pauses with the game.
@@ -3531,10 +3895,14 @@ function advanceLoot(dt){
  if(c.reveal>=c.items.length)return;
  c.revealLeft-=dt;
  if(c.revealLeft>0){
-  if(lootBar)lootBar.style.width=Math.round(100*(1-c.revealLeft/REVEAL_TIME[c.items[c.reveal].rarity]))+'%';
+  let pct=Math.round(100*(1-c.revealLeft/REVEAL_TIME[c.items[c.reveal].rarity]));
+  if(lootBar&&pct!==lootPct){lootPct=pct;lootBar.style.width=pct+'%'}
   return;
  }
+ // One slot per frame keeps reveals sequential; overshoot carries into the next slot.
+ let over=-c.revealLeft;
  revealNext(c);
+ if(c.reveal<c.items.length)c.revealLeft=max(.05,c.revealLeft-over);
  renderLoot();
 }
 function revealNext(c,quiet=false){
@@ -3542,15 +3910,17 @@ function revealNext(c,quiet=false){
  it.shown=true;
  if(c.reveal<c.items.length)c.revealLeft=REVEAL_TIME[c.items[c.reveal].rarity];
  if(quiet)return;
+ c.popIdx=c.reveal-1;
  announce(it,c);
  if(it.rarity>=3&&it.rarity>=(c.peak||0)){
   c.peak=it.rarity;
-  lootHint((it.rarity===4?'★ 绝世出世 · ':'秘宝现世 · ')+it.name,'r'+it.rarity);
-  if(it.rarity===4)$('lootCard').classList.add('jackpot');
+  lootHint((it.rarity===4?'★ 大红出货 · ':'◆ 出金 · 秘宝现世 · ')+it.name+'（'+it.price+' 两）','r'+it.rarity);
+  if(it.rarity===4)jackpot(it);
  }
 }
 function settleChest(c){
  if(c.items.some(i=>!i.taken)||c.meds)return false;
+ takeArmor(true);
  c.used=true;lootRev++;
  closeLoot('宝箱已搜空');
  return true;
@@ -3581,6 +3951,7 @@ function takeAll(){
   let best=null;
   while(c.reveal<c.items.length){let it=c.items[c.reveal];revealNext(c,true);if(!best||it.rarity>best.rarity)best=it}
   announce(best,c);
+  if(best.rarity===4)jackpot(best);
  }
  let order=c.items.map((_,i)=>i).filter(i=>!c.items[i].taken).sort((a,b)=>c.items[b].price-c.items[a].price);
  let got=0,gain=0,refused=0;
@@ -3593,16 +3964,19 @@ function takeAll(){
  }
  let med=c.meds&&meds<4;
  if(med){meds++;c.meds=0}
+ let suit=armorUpgrade(c)?ARMOR_TIERS[c.armor].short:'';
+ if(suit)takeArmor(true);
  if(got||med)tone(660,990,.12,.04);else tone(220,180,.12,.03);
- let text=(got?'收取 '+got+' 件  +'+gain+' 两':'背包已满')+(med?'  药 +1':'')+(refused?' · 背包已满，余物留箱':'');
+ let text=(got?'收取 '+got+' 件  +'+gain+' 两':'背包已满')+(med?'  药 +1':'')+(suit?'  换上'+suit:'')+(refused?' · 背包已满，余物留箱':'');
  if(settleChest(c))return say(text,1.5);
  lootHint(text,'');renderLoot();
 }
 function lootKey(k,e){
  if(k==='Escape'){e.preventDefault?.();closeLoot();return true}
  if(k==='KeyF'||k==='Space'||k==='Enter'){e.preventDefault?.();takeAll();return true}
- if(/^Digit[1-9]$/.test(k)){takeLoot(+k[5]-1);return true}
- if(/^(Control|Alt|Meta|Tab)/.test(k))return true;
+ if(/^Digit[1-9]$/.test(k)){if(e.shiftKey)takeToSafe(+k[5]-1);else takeLoot(+k[5]-1);return true}
+ // Shift stays in the page so Shift+digit can lock a slot into the safe box.
+ if(/^(Shift|Control|Alt|Meta|Tab)/.test(k))return true;
  if(k!=='KeyH')closeLoot();
  return false;
 }
@@ -3621,14 +3995,69 @@ function zoneWatch(dt){
  $('zoneBanner').dataset.tier=z.tier;
  tone(z.tier>1?196:262,z.tier>1?294:392,.34,.042,'triangle');
 }
-function nearby(){if(p.y>.2||pull)return null;return exits.concat(chests).find(c=>!c.used&&dist(c,p)<(c.gate?2.35:2.25))}
+// Regular gates and chests always win F; special exits answer only when nothing else is in reach.
+function nearby(){
+ if(p.y>.2||pull)return null;
+ for(const c of exits)if(dist(c,p)<2.35)return c;
+ for(const c of chests)if(!c.used&&dist(c,p)<2.25)return c;
+ for(const c of specialExits)if(dist(c,p)<2.35)return c;
+ return null;
+}
+function canExtract(){return bag.length||safeBox.length||collected}
+function exitColor(o){
+ if(o.kind==='drop')return '#38bdf8';
+ if(o.kind==='lever')return lever.phase==='open'?'#86efac':lever.phase==='arming'?'#fde047':'#f59e0b';
+ return '#6af9ae';
+}
 function interact(){
- if(!raid || lootChest || !start() || job || p.y>0||pull) return;
+ if(lootChest)return;
+ let victim=mode==='run'&&finishable();
+ if(victim)return executeFinisher(victim);
+ if(!raid || !start() || job || p.y>0||pull) return;
  route=null;
  let c=nearby();if(!c)return;
- if(c.gate&&!bag.length&&!collected)return say('空包无法撤离 · 先搜金色宝箱');
+ if(c.lever)return pullLever();
+ if(c.kind==='lever'&&lever.phase!=='open')return say(lever.phase==='arming'?'暗闸开启中 · 还剩 '+Math.ceil(lever.timer)+' 秒':'暗闸紧闭 · 先到东南【烽火机关台】拉闸',1.6,'#fbbf24');
+ if(c.gate&&!canExtract())return say('空包无法撤离 · 先搜金色宝箱');
  if(c.searched)return openLoot(c);
- job={c,left:c.gate?3:.6};tone(250,450,.17,.04)
+ let dur=c.kind==='drop'?DROP_CHANNEL:c.kind==='lever'?LEVER_CHANNEL:c.gate?3:.6;
+ job={c,left:dur,dur};
+ if(c.kind==='drop'){say('丢包撤离 · 背包 '+total()+' 两将舍弃，只带安全箱 '+safeTotal()+' 两',1.6,'#7dd3fc');tone(340,620,.16,.04)}
+ else tone(250,450,.17,.04)
+}
+// Pulling the lever rings a valley-wide gong, opens the hidden gate after a countdown
+// and sends the nearest patrols to wait at it.
+function pullLever(){
+ if(lever.phase!=='idle')return say(lever.phase==='arming'?'烽火暗闸 '+Math.ceil(lever.timer)+' 秒后开启':'烽火暗闸已开 · 剩 '+Math.ceil(lever.timer)+' 秒',1.4,'#fbbf24');
+ lever.phase='arming';lever.timer=LEVER_ARM;
+ gong();sparks(LEVER_SWITCH,0xfbbf24,24);fx.push({burst:true,x:LEVER_SWITCH.x,z:LEVER_SWITCH.z,life:.62});
+ let sent=0;
+ for(const e of enemies){
+  if(e.boss||e.dummy||e.hp<=0||min(dist(e,LEVER_SWITCH),dist(e,LEVER_EXIT))>26)continue;
+  e.home={x:LEVER_EXIT.x+(sent-1)*2.6,z:LEVER_EXIT.z+3.2};
+  if(++sent>=3)break;
+ }
+ say('鸣锣拉闸！烽火暗闸 '+LEVER_ARM+' 秒后开启'+(sent?' · '+sent+' 名守卫闻声赶往暗闸':''),3,'#fbbf24');
+}
+function advanceLever(dt){
+ if(lever.phase==='idle')return;
+ lever.timer-=dt;
+ if(lever.timer>0)return;
+ if(lever.phase==='arming'){
+  lever.phase='open';lever.timer=LEVER_OPEN;
+  noteAt(0,523,530,.2,.05,'triangle');noteAt(.12,784,792,.35,.06);
+  say('烽火暗闸已开！'+LEVER_OPEN+' 秒内可 '+LEVER_CHANNEL+' 秒急撤',2.6,'#86efac');
+ }else{
+  lever.phase='idle';lever.timer=0;
+  say('烽火暗闸已闭 · 可再次拉闸',2,'#fbbf24');
+ }
+}
+// Drop-bag exits abandon the regular bag; every successful exit banks the safe box.
+function extract(c){
+ lastExtract=c.kind||'normal';dropped=[];
+ if(c.kind==='drop'){dropped=bag;bag=[]}
+ earned=total()+safeTotal()+prize();bank+=earned;extracts++;save();
+ tone(432,990,.59,.067);pause('won');
 }
 function heal(){
  if(!raid||mode!=='run')return;
@@ -3637,22 +4066,26 @@ function heal(){
 }
 function advanceRaid(dt){
  if(clock>=deadline){pause('lost');return}
+ stepArmorJob(dt);
  let rest=deadline-clock;
  for(let s of [60,30])if(rest<=s&&rest+dt>s){say('距撤离超时 '+s+' 秒 · 速往绿圈',1.8);tone(660,440,.3,.05,'triangle')}
  zoneWatch(dt);
+ advanceLever(dt);
  advanceLoot(dt);
  if(!job)return;
  let c=job.c;
  if(c!==nearby()||p.y>0){job=null;say('已中断');return}
+ if(c.kind==='lever'&&lever.phase!=='open'){job=null;say('暗闸已闭 · 撤离中断',1.4,'#fbbf24');return}
  let beat=Math.ceil(job.left);
  job.left-=dt;
  if(c.gate&&job.left>0&&Math.ceil(job.left)<beat)tone(440+(3-Math.ceil(job.left))*160,520+(3-Math.ceil(job.left))*160,.12,.03);
  if(job.left<=0){
   job=null;
-  if(c.gate){earned=total()+prize();bank+=earned;extracts++;save();tone(432,990,.59,.067);pause('won')}
+  if(c.gate)extract(c);
   else{
    c.searched=true;opened++;populateChest(c);lootRev++;
-   if(interactiveLoot)openLoot(c);else autoLoot(c);
+   let sup=takeSupplies(c);
+   if(interactiveLoot){openLoot(c);if(sup)lootHint('补给'+sup,'')}else autoLoot(c,sup);
   }
  }
 }
@@ -3660,6 +4093,8 @@ function advanceRaid(dt){
 let orbitBias=0,actionZoom=0,heavyInput=false,duelTarget=null;
 let rooftops=[], lock=null, pull=null, pitch=0, focusY=0, swingQueue=0, charge=0, heldHeavy=false, zoomPulse=0;
 let echoes=[],windLines=[],counter=0,flyingTime=0,readyHop=0,fallAssist=0,hurtFlash=0;
+let redFlash=0,disarmFx=[];
+const ropePts=Array.from({length:7},()=>[0,0,0]);
 const angular=(a,b)=>atan2(sin(a-b),cos(a-b));
 // Wind seals reward a detour across the rooftops. Their bonus only banks on exit.
 let seals=[],collected=0,blessing=0,ward=0;
@@ -3675,8 +4110,9 @@ function takeSeal(dt){
     if(t.taken||dist(p,t)>1.48||abs(p.y-t.y)>1.1)continue;
     t.taken=true;collected++;blessing=24;ward=1.1;
     stamina=100;p.hp=min(100,p.hp+15);p.pullCd=.32;
+    let spool=addSpools(1);
     tone(581,1700,.28,.041,'triangle');burstSound(3400,.31,.081,true);
-    say('风印 +100 两 · 24 秒内飞索加速',2.2);
+    say('风印 +100 两 · 24 秒内飞索加速'+(spool?' · 线轴 +1':''),2.2);
     windLines.push({x:p.x,y:p.y+.21,z:p.z,life:.35});
   }
 }
@@ -3715,6 +4151,7 @@ function prepareFlight(){
   p.vx=p.vz=p.recoil=0;
   orbitBias=actionZoom=0;heavyInput=false;duelTarget=lock=pull=null;pitch=focusY=swingQueue=charge=counter=zoomPulse=flyingTime=readyHop=fallAssist=hurtFlash=0;
   heldHeavy=false;echoes=[];windLines=[];setSeals();
+  redFlash=armorFlash=0;disarmFx=[];armorJob=null;
 }
 // Two traversable skyways. The renderer, loot and feet use the same height function.
 const walks=[{x:-7,end:3.38},{x:8,end:5.71}];
@@ -3884,16 +4321,31 @@ function anchor(roof){
   }
   if(best)return {...best,roof:true,dir:angle(p,best)};
   if(roof)return null;
-  let tx=clamp(p.x+sin(dir)*12,-EDGE+.7,EDGE-.7),tz=clamp(p.z+cos(dir)*12,-EDGE+.7,EDGE-.7);
+  // Maple crowns: the hook bites the canopy and the swing flings the hero skyward.
+  let crown=null;score=Infinity;
+  for(let [mx,mz] of maples){
+    let d=hypot(mx-p.x,mz-p.z);
+    if(d<3.2||d>22)continue;
+    let a=atan2(mx-p.x,mz-p.z),off=abs(angular(a,dir));
+    if(off>.42||off*12+d>=score)continue;
+    score=off*12+d;crown={x:mx-sin(a)*.9,z:mz-cos(a)*.9,y:3.45,tree:true,dir:a};
+  }
+  if(crown)return crown;
+  let reach=clamp(12-pitch*10,9,16);
+  let tx=clamp(p.x+sin(dir)*reach,-EDGE+.7,EDGE-.7),tz=clamp(p.z+cos(dir)*reach,-EDGE+.7,EDGE-.7);
   return {x:tx,z:tz,y:surface(tx,tz)+.75,dir}
 }
 function hook(roof=false){
   if(!start()||p.plunge||p.dash>0||pull)return;
   if(p.pullCd>0||stamina<18)return say(p.pullCd>0?'飞索冷却中':'气力不足',.54);
+  // Only E in a raid spends spools; G roof climbs, training and the wave arena are free.
+  let spend=!roof&&raid&&!dojo;
+  if(spend&&grappleSpools<=0)return say('飞索线轴已尽 · 搜箱、斩敌或取风印补充',1.1,'#fbbf24');
   let t=anchor(roof);
   if(!t)return say('朝向二十一米内的屋顶',.9);
   if(dist(p,t)<1.1)return say('已到山谷边缘',.7);
-  endMotion(true);route=job=null;aim=null;stamina-=18;p.wings=0;p.gliding=false;
+  if(spend)grappleSpools--;
+  endMotion(true);route=job=armorJob=null;aim=null;stamina-=18;p.wings=0;p.gliding=false;
   heldHeavy=false;charge=0;p.cd=p.slash=0;
   p.pullCd=blessing>0?.84:1.55;p.dir=t.dir;p.ground=0;p.air=0;
   pull={...t,start:{x:p.x,y:p.y,z:p.z},time:0,duration:.24+dist(p,t)*.028};
@@ -3916,11 +4368,23 @@ function airStep(dt){
     if(v>=1){
       pull=null;
       if(t.enemy&&dist(t.enemy,p)<3.1){
-        if(!lock)duelTarget=t.enemy;
-        damage(t.enemy,15);t.enemy.stun=.51;
-        p.vy=1.54;say('飞索突袭 · 斩可下劈',.8);if(t.buffered)swingQueue=.3
+        let e=t.enemy,poised=e.focus&&e.wind>0;
+        if(!lock)duelTarget=e;
+        damage(e,15);if(!poised)e.stun=.51;
+        p.vy=1.54;
+        ripples.push({x:e.x,z:e.z,y:1.2,life:.3,max:1.7,m:weapon,dir:p.dir,motion:'impact'});
+        tone(210,68,.14,.06,'triangle');
+        if(t.launch&&e.hp>0&&stamina>=16){
+          stamina-=16;launchLock=1.55;swingQueue=0;
+          launchEnemy(e,p.dir);
+          flight={victim:e,stage:0,hit:true,next:true,early:false,opener:'飞索'};
+          skyCast(1);say('飞踢挑空 · 按住斩追击',.9);
+        }else{say(poised?'蓝霸体硬抗 · Z 振刀':'飞索飞踢 · 斩下劈 · U 挑空',.85,poised?'#6be7ff':'');if(t.buffered)swingQueue=.3}
       }else if(t.roof){
         p.ground=t.y;p.land=.095;burstSound(680,.16,.14);say('登檐',.55)
+      }else if(t.tree){
+        p.vy=5.4;p.air=0;windLines.push({x:p.x,y:p.y,z:p.z,life:.35});
+        burstSound(2300,.24,.14,true);say('踏枝借力 · 空格滑翔',.75);
       }else p.vy=-1.5;
     }
     return;
@@ -3977,7 +4441,7 @@ function jump(){
   }
   if(second&&stamina<12)return;
   if(second){stamina-=12;p.air=1;windLines.push({x:p.x,y:p.y,z:p.z,life:.35});burstSound(2500,.28,.17,true)}
-  endMotion(true);pull=null;job=null;readyHop=fallAssist=0;p.ground=0;heldHeavy=heavyInput=false;charge=0;p.land=0;p.vy=second?8.34:9.05;
+  endMotion(true);pull=null;job=armorJob=null;readyHop=fallAssist=0;p.ground=0;heldHeavy=heavyInput=false;charge=0;p.land=0;p.vy=second?8.34:9.05;
   p.plunge=false;tone(94,310,.23,.037,'triangle')
 }
 let heavyStarted=0,followPower=0;
@@ -3991,9 +4455,14 @@ function pressHeavy(){
 }
 function beginCharge(){
   if(p.cd>0||p.dash>0||stamina<20||heldHeavy)return;
-  route=null;heldHeavy=true;charge=clamp((clock-heavyStarted)*1.17,.001,1);
+  route=null;armorJob=null;heldHeavy=true;charge=clamp((clock-heavyStarted)*1.17,.001,1);
+  p.focusTier=focusTier(charge);
   burstSound(2100,.39,.11,true);tone(95,384,.64,.032)
 }
+// Past the heavy threshold the charge turns blue: poise against white hits, two chimed tiers.
+const focusTier=c=>c>=.72?2:c>=.25?1:0;
+const BLUE_TINT=[0xe6ffff,0x6be7ff,0x2f8fff,0x1454c8],RED_TINT=[0xfff1e6,0xff6a5a,0xe0202a,0x8a0c14];
+function bluePoise(){return heldHeavy&&charge>=.25||!!pending?.focus}
 // Each motion owns its timing, attack shape, impulses and damage windows.
 // A queued tap lives until the current action ends. Holding J repeats that logic.
 const arts=[
@@ -4078,7 +4547,9 @@ function launchEnemy(t,dir){
   windLines.push({x:t.x,y:.08,z:t.z,life:.35});
 }
 function requestLaunch(){
+  if(pull&&pull.enemy&&mode==='run'){pull.launch=true;return}
   if(!start()||demo||pull||p.plunge||heldHeavy)return;
+  armorJob=null;
   if(flight){queueSky(flight.stage>0);return}
   if(p.y>.08||p.vy!==0)return say('落地后再挑飞',.67);
   if(launchLock>.01)return say('挑飞冷却中',.46);
@@ -4332,7 +4803,7 @@ function techniqueHUD(live,model){
   const label=sky?['挑飞','升空','空连','砸落','落地追击'][active]+' · '+moveName(active):'';
   const tip=flight&&!flight.next&&!held&&!keys.KeyJ&&flight.stage<4?'   按斩追击':'';
   $('nextArt').textContent=sky?label+tip:
-    heldHeavy?'蓄力 '+floor(charge*100)+'% · '+bank[4].name:
+    heldHeavy?(p.focusTier>1?'二段蓝霸体 ':p.focusTier?'蓝霸体 ':'蓄力 ')+floor(charge*100)+'% · '+bank[4].name+(p.focusTier?'（Shift / Z 可取消）':''):
     current>=4?banner.name+'　·　'+artTitles[weapon]:
     current>=0?['壹','贰','叁','肆'][current]+' 式　'+banner.name+(bank[current].hits.length>1?' ×'+bank[current].hits.length:''):
     (innerWidth<700?'变招 · 点按 ':'K 点按 ')+bank[5].name+'　长按 '+bank[4].name;
@@ -4353,8 +4824,12 @@ function perform(index,level=0){
   if(index!==4||weapon!==0)step=min(step,max(0,range-(weapon===1?1.76:1.31)));
   if(index===4&&weapon===0&&victim)step=min(5.25,range+1.26);
   if(dojo&&victim&&victim.dummy&&index===4&&weapon===0)step=0;
-  let cast={art,level,target:victim,dir:p.dir,origin:{x:p.x,z:p.z},step,elapsed:0,hit:0,moved:0,boosted};
+  let cast={art,level,target:victim,dir:p.dir,origin:{x:p.x,z:p.z},step,elapsed:0,hit:0,moved:0,boosted,focus:index===4};
   motionCast=pending=cast;
+  if(cast.focus){
+    ripples.push({x:p.x,z:p.z,y:p.y+.1,life:.37,max:1.9,m:weapon,dir:p.dir,motion:'focus',tint:BLUE_TINT});
+    if(!dojo)say('蓝霸体 · '+art.name,.7,'#6be7ff');
+  }
   cueMove((boosted?'反击 · ':'')+art.name,index,weapon,art.duration);
   tone([495,350,160][weapon]+index*19,54,.13,.026,'triangle');
   burstSound([3200,4150,1130][weapon],art.duration*.58,.14,true);
@@ -4362,6 +4837,7 @@ function perform(index,level=0){
 }
 function strike(cast,hit){
   if(cast.art.stage!=null)return skyStrike(cast,hit);
+  if(cast.finisher)return finisherStrike(cast,hit);
   let {art,dir,level,origin,boosted}=cast;
   let {m,i,motion,reach,half}=art;
   let last=hit===art.hits.length-1;
@@ -4389,7 +4865,13 @@ function strike(cast,hit){
     landed=true;
     damage(t,power,big);
     if(canRise(cast)&&t.hp>0&&(!cast.liftTarget||t===cast.target))cast.liftTarget=t;
-    if(!t.boss&&!t.dummy&&t.hp>0){
+    // White hits bounce off an enemy's blue windup; a blue strike breaks guard and windup alike.
+    let poised=t.focus&&t.wind>0;
+    if(cast.focus&&!t.dummy&&t.hp>0){
+      if(poised)say('蓝拼蓝 · 破其霸体',.8,'#6be7ff');
+      t.wind=0;t.stun=max(t.stun,t.boss?.45:.8);poised=false;sparks(t,0x6be7ff,9);
+    }
+    if(!t.boss&&!t.dummy&&t.hp>0&&!poised){
       if(motion==='lift'||motion==='uproot'){
         t.launch=motion==='uproot'?1.08:.84;t.stun=.56;t.wind=0
       }
@@ -4452,6 +4934,62 @@ function releaseCharge(){
   let level=heldHeavy?charge:clamp((clock-heavyStarted)*1.17,0,1);
   heavyInput=heldHeavy=false;charge=0;
   if(mode==='run')specialMove(level);
+}
+// Red counter (振刀): beats a blue focus strike, loses to any white one.
+function counterStance(){
+  if(p.zc>0)return;
+  armorJob=null;endMotion(false);heavyInput=heldHeavy=false;charge=p.focusTier=0;
+  p.block=0;p.red=.36;p.zc=.95;p.cd=.22;redFlash=max(redFlash,.12);
+  tone(1480,2120,.14,.05,'triangle');burstSound(5200,.16,.14,true);
+  for(let e of enemies)if(e.hp>0&&e.focus&&e.wind>0&&e.wind<=.36&&dist(p,e)<(e.kind===2?3.4:3))return triggerCounter(e);
+}
+function triggerCounter(e){
+  let hold=e.boss?2.2:3.2,away=angle(p,e)+.45;
+  p.red=0;p.zc=.25;p.cd=0;p.inv=max(p.inv,.55);p.dir=angle(p,e);
+  stamina=min(100,stamina+35);duelTarget=e;lastHit=clock;
+  e.wind=e.slash=0;e.focus=false;
+  e.disarmed=e.exec=hold;e.stun=max(e.stun,hold);e.cool=max(e.cool,hold+.3);
+  disarmFx.push({x:e.x,y:1.45,z:e.z,dx:sin(away)*4.6,dy:6.2,dz:cos(away)*4.6,spin:e.dir,life:1.3,heavy:e.kind===2});
+  freeze=max(freeze,.09);tempo=max(tempo,.62);kick=max(kick,.16);hitFlash=.24;redFlash=.4;
+  counterClang();
+  ripples.push({x:e.x,z:e.z,y:.9,life:.37,max:3.1,m:weapon,dir:p.dir,motion:'counter',tint:RED_TINT});
+  sparks(e,0xff3b30,26);sparks(p,0xffe08a,12);
+  damage(e,28,true);
+  say(e.hp>0?'振刀缴械 · 按 F 处决！':'振刀绝杀！',1.8,'#ff6b6b');
+}
+// Finishers reuse each weapon's charged motion with their own damage; arts[] keeps its 18 entries.
+const finisherArts=arts.map((list,m)=>({...list[4],name:['绝影处决','贯虹处决','断岳处决'][m],
+  hits:[[[.3,40],[.66,80]],[[.24,30],[.5,34],[.76,60]],[[.55,125]]][m],finisher:true}));
+function finishable(){
+  if(p.y>.35||pull||p.plunge||p.dash>0||job||flight)return null;
+  let best=null,bd=3.4;
+  for(let e of enemies)if(e.hp>0&&e.exec>0&&dist(p,e)<bd){bd=dist(p,e);best=e}
+  return best;
+}
+function executeFinisher(e){
+  if(!start())return;
+  const art=finisherArts[weapon];
+  armorJob=route=null;endMotion(true);
+  p.dir=angle(p,e);duelTarget=e;lastHit=clock;
+  e.exec=e.wind=0;e.focus=false;e.stun=max(e.stun,art.duration+.5);
+  p.duration=p.slash=art.duration;p.cd=art.duration+.08;p.inv=max(p.inv,art.duration+.2);
+  let step=max(0,dist(p,e)-(weapon===1?1.55:1.15));
+  motionCast=pending={art,level:1,target:e,dir:p.dir,origin:{x:p.x,z:p.z},step,elapsed:0,hit:0,moved:0,boosted:false,focus:true,finisher:true};
+  cueMove(art.name,4,weapon,art.duration);
+  tempo=max(tempo,.35);zoomPulse=.9;redFlash=max(redFlash,.25);
+  tone(320,960,.22,.055,'triangle');burstSound(4800,.28,.18,true);
+  say('处 决 · '+art.name,1.2,'#ff7373');
+}
+function finisherStrike(cast,hit){
+  let t=cast.target,art=cast.art,last=hit===art.hits.length-1;
+  if(!t||t.hp<=0||dist(p,t)>art.reach+1.2)return;
+  damage(t,art.hits[hit][1],true);
+  t.stun=max(t.stun,.5);hitFlash=.2;freeze=max(freeze,.05);
+  if(!last)return;
+  groundBurst(t,art.m,2.3);impact(1.55);redFlash=max(redFlash,.3);
+  if(t.hp>0)return;
+  stamina=min(100,stamina+20);
+  if(p.armorMax>0){p.armor=min(p.armorMax,p.armor+15);armorFlash=.3}else p.hp=min(100,p.hp+10);
 }
 // World-space blade path and both hands use the same joint sample as the trail.
 function strokePose(art,q){
@@ -4600,7 +5138,7 @@ const trailBuf=Array.from({length:10},()=>[0,0,0]),trailOff=[0,.11,.31,.71,1];
 function waveFX(){
   pose(0,0,0,0);
   for(let f of ripples){
-    let u=1-f.life/.37,tint=artColors[f.m],r=(.13+.85*sqrt(u))*f.max;
+    let u=1-f.life/.37,tint=f.tint||artColors[f.m],r=(.13+.85*sqrt(u))*f.max;
     if(f.motion==='flash'){
       pose(f.x,f.y,f.z,f.dir);
       for(let k of [-1,1])rod([-2.04,1+k*.59,-1.16],[2.04,1-k*.59,-1.16],.096*(1-u),.01,tint[1],4);
@@ -4630,13 +5168,21 @@ function applyFootwork(dt){
   orbitBias+=(close*(dojo?1.02:.88)-orbitBias)*(1-Math.exp(-dt*8));
   actionZoom+=(close-actionZoom)*(1-Math.exp(-dt*8));
   if(heavyInput&&!heldHeavy&&p.cd<=0&&p.dash<=0&&!pull)beginCharge();
-  if(heldHeavy){charge=min(1,charge+dt*1.17);if(charge>=1)releaseCharge()}
+  if(heldHeavy){
+    charge=min(1,charge+dt*1.17);
+    let tier=focusTier(charge);
+    if(tier>p.focusTier){
+      p.focusTier=tier;focusChime(tier);
+      ripples.push({x:p.x,z:p.z,y:p.y+.18,life:.37,max:tier>1?2.2:1.5,m:weapon,dir:p.dir,motion:'focus',tint:BLUE_TINT});
+    }
+    if(charge>=1)releaseCharge()
+  }else p.focusTier=0;
   let [x,z]=direction(),run=hypot(x,z),fast=p.dash>0||!!pull||p.surge>0||!!(motionCast&&motionCast.art.i===4);
   p.stride=run?min(1,p.stride+dt*1.7):0;
   p.speed=fast?1.05:run*(heldHeavy?.42:1);
   p.walk+=dt*(fast?14:10+p.stride*1.9)*p.speed;
   if(p.gliding&&!run){x=sin(p.dir);z=cos(p.dir);run=1}
-  let speed=(p.gliding?10.65:raid?5.36+1.95*p.stride:4.78)*(heldHeavy?.29:p.slash>0?.52:1);
+  let speed=(p.gliding?10.65:raid?5.36+1.95*p.stride:4.78)*(heldHeavy?.29:armorJob?.48:p.slash>0?.52:1);
   if(flight&&flight.stage<4)speed*=.09;
   let mix=route?1:1-Math.exp(-dt*(run?23:34));
   p.vx+=(x*speed-p.vx)*mix;p.vz+=(z*speed-p.vz)*mix;
@@ -4663,20 +5209,53 @@ function applyFootwork(dt){
   if(flight)trySky();
   else if(!pull&&!heldHeavy&&(held||keys.KeyJ||swingQueue>0)&&p.cd<=0)act('a')
 }
+// The rope shoots out from the wrist, sags while slack and straightens as the hero is reeled in.
+function drawRope(t){
+  let e=t.enemy,v=clamp(t.time/t.duration,0,1),shoot=min(1,t.time/.085);
+  let gx=p.x-.26*cos(p.dir),gy=p.y+1.66,gz=p.z+.26*sin(p.dir);
+  let tx=e?e.x:t.x,ty=e?1.45+(e.fly||0):t.roof?t.y+.07:t.y,tz=e?e.z:t.z;
+  tx=gx+(tx-gx)*shoot;ty=gy+(ty-gy)*shoot;tz=gz+(tz-gz)*shoot;
+  let sag=(1-v)*.4*shoot,glow=e?0xffb85c:t.tree?0xa8ff8a:0x88fff2,a=ropePts[5],b=ropePts[6];
+  for(let i=0;i<5;i++){
+    let u=i/4,o=ropePts[i];
+    o[0]=gx+(tx-gx)*u;o[1]=gy+(ty-gy)*u-sin(u*PI)*sag;o[2]=gz+(tz-gz)*u;
+  }
+  for(let i=0;i<4;i++){
+    let o=ropePts[i],q=ropePts[i+1];
+    rod(o,q,.027,.024,0x174858,5);
+    a[0]=o[0];a[1]=o[1]+.02;a[2]=o[2];b[0]=q[0];b[1]=q[1]+.02;b[2]=q[2];
+    rod(a,b,.013,.011,glow,4);
+  }
+  for(let k=0;k<3;k++){
+    let ang=p.dir+k*TAU/3+time*6;
+    a[0]=tx;a[1]=ty;a[2]=tz;b[0]=tx+.2*sin(ang);b[1]=ty-.12;b[2]=tz+.2*cos(ang);
+    rod(a,b,.03,.008,0xcaffff,4);
+  }
+  if(shoot>=1)strip(tx,tz,.24+.06*sin(time*24),.035,glow,ty,14);
+}
 function flowFX(){
   pose(0,0,0,0);
-  if(pull){
-    let e=pull.enemy,t=pull,grip=[p.x-.26*cos(p.dir),p.y+1.66,p.z+.26*sin(p.dir)];
-    let tip=e?[e.x,1.45,e.z]:[t.x,t.roof?t.y+.07:t.y,t.z];
-    rod(grip,tip,.027,.014,0x174858,5);
-    let q=add(grip,[0,.019,0]);
-    rod(q,add(tip,[0,.019,0]),.015,.009,0xffefa1,5);
-    let hook=mix(grip,tip,min(1,t.time*10));
-    rod(add(hook,[0,-.097,0]),add(hook,[0,.12,0]),.088,.02,0xcaffff,5)
-  }
+  if(pull)drawRope(pull);
   if(heldHeavy){
-    for(let j=0;j<3;j++)strip(p.x,p.z,.75+charge*.44,.049,charge>.78?0xffbf46:0x80f7ff,
-      .1+.26*j,25,time*9+j*2,time*9+j*2+1.8);
+    let tier=p.focusTier,pulse=.5+.5*sin(time*18);
+    for(let j=0;j<3;j++)strip(p.x,p.z,.75+charge*.44+(tier?.05*pulse:0),tier?.062:.049,
+      tier>1?(j%2?0xbff4ff:0x3fa9ff):tier?(j%2?0x6be7ff:0x1f7bff):0x80f7ff,
+      p.y+.1+.26*j,25,time*9+j*2,time*9+j*2+1.8);
+    if(tier)strip(p.x,p.z,.52+.08*pulse,.035,tier>1?0xe6ffff:0x52ccff,p.y+1.1+.35*pulse,22);
+  }
+  if(p.red>0){
+    let k=p.red/.36;
+    for(let j=0;j<2;j++)strip(p.x,p.z,.7+j*.16+(1-k)*.4,.06*k+.015,j?0xff9a8a:0xff2a2a,p.y+.75+.4*j,24,p.dir-1.5,p.dir+1.5);
+  }
+  if(armorJob){
+    let u=1-armorJob.left/POWDER_TIME;
+    strip(p.x,p.z,.68,.045,0x5ce1ff,p.y+.16+u*1.1,22,time*7,time*7+3.6);
+    strip(p.x,p.z,.62,.03,ARMOR_TIERS[p.armorTier].hex,p.y+.1,22,0,TAU*u);
+  }
+  for(let f of disarmFx){
+    let L=(f.heavy?1.5:1.2)*.5,c=cos(f.spin),s=sin(f.spin),a=ropePts[5],b=ropePts[6];
+    a[0]=f.x-s*L;a[1]=f.y-c*.3;a[2]=f.z-c*L;b[0]=f.x+s*L;b[1]=f.y+c*.3;b[2]=f.z+c*L;
+    rod(a,b,.05,.012,f.heavy?0xd5dce3:0xeef6ff,4);
   }
   for(let ring of windLines)strip(ring.x,ring.z,1.4-ring.life*3.7,.07,0xa0fff9,ring.y,31);
   if(echoes.length>1){
@@ -4724,7 +5303,21 @@ function overlayFX(){
   if(heldHeavy){
     let [x,y]=project(p.x,p.y+2.46,p.z);
     ctx.fillStyle='#141e29';ctx.fillRect(x-46,y-3,92,6);
-    ctx.fillStyle=charge>.76?'#ffce58':'#8effef';ctx.fillRect(x-45,y-2,90*charge,4)
+    ctx.fillStyle=p.focusTier>1?'#bff4ff':p.focusTier?'#3fa9ff':'#8effef';ctx.fillRect(x-45,y-2,90*charge,4);
+    ctx.fillStyle='#e6ffff';ctx.fillRect(x-45+90*.25,y-4,1.5,8);ctx.fillRect(x-45+90*.72,y-4,1.5,8);
+    if(p.focusTier){ctx.font='bold 13px KaiTi,serif';ctx.fillStyle='#8fe3ff';ctx.fillText(p.focusTier>1?'二段蓝霸体':'蓝霸体',x-30,y-9)}
+  }
+  if(armorJob){
+    let [x,y]=project(p.x,p.y+2.46,p.z),u=1-armorJob.left/POWDER_TIME;
+    ctx.fillStyle='#141e29';ctx.fillRect(x-46,y-3,92,6);
+    ctx.fillStyle='#38bdf8';ctx.fillRect(x-45,y-2,90*u,4);
+    ctx.font='bold 13px sans-serif';ctx.fillStyle='#bae6fd';ctx.fillText('打甲 '+armorJob.left.toFixed(1)+'s',x-26,y-8)
+  }
+  if(redFlash>0){
+    ctx.globalAlpha=clamp(redFlash/.3,0,1);ctx.strokeStyle='#ff2a2a88';ctx.lineWidth=30;ctx.strokeRect(0,0,W,H);ctx.globalAlpha=1
+  }
+  if(armorFlash>0){
+    ctx.globalAlpha=clamp(armorFlash/.3,0,1)*.8;ctx.strokeStyle='#7dd3fc66';ctx.lineWidth=16;ctx.strokeRect(0,0,W,H);ctx.globalAlpha=1
   }
   if(pull||p.dash>0||kick>.12){
     for(let i=0;i<34;i++){
@@ -4748,6 +5341,11 @@ function expire(list,key,dt){
 function impact(power){freeze=max(freeze,power*.057);kick=max(kick,power*.109)}
 function motion(dt){
  kick=max(0,kick-dt);p.land=max(0,p.land-dt);hurtFlash=max(0,hurtFlash-dt);
+ redFlash=max(0,redFlash-dt);armorFlash=max(0,armorFlash-dt);
+ if(disarmFx.length){
+  for(let f of disarmFx){f.x+=f.dx*dt;f.z+=f.dz*dt;f.y=max(.08,f.y+f.dy*dt);f.dy-=16*dt;f.spin+=dt*(f.y>.08?14:0)}
+  disarmFx=expire(disarmFx,'life',dt);
+ }
  numbers=expire(numbers,'life',dt);
  for(let e of enemies){enemyFlight(e,dt);e.flash=max(0,(e.flash||0)-dt);e.launch=max(0,(e.launch||0)-dt*2.6)}
  airStep(dt);
@@ -4832,11 +5430,44 @@ pose(0,0,0,0);seed=6;
  });
  strip(x,z,1.8+.24*sin(time*3),.032,0xbcffdd,.054,50);
  }
+ for(const s of specialExits){
+ let {x,z}=s;if(!near(x,z,4))continue;
+ if(s.lever){
+  mesh('leverSwitch',()=>{
+   strip(x,z,1.25,.1,0x3a2f28,.03,28);
+   block(x,0,z,.8,.32,.8,0x4b4540);block(x,.32,z,.62,.1,.62,0x6b5a48);
+   for(let d of [-.55,.55])block(x+d,.42,z-.2,.07,1.7,.07,0x7a4a22);
+   block(x,2.05,z-.2,.7,.1,.09,0xd4a24a);
+   rod([x,1.3,z-.24],[x,1.3,z-.16],.42,.42,0xc8902f,14);
+   block(x+.42,.42,z+.35,.1,.12,.1,0x2b2b2b);
+  });
+  let pulled=lever.phase!=='idle';
+  rod([x+.42,.5,z+.35],pulled?[x+.42,.85,z+.95]:[x+.42,1.25,z+.05],.05,.04,0x9c6b2f,5);
+  strip(x,z,1.55+.1*sin(time*3),.035,pulled?0xfde047:0xfb923c,.05,36);
+  if(pulled){let h=2.3+.4*sin(time*7);rod([x,.5,z],[x,.5+h,z],.2,.02,lever.phase==='open'?0x86efac:0xffb347,6)}
+ }else if(s.kind==='lever'){
+  mesh('leverExit',()=>{
+   for(let d of [-1,1]){block(x+2*d,0,z-1,.24,3.4,.24,0x5a4632);block(x+2*d,3.1,z-1,.32,.4,.3,0xc8902f)}
+   block(x,3.4,z-1,2.6,.22,.3,0x4a3420);block(x,3.62,z-1,2.8,.08,.34,0xfbbf24);
+  });
+  let open=lever.phase==='open',hgt=open?0:lever.phase==='arming'?2.9*lever.timer/LEVER_ARM:2.9;
+  if(hgt>.05)for(let b=-3;b<=3;b++)block(x+b*.55,3.3-hgt,z-1,.05,hgt,.05,0x2b2116);
+  strip(x,z,2.31,.12,open?0x4ade80:lever.phase==='arming'?0xfbbf24:0x8a4b12,.056,50);
+  if(open)strip(x,z,1.8+.24*sin(time*3),.032,0xd9ffe0,.054,50);
+ }else{
+  mesh('dropExit',()=>{
+   for(let d of [-1,1])block(x+1.9*d,0,z-1,.35,2.8,.4,0x3b4a55);
+   block(x,2.8,z-1,2.3,.45,.45,0x2f3d47);block(x,3.25,z-1,1.4,.12,.3,0x38bdf8);
+  });
+  strip(x,z,2.31,.12,0x38bdf8,.056,50);
+  strip(x,z,1.5+.35*((time*1.2)%1),.032,0xbae6fd,.054,50);
+ }
+ }
 }
 function hud(model){
  let home=model&&prevMode==='ready',run=mode==='run',live=raid&&(run||mode==='ready');
  $('camp').hidden=!home;$('radar').hidden=!live;$('cmd').hidden=!(run||mode==='ready')||demo;
- $('med').hidden=!raid;$('use').hidden=true;
+ $('med').hidden=!raid;$('use').hidden=true;$('use').className='';
  if(home){
  $('vault').textContent='银库 '+bank+' 两 · 背包 '+(4+rank)+' 格'+(saved?'':' · 本次有效');
  $('up').textContent=rank===3?'背包已满级':'扩容一格 · '+cost()+' 两';
@@ -4861,7 +5492,13 @@ function hud(model){
  }
 }
 let compact=innerWidth<700||innerHeight<480;
-$('lineBtn').textContent=p.pullCd>.04?p.pullCd.toFixed(1)+' 秒':compact?'飞索':'E 飞索';
+let spools=raid&&!dojo;
+$('lineBtn').textContent=p.pullCd>.04?p.pullCd.toFixed(1)+' 秒':(compact?'飞索':'E 飞索')+(spools?' ×'+grappleSpools:'');
+$('lineBtn').className=spools&&grappleSpools<=0?'empty':'';
+$('counterCmd').textContent=p.zc>.04?p.zc.toFixed(1)+' 秒':compact?'振刀':'Z 振刀';
+$('counterCmd').className=p.red>0?'hot':'';
+$('armorBtn').hidden=!raid||p.armorMax<=0;
+$('armorBtn').textContent=armorJob?'打甲 '+armorJob.left.toFixed(1)+'s':(compact?'甲 ':'4 打甲 ×')+armorPowders;
 $('leap').textContent=p.gliding?'滑翔':compact?'跳跃':p.air?'长按滑翔':p.vy?'空格 二跳':'空格 跳跃';
 $('roofBtn').textContent=compact?'登檐':'G 登檐';
 $('launchBtn').textContent=flight&&flight.stage<4?(flight.stage===1?'砸落':'追击'):launchLock>0?launchLock.toFixed(1)+' 秒':compact?'挑飞':'U 挑飞';
@@ -4877,23 +5514,44 @@ hudExtra(live);
  $('state').style.color=t<=60?(t<=30&&t%2?'#ffd2b8':'#ff9e7d'):'';
  let tally=rarityText(bag.filter(a=>a.rarity>=2));
  $('bag').textContent='包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两'+(tally?' · '+tally:'');
+ let haul=haulTotal(),safe=safeTotal();
+ if(haul!==hudHaul||safe!==hudSafe){hudHaul=haul;hudSafe=safe;$('haul').textContent='携带总值 '+haul+' 两 · 安全箱保底 '+safe+' 两'}
+ let lt=lever.phase==='idle'?0:Math.ceil(lever.timer)*(lever.phase==='open'?-1:1);
+ if(lt!==hudLever){
+  hudLever=lt;
+  $('leverHud').textContent=lt>0?'烽火暗闸 · '+lt+' 秒后开启':lt<0?'烽火暗闸已开 · 剩 '+(-lt)+' 秒':'';
+  $('leverHud').dataset.open=lt<0?'1':'0';
+ }
  $('zoneBanner').hidden=!(zoneBanner>0);
  if(zoneBanner>0)$('zoneBanner').style.opacity=min(1,zoneBanner/.5,(2.8-zoneBanner)/.25);
  $('blessing').textContent=collected?'风印 ×'+collected+(blessing>0?'  '+Math.ceil(blessing)+'秒':''):'';
  $('med').textContent=(compact?'药 ':'H 药 ')+meds;
- $('use').hidden=!c;
- if(c)$('use').textContent=job?(c.gate?'撤离中 ':'搜索中 ')+job.left.toFixed(1)+' 秒':'F　'+(c.gate?'撤离 · '+c.name:c.searched?'翻看'+chestName(c)+' · 剩 '+(c.items.filter(i=>!i.taken).length+c.meds)+' 件':'搜索'+chestName(c));
+ let fin=run&&finishable();
+ $('use').hidden=!c&&!fin;
+ if(fin){$('use').className='finisher';$('use').textContent='F　处决 · '+finisherArts[weapon].name}
+ else if(c)$('use').textContent=useLabel(c);
  miniMap($('map').getContext('2d'));
  ctx.save();
- for(let o of [...exits,...chests]){
- if(o.used||o===c||dist(p,o)>(o.gate?23:chestGrade(o)>=3?16:10)||!o.gate&&enemies.some(e=>dist(e,o)<1.7))continue;
- let [x,y,k]=project(o.x,o.gate?3.86:1.52,o.z);
- if(k<=0||y>H||y<.12*H)continue;
- let label=(o.gate?'撤离':o.searched?'剩物':chestName(o))+' '+Math.round(dist(p,o))+'m';
- ctx.font='bold 15px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#120c0acc';ctx.strokeText(label,x-28,y);
- ctx.fillStyle=o.gate?'#8dffdc':RARITY[chestGrade(o)].color;ctx.fillText(label,x-28,y)
+ for(let L=0;L<3;L++){
+  let list=L===0?exits:L===1?specialExits:chests,sp=L===1;
+  for(let o of list){
+   let d=dist(p,o);
+   if(o.used||o===c||d>(sp?30:o.gate?23:chestGrade(o)>=3?16:10)||!o.gate&&!sp&&enemies.some(e=>dist(e,o)<1.7))continue;
+   let [x,y,k]=project(o.x,o.gate||sp?3.86:1.52,o.z);
+   if(k<=0||y>H||y<.12*H)continue;
+   let label=(sp?(o.lever?'机关':o.kind==='drop'?'丢包撤':lever.phase==='open'?'暗闸 · 开':'暗闸'):o.gate?'撤离':o.searched?'剩物':chestName(o))+' '+Math.round(d)+'m';
+   ctx.font='bold 15px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#120c0acc';ctx.strokeText(label,x-28,y);
+   ctx.fillStyle=o.lever?'#fdba74':o.kind?exitColor(o):o.gate?'#8dffdc':RARITY[chestGrade(o)].color;ctx.fillText(label,x-28,y)
+  }
  }
  ctx.restore();
+}
+function useLabel(c){
+ if(job)return (c.gate?'撤离中 ':'搜索中 ')+job.left.toFixed(1)+' 秒';
+ if(c.lever)return lever.phase==='idle'?'F　拉闸 · 鸣锣开启烽火暗闸':'烽火暗闸 · '+(lever.phase==='arming'?Math.ceil(lever.timer)+' 秒后开启':'已开 · 剩 '+Math.ceil(lever.timer)+' 秒');
+ if(c.kind==='lever')return lever.phase==='open'?'F　暗闸急撤 · '+LEVER_CHANNEL+' 秒 · 闸开剩 '+Math.ceil(lever.timer)+' 秒':lever.phase==='arming'?'暗闸开启中 · '+Math.ceil(lever.timer)+' 秒':'暗闸紧闭 · 先到东南机关拉闸';
+ if(c.kind==='drop')return 'F　丢包撤离 · '+DROP_CHANNEL+' 秒 · 只保安全箱 '+safeTotal()+' 两';
+ return 'F　'+(c.gate?'撤离 · '+c.name:c.searched?'翻看'+chestName(c)+' · 剩 '+(c.items.filter(i=>!i.taken).length+c.meds)+' 件':'搜索'+chestName(c));
 }
 function actor(x, z, kind, hp) {
         return {
@@ -4917,6 +5575,9 @@ function actor(x, z, kind, hp) {
           stun: 0,
           cool: 0,
           inv: 0,
+          // Blue focus, red counter, disarm/finisher windows and armor.
+          focus: false, atk: 0, red: 0, zc: 0, disarmed: 0, exec: 0, focusTier: 0,
+          armor: 0, armorMax: 0, armorTier: 0,
         };
       }
       function nextWave() {
@@ -5004,7 +5665,8 @@ function actor(x, z, kind, hp) {
           jx = sin(a);
           jy = cos(a);
         }
-        if (
+        if (enemies.some(b => b.focus && b.wind > 0 && b.wind < 0.3 && dist(b, p) < 3)) act('z');
+        else if (
           enemies.some(b => b.wind > 0 && b.wind < 0.23 && dist(b, p) < 3) ||
           shots.some(b => dist(p, b) < 1.36)
         )
@@ -5025,7 +5687,7 @@ function actor(x, z, kind, hp) {
         'keydown',
         e => {
           enableSound();
-          if (demo && mode === 'run' && /^(Key[WASDJQR]|Space|Digit[123]|ShiftLeft|ShiftRight)$/.test(e.code)) takeOver();
+          if (demo && mode === 'run' && /^(Key[WASDJQRZ]|Space|Digit[123]|ShiftLeft|ShiftRight)$/.test(e.code)) takeOver();
         },
         true
       );
@@ -5063,7 +5725,7 @@ function actor(x, z, kind, hp) {
         closeLoot();
         releaseMouseLook();
         clearHunt();
- raid=false;bag=[];meds=freeze=kick=0;pending=job=null;numbers=[];
+ raid=false;bag=[];safeBox=[];meds=freeze=kick=armorPowders=0;pending=job=armorJob=null;numbers=[];grappleSpools=SPOOL_MAX;
  $('restart').textContent='重新开始';
         takeOver();
         wasDemo = false;
@@ -5130,6 +5792,12 @@ function actor(x, z, kind, hp) {
         mode = t;
         clearInput();
         let result = t == 'won' || t == 'lost';
+        // Death and timeout lose the bag, but the safe box still reaches the vault.
+        if (raid && t === 'lost') {
+          earned = safeTotal();
+          if (earned) { bank += earned; save(); }
+        }
+        $('panel').classList.toggle('raidReport', raid && result);
         $('panel').hidden = false;
         $('resume').hidden = result;
         $('menu').textContent = result ? '重开' : '继续';
@@ -5138,12 +5806,12 @@ function actor(x, z, kind, hp) {
           { won: '试剑成功', lost: '惜败', pause: '暂停' }[t];
         $('info').innerHTML = result
           ? '击败 ' + kills + ' 人　用时 ' + Math.round(clock) + ' 秒'
-          : 'U 挑飞后按住 J 追击 · 空中 K 提前砸落<br>挑月 / 穿云 / 拔岳 出招时按空格接空连<br>按住 J 四段连招 · 轻点 K 变招 · 按住 K 蓄力<br>1 / 2 / 3 切换兵器　滚轮缩放<br>左键点击锁定鼠标自由视角 · Esc 释放<br>Shift 闪避　Q 招架　R 破军<br>红圈即将落下时招架，可反震敌人。<br>空格跳跃 · 空中攻击下劈';
+          : 'U 挑飞后按住 J 追击 · 空中 K 提前砸落<br>挑月 / 穿云 / 拔岳 出招时按空格接空连<br>按住 J 四段连招 · 轻点 K 变招 · 长按 K 蓝霸体蓄力（Shift / Z 可取消）<br>Z / 鼠标中键 振刀：专克敌方蓝光，缴械后按 F 处决<br>1 / 2 / 3 切换兵器　滚轮缩放<br>左键点击锁定鼠标自由视角 · Esc 释放<br>Shift 闪避　Q 招架　R 破军<br>红圈即将落下时招架，可反震敌人。<br>空格跳跃 · 空中攻击下劈';
  if(raid){
  $('restart').textContent=result?'返回营地':'放弃战利品回营';
  let list=bagHTML();
  $('headline').textContent=t==='won'?'撤离成功':t==='lost'?(clock>=deadline?'撤离超时':'身陨谷中'):'云岚谷 · 暂停';
- $('info').innerHTML=result?(t==='won'?'入库 '+earned+' 两（悬赏 '+prize()+' 两）':'损失 '+total()+' 两')+'　银库 '+bank+' 两<br>击败 '+kills+' 人 · 用时 '+Math.round(clock)+' 秒 · 最高 '+bestHit+' 连击<br>'+list+(saved?'':'<br>浏览器未开启存储，银库仅本次有效'):'金点搜箱，携宝进入绿圈按 F 等 3 秒。<br>E 飞索突袭 · G 飞上屋檐 · 空格二跳 / 长按滑翔<br>X 锁敌 · K 轻点变招 / 长按蓄力 · 空中斩下劈<br>离开或受伤会中断，失败丢失本局物资。<br>连点或按住 J 打四式 · H 服药<br>WASD 移动 · J 连斩 · Q 招架 · Shift 闪避 · R 破军<br>左键点击锁定鼠标自由视角 · Esc 释放<br>右键拖动转向 · C 回正 · M 地图与背包<br>U 挑飞后按住 J 追击 · 上挑时空格追击<br>背包 '+list
+ $('info').innerHTML=result?raidReport(t,list):'金点搜箱，携宝进入绿圈按 F 等 3 秒。<br>安全箱 2 格（搜刮页「入箱」/ Shift+数字 · 地图点选背包物品）：阵亡也能带回。<br>橙色机关拉闸开烽火暗闸 · 青色丢包密道 1.5 秒急撤（只保安全箱）。<br>E 飞索线轴（钩敌 / 屋顶 / 树冠，搜箱斩敌补充）· G 飞上屋檐 · 空格二跳 / 长按滑翔<br>X 锁敌 · K 轻点变招 / 长按蓝霸体 · 空中斩下劈<br>Z / 鼠标中键 振刀克蓝光 · 缴械后 F 处决 · 4 打甲（护甲先于气血受伤）<br>离开或受伤会中断，失败丢失本局物资。<br>连点或按住 J 打四式 · H 服药<br>WASD 移动 · J 连斩 · Q 招架 · Shift 闪避 · R 破军<br>左键点击锁定鼠标自由视角 · Esc 释放<br>右键拖动转向 · C 回正 · M 地图与背包<br>U 挑飞后按住 J 追击 · 上挑时空格追击<br>背包 '+list
  }
       }
       function resume() {
@@ -5261,17 +5929,24 @@ function actor(x, z, kind, hp) {
  e.flash=.137;
  if(big){e.launch=e.boss?.12:.52;e.wind=0;if(e.boss&&e.mark){e.mark=null;say('破招 · 裂地中断',.76)}}
  if(e.boss&&e.hp<=0)e.mark=null;
- e.stun = max(e.stun,big?.4:.17);
+ // A blue windup shrugs off white hits: no flinch, the swing keeps coming.
+ if(!(e.focus&&e.wind>0))e.stun = max(e.stun,big?.4:.17);
         let a=angle(p,e),force=airHit?0:big?.89:.21;move(e,sin(a)*force,cos(a)*force);
         if (e.hp <= 0) {
           kills++;if(raid)loot(e.boss?3:e.kind===2?2:1);
+          let spool=addSpools(e.boss?2:1);if(spool)message+=' · 线轴 +'+spool;
+          if(raid&&e.boss&&p.armorMax>0){equipArmor(4);armorPowders=min(POWDER_MAX,armorPowders+2);armorFlash=.3;say('斩镇山将 · 换上金甲',1.8,'#fbbf24')}
           sparks(e, 0xff6835, 21);
           p.r = max(0, p.r - 1);
         }
       }
-      function hurt(e, d, unblockable = false) {
+      function hurt(e, d, unblockable = false, focus = false) {
         if (p.inv>0||p.hp<=0||p.y>1.05||ward>0)return;
         if(!route&&!lock&&dist(p,e)<3.1){duelTarget=e;lastHit=clock}
+        // Red beats blue; blue breaks a plain guard; white breaks the red stance.
+        if(focus&&!unblockable&&p.red>0)return triggerCounter(e);
+        if(focus&&!unblockable&&p.block>0){p.block=0;say('蓝霸体破招架 · 需 Z 振刀',1.1,'#6be7ff')}
+        if(p.red>0&&!focus){p.red=0;say('白刃破振',.8,'#ffd080')}
         if (p.block > 0 && !unblockable) {
           tone(1280, 920, 0.43, 0.081);
           e.stun = 1.5;
@@ -5283,16 +5958,26 @@ function actor(x, z, kind, hp) {
           say('完美招架 · 接斩反击');
           return;
         }
-        streak=0;if(job){job=null;say('受击 · 已中断')};if(lootChest)closeLoot('受击 · 搜刮中断');impact(.77);tone(107,43,.145,.074,'triangle');p.hp=max(0,p.hp-d);
-        p.inv = 0.49;hurtFlash=.22;heavyInput=false;heldHeavy=false;charge=0;
-        sparks(p, 0xff532f);
+        let tanked=!focus&&!unblockable&&bluePoise();
+        streak=0;if(job){job=null;say('受击 · 已中断')};if(armorJob){armorJob=null;say('打甲中断',.8)};if(lootChest)closeLoot('受击 · 搜刮中断');impact(.77);tone(107,43,.145,.074,'triangle');
+        let soak=min(p.armor,d);
+        if(soak>0){
+          p.armor-=soak;armorFlash=.25;sparks(p,ARMOR_TIERS[p.armorTier].hex,p.armor?9:22);
+          if(!p.armor){burstSound(3200,.28,.22,true);tone(520,140,.26,.07,'sawtooth');say('碎甲！按 4 打护甲粉',1.3,'#7dd3fc')}
+        }
+        p.hp=max(0,p.hp-(d-soak));
+        p.inv = 0.49;hurtFlash=.22;
+        if(tanked){sparks(p,0x6be7ff,8);say('蓝霸体 · 硬抗白刃',.6,'#6be7ff')}
+        else{heavyInput=false;heldHeavy=false;charge=0}
+        if(d>soak)sparks(p, 0xff532f);
         if(p.hp<=0)pause('lost');
       }
       function act(key) {
         if (!start()||heldHeavy&&key==='a') return;
         if(p.dash>0){if(key==='a')swingQueue=p.dash+.2;return}
         if(pull){if(key==='a'){pull.buffered=true}return}
-        route=null;
+        route=null;armorJob=null;
+        if (key == 'z') return counterStance();
         let [x, z] = direction();
         if (key == 'd' && p.d <= 0 && stamina >= 24) {
           if (!x && !z) {
@@ -5302,7 +5987,7 @@ function actor(x, z, kind, hp) {
           p.dx = x;
           p.dz = z;
           p.dash = 0.228;burstSound(2600,.29,.19,true);endMotion(false);p.cd=.065;
-          heavyInput=heldHeavy=false;charge=0;
+          heavyInput=heldHeavy=false;charge=0;p.red=0;
           p.d = 0.5;
           p.inv = 0.31;
           stamina -= 24;
@@ -5330,7 +6015,7 @@ function actor(x, z, kind, hp) {
  if(p.y>.12&&p.ground===0||p.vy>0){endMotion(true);p.wings=0;p.gliding=false;p.ground=0;p.plunge=true;p.vy=-12;p.duration=p.slash=.35;tone(720,88,.2,.046,'triangle');return}
  lightAttack();
       }
-      const timers = ['dash', 'slash', 'block', 'cd', 'stun', 'inv', 'cool'];
+      const timers = ['dash', 'slash', 'block', 'cd', 'stun', 'inv', 'cool', 'red', 'disarmed', 'exec'];
       function tick(dt) {
         if (demo) pilot();
         clock+=dt;motion(dt);
@@ -5353,7 +6038,7 @@ function actor(x, z, kind, hp) {
           let obj = n < 0 ? p : enemies[n];
           for (let k of timers) obj[k] = max(0, obj[k] - dt);
         }
-        for (let k of ['q', 'd', 'r']) p[k] = max(0, p[k] - dt);
+        for (let k of ['q', 'd', 'r', 'zc']) p[k] = max(0, p[k] - dt);
         if(dojo)stamina=100;
         if(!p.gliding)stamina = min(100, stamina + dt * 17);
         applyFootwork(dt);
@@ -5382,8 +6067,11 @@ function actor(x, z, kind, hp) {
                 });
                 e.volley=!e.volley;
               }
-              else if (l < (e.kind === 2 ? 2.91 : 2.18))
-                hurt(e, e.boss?32:e.kind === 2 ? 22 : 12);
+              else {
+                let blue=e.focus;e.focus=false;
+                if (l < (e.kind === 2 ? 2.91 : 2.18))
+                  hurt(e, blue?(e.boss?40:e.kind===2?30:18):e.boss?32:e.kind === 2 ? 22 : 12, false, blue);
+              }
             }
             continue;
           }
@@ -5394,8 +6082,15 @@ function actor(x, z, kind, hp) {
             let flank=e.kind!==1&&l>2.7?.38*sin(e.phase+clock*1.94):0;
             move(e, sin(e.dir+flank)*v,cos(e.dir+flank)*v);
           } else if (e.cool <= 0) {
-            e.wind = e.total = e.boss&&e.hp<e.maxhp*.5?.67:[0.63,0.85,1.14][e.kind];
+            // Melee foes open with white strikes; every 3rd swordsman / 2nd heavy or boss swing is a blue focus.
+            let n=e.kind===1?0:++e.atk,blue=n>1&&n%(e.kind===2?2:3)===0;
+            e.focus=blue;
+            e.wind = e.total = blue?(e.boss?1.12:e.kind===2?1.28:.96):e.boss&&e.hp<e.maxhp*.5?.67:[0.63,0.85,1.14][e.kind];
             e.lock = e.dir;
+            if(blue){
+              if(l<14)enemyFocusChime(e.boss);
+              ripples.push({x:e.x,z:e.z,y:.12,life:.37,max:1.9,m:0,dir:e.dir,motion:'focus',tint:BLUE_TINT});
+            }
           }
           for (let n = -1; n < enemies.length; n++) {
             let other = n < 0 ? p : enemies[n];
@@ -5507,22 +6202,28 @@ function actor(x, z, kind, hp) {
           for (let e of enemies) {
             if(e.dummy&&wooden){trainingPost(e);continue}
             if(raid&&(dist(e,p)>15||!inFront(e.x,e.z,-4)&&dist(e,p)>7))continue;if (e.wind > 0) {
-              let r = [2.18, 1, 2.91][e.kind], hot = e.wind < 0.44;
+              let r = [2.18, 1, 2.91][e.kind], hot = e.wind < (e.focus ? 0.36 : 0.44), blue = e.focus;
               // Swordsmen lunge before striking, so their ring sits where the blow lands.
               let ox = e.x + (e.kind === 0 ? .73 * sin(e.lock) : 0), oz = e.z + (e.kind === 0 ? .73 * cos(e.lock) : 0);
-              // Dark rims keep the ring legible on bright ground; it turns hot in the parry window.
-              strip(ox, oz, r - 0.03, 0.03, 0x3a0d08, 0.03, 48);
-              strip(ox, oz, r + 0.054, 0.03, 0x3a0d08, 0.03, 48);
-              strip(ox, oz, r, 0.054, hot ? 0xff2d14 : 0xff5427, 0.034, 48);
+              // Dark rims keep the ring legible on bright ground; it turns hot in the parry (or red-counter) window.
+              strip(ox, oz, r - 0.03, 0.03, blue ? 0x061a38 : 0x3a0d08, 0.03, 48);
+              strip(ox, oz, r + 0.054, 0.03, blue ? 0x061a38 : 0x3a0d08, 0.03, 48);
+              strip(ox, oz, r, 0.054, blue ? (hot ? 0x7ceeff : 0x1b7cff) : hot ? 0xff2d14 : 0xff5427, 0.034, 48);
               strip(
                 ox,
                 oz,
                 r * clamp(1 - e.wind / (e.total || 1), 0, 1),
                 0.089,
-                hot ? 0xffe08a : 0xff9562,
+                blue ? (hot ? 0xe0ffff : 0x4cc9ff) : hot ? 0xffe08a : 0xff9562,
                 0.038,
                 48
               );
+              if (blue) {
+                // Twin rotating aura rings at the waist make a blue windup unmistakable.
+                let g = .74 + .08 * sin(time * 12), y0 = (e.fly || 0) + .9;
+                strip(e.x, e.z, g, .055, hot ? 0xe0ffff : 0x38b6ff, y0, 22, time * 8, time * 8 + 4.2);
+                strip(e.x, e.z, g + .14, .04, 0x1b7cff, y0 + .55, 22, -time * 7, -time * 7 + 4.2);
+              }
               if (e.kind === 1)
                 for(let dev of (e.volley?[0,-.225,.225]:[0]))rod(
                   [e.x, 0.06, e.z],
@@ -5570,7 +6271,10 @@ function actor(x, z, kind, hp) {
             if(e.dummy||raid&&dist(e,p)>10&&e!==lock)continue;let [x, y, k] = project(e.x, (e.boss?3.12:e.kind===2?2.62:2.43)+(e.launch||0)+(e.fly||0)-min(.98,e.tumble||0), e.z),
               l = clamp(k * F * 0.9, 34, 106);
             if (k > 0 && x > 0 && x < W && y < H && y >= 0) {
-              if(e.wind>0&&e.kind!==1&&e.wind<.44){ctx.fillStyle='#ffe398';ctx.font='bold 14px serif';ctx.fillText('招架',x-14,e.boss?y-25:y-6)}
+              let ly=e.boss?y-25:y-6;
+              if(e.exec>0&&e.hp>0){ctx.font='bold 16px serif';ctx.lineWidth=3;ctx.strokeStyle='#1a0505';ctx.strokeText('[F] 处决',x-30,ly);ctx.fillStyle=(time*6|0)%2?'#ff6b6b':'#ffd27a';ctx.fillText('[F] 处决',x-30,ly)}
+              else if(e.wind>0&&e.focus){ctx.font='bold 15px serif';ctx.fillStyle=e.wind<.36&&(time*10|0)%2?'#ff7373':'#6be7ff';ctx.fillText('蓝霸体 · Z 振刀',x-50,ly)}
+              else if(e.wind>0&&e.kind!==1&&e.wind<.44){ctx.fillStyle='#ffe398';ctx.font='bold 14px serif';ctx.fillText('招架',x-14,ly)}
             if(e.boss){ctx.fillStyle='#ffdf92';ctx.font='bold 16px serif';ctx.fillText('镇山将',x-24,y-5)}
  ctx.fillStyle = '#291921';
               ctx.fillRect(x - l / 2 - 1, y - 1, l + 2, 6);
@@ -5598,9 +6302,22 @@ function actor(x, z, kind, hp) {
         $('hpText').textContent = '霜翎　' + p.hp + ' / 100';
         $('hp').style.width = p.hp + '%';
         $('qi').style.width = stamina + '%';
+        let armored = !model && p.armorMax > 0;
+        $('armorWrap').hidden = !armored;
+        if (armored) {
+          let cfg = ARMOR_TIERS[p.armorTier];
+          $('armorText').textContent = cfg.short + '　' + p.armor + ' / ' + p.armorMax;
+          $('armorText').style.color = cfg.color;
+          $('armor').style.width = (100 * p.armor / p.armorMax) + '%';
+          $('armor').style.background = cfg.color;
+          $('armorWrap').style.setProperty?.('--seg', (100 / cfg.segs) + '%');
+          $('armorWrap').className = armorFlash > 0 ? 'flash' : '';
+        }
         $('ready').textContent =
           'Q 招架 ' +
           (p.q > 0 ? p.q.toFixed(1) : '可用') +
+          '　Z 振刀 ' +
+          (p.zc > 0 ? p.zc.toFixed(1) : '可用') +
           '　R 破军 ' +
           (p.r > 0 ? p.r.toFixed(1) : '可用');
         $('notice').textContent = mode === 'run' && remain > 0 ? message : '';
@@ -5610,7 +6327,7 @@ function actor(x, z, kind, hp) {
           : mode === 'ready'
             ? innerWidth < 760
               ? '按住斩或 J 打四段'
-              : '按住左键或 J 连斩　G 登檐　按住空格滑翔　M 地图'
+              : '按住左键或 J 连斩　长按 K 蓝霸体　Z 振刀　E 飞索　4 打甲　M 地图'
             : '';
         let treasure=raid&&!model&&lootZone;
         $('area').textContent=model?'霜翎  /  营地':treasure?lootZone.name+'  /  '+lootZone.tag:raid?'孤身入谷  /  搜打撤':'霜翎  /  演武';
@@ -5633,6 +6350,8 @@ $('launchBtn').onpointerdown=e=>{e.preventDefault();requestLaunch()};
 $('lineBtn').onclick=()=>hook();
 $('roofBtn').onclick=()=>hook(true);
 $('focusBtn').onclick=toggleFocus;
+$('counterCmd').onpointerdown=e=>{e.preventDefault();act('z')};
+$('armorBtn').onclick=useArmorPowder;
 $('heavy').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);pressHeavy()};
 $('heavy').onpointerup=releaseCharge;
 $('heavy').onpointercancel=()=>{charge=0;heavyInput=false;heldHeavy=false};
@@ -5671,6 +6390,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
  if(k==='Enter' && mode==='ready'){ e.preventDefault();start();return }
         if(k==='KeyF')return interact();
  if(k==='KeyH')return heal();
+ if(k==='Digit4')return useArmorPowder();
         if(k==='Enter'&&mode==='model'&&prevMode==='ready'){e.preventDefault();depart();return} if (k === 'Enter' && mode === 'model') {
           e.preventDefault();
           resume();
@@ -5690,6 +6410,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
         keys[k] = 1;
         if (k === 'KeyQ') act('q');
         if (k === 'KeyR') act('r');
+        if (k === 'KeyZ') act('z');
         if (k.startsWith('Shift')) act('d');
         if (k === 'KeyJ') act('a');
       });
@@ -5746,6 +6467,11 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
           lookParry = e.pointerId;
           return;
         }
+        if (e.button === 1 && e.pointerType === 'mouse' && playing) {
+          e.preventDefault?.();
+          act('z');
+          return;
+        }
         if((e.button===2||e.pointerType==='touch')&&playing){
           cameraDrag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,touch:e.pointerType==='touch'};
           screenEl.setPointerCapture?.(e.pointerId);return;
@@ -5777,6 +6503,9 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
       };
       $('dodge').onpointerdown = () => act('d');
       $('guard').onpointerdown = () => act('q');
+      $('counterBtn').onpointerdown = () => act('z');
+      // Middle-click would otherwise start autoscroll.
+      screenEl.onmousedown = e => { if (e.button === 1) e.preventDefault() };
       $('ult').onpointerdown = () => act('r');
       $('hit').onpointerdown = beginAttack;
       const attackPointers = new Set();
