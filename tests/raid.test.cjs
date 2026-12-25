@@ -1793,3 +1793,56 @@ test('tactical map ping clears on clearMapPing and depart, and seasonWaypoint st
   assert.equal(res.ch6ExitMatch,true);
   assert.equal(res.afterAllDone,null);
 });
+
+test('painted loot art: every loot item, armor tier, supply and chest tier has a WebP file on disk',()=>{
+  const {existsSync,statSync,openSync,readSync,closeSync}=require('node:fs');
+  const artDir=resolve(__dirname,'../dist/assets/art');
+  const files=[
+    ...Array.from({length:29},(_,i)=>'item_'+String(i).padStart(2,'0')+'.webp'),
+    ...[1,2,3,4].map(t=>'armor_'+t+'.webp'),
+    'supply_med.webp','supply_powder.webp','supply_spool.webp',
+    ...[0,1,2,3].map(t=>'chest_'+t+'.webp')
+  ];
+  assert.equal(files.length,40);
+  for(const f of files){
+    const p=resolve(artDir,f);
+    assert.equal(existsSync(p),true,'missing '+f);
+    assert.ok(statSync(p).size>0,'empty '+f);
+    const buf=Buffer.alloc(12);
+    const fd=openSync(p,'r');
+    try{assert.equal(readSync(fd,buf,0,12,0),12,'short header '+f)}finally{closeSync(fd)}
+    assert.equal(buf.subarray(0,4).toString('ascii'),'RIFF','bad RIFF '+f);
+    assert.equal(buf.subarray(8,12).toString('ascii'),'WEBP','bad WEBP '+f);
+  }
+  assert.equal(run('return LOOT_ITEMS.flat().length'),29);
+});
+
+test('painted loot art: index.html maps painted files with SVG fallback and keeps SVG URIs in the harness',()=>{
+  const html=readFileSync(resolve(__dirname,'../dist/index.html'),'utf8');
+  for(const token of [
+    "const PAINTED_ART = typeof document.body?.nodeType === 'number'",
+    './assets/art/',
+    'onerror',
+    'item_',
+    'armor_',
+    'supply_med',
+    'supply_powder',
+    'supply_spool',
+    'chest_',
+    "$('manual').hidden=location."
+  ]){
+    assert.ok(html.includes(token),'missing token: '+token);
+  }
+  const res=run(`return {
+    painted:PAINTED_ART,
+    item:itemArtURI('松烟墨'),
+    armor:armorArtURI(1),
+    supply:supplyArtURI('金疮药'),
+    chest:chestArtURI('dragon'),
+    imgSrc:artImg(itemArtURI('松烟墨'),'lootArt').src
+  }`);
+  assert.equal(res.painted,false);
+  for(const key of ['item','armor','supply','chest','imgSrc']){
+    assert.ok(res[key].startsWith('data:image/svg+xml'),key+' must start with SVG data URI');
+  }
+});

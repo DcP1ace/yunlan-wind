@@ -861,6 +861,14 @@ button{border-radius:1px;background:#091922a6}
       .safeSlot .chipArt{width:26px;height:26px;margin:-3px 0}.safeSlot.filled>span{flex:1;min-width:0}
       .hintSup{display:inline-flex;align-items:center;gap:3px;margin-left:10px;vertical-align:middle}
       .hintArt{width:22px;height:22px;filter:drop-shadow(0 1px 2px #000a)}
+      /* Painted loot tiles bake a dark #101622 plate; treat them as inventory cards. */
+      .lootArt.painted,.lootIcon.painted,.chestArt.painted{object-fit:contain;border-radius:6px;background:#101622}
+      .chipArt.painted,.hintArt.painted{object-fit:contain;border-radius:4px;background:#101622;width:26px;height:26px}
+      .lootArt.painted{max-width:100%;align-self:center}
+      .lootCell.h2 .lootArt.painted,.lootCell.w2.h2 .lootArt.painted{width:100%;max-height:100%}
+      .lootCell.w2:not(.h2) .lootArt.painted{transform:none;padding:3px;box-sizing:border-box}
+      .lootIcon.painted{width:64px;height:64px}
+      .chestArt.painted{border-radius:6px}
       /* Season story HUD and parchment mission scroll. */
       #seasonHud{position:absolute;left:3vw;top:max(52px,7.1vh);z-index:3;pointer-events:auto;max-width:min(310px,36vw);padding:5px 12px;border:1px solid #e4c07a88;border-radius:999px;background:linear-gradient(90deg,#1a120cf2,#132430f5 55%,#1a120cf2);color:#ffe9bb;font:600 12px 'Microsoft YaHei',sans-serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 16px #0008,inset 0 0 0 1px #ffe7b21a;cursor:pointer}
       #seasonHud[data-claim="1"]{border-color:#fbbf24cc;color:#fff4cc;box-shadow:0 0 14px #fbbf2455,0 6px 16px #0008}
@@ -3688,9 +3696,32 @@ function chestArtURI(kind){
  if(!chestArtCache.has(kind))chestArtCache.set(kind,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(chestSVG(kind)));
  return chestArtCache.get(kind);
 }
+// Real browsers (including file://) expose body.nodeType; the Node harness does not.
+const PAINTED_ART = typeof document.body?.nodeType === 'number';
+let paintedArtMap=null;
+function paintedArtFile(uri){
+ if(!paintedArtMap){
+  paintedArtMap=new Map();
+  let i=0;
+  for(const pool of LOOT_ITEMS)for(const [name] of pool)
+   paintedArtMap.set(itemArtURI(name),'item_'+String(i++).padStart(2,'0')+'.webp');
+  for(let tier=1;tier<=4;tier++)paintedArtMap.set(armorArtURI(tier),'armor_'+tier+'.webp');
+  paintedArtMap.set(supplyArtURI('med'),'supply_med.webp');
+  paintedArtMap.set(supplyArtURI('powder'),'supply_powder.webp');
+  paintedArtMap.set(supplyArtURI('spool'),'supply_spool.webp');
+ }
+ return paintedArtMap.get(uri)||'';
+}
 function artImg(uri,cls){
  let e=document.createElement('img');
- e.className=cls;e.alt='';e.src=uri;e.draggable=false;
+ e.className=cls;e.alt='';
+ let file=PAINTED_ART?paintedArtFile(uri):'';
+ if(file){
+  e.src='./assets/art/'+file;
+  e.onerror=function(){ this.onerror = null; this.src = uri; };
+  e.className=cls+' painted';
+ }else e.src=uri;
+ e.draggable=false;
  return e;
 }
 const LOOT_ZONES=[
@@ -4906,7 +4937,15 @@ function renderLoot(){
  $('lootSub').textContent=(c.zone?c.zone.name+' · '+c.zone.tag:region(c.x,c.z)+' · 外围')+'　剩 '+left.length+' 件';
  $('lootCard').dataset.zone=c.zoneTier||0;
  let kind=chestArtKind(c);$('lootCard').dataset.kind=kind;
- let chestArt=$('lootChestArt');if(chestArt){chestArt.src=chestArtURI(kind);chestArt.alt=''}
+ let chestArt=$('lootChestArt');if(chestArt){
+  if(PAINTED_ART){
+   let n=kind==='jade'?1:kind==='gilded'?2:kind==='dragon'?3:0;
+   chestArt.src='./assets/art/chest_'+n+'.webp';
+   chestArt.onerror=function(){this.onerror=null;this.src=chestArtURI(kind)};
+   chestArt.classList.add('painted');
+  }else chestArt.src=chestArtURI(kind);
+  chestArt.alt='';
+ }
  $('lootBagInfo').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两　'+rarityText(bag);
  $('lootTally').textContent=seen.length?'箱中 '+rarityText(seen):'';
  let list=$('lootList');list.replaceChildren();lootBar=null;lootPct=-1;
