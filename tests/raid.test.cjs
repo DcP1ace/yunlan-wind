@@ -1846,3 +1846,527 @@ test('painted loot art: index.html maps painted files with SVG fallback and keep
     assert.ok(res[key].startsWith('data:image/svg+xml'),key+' must start with SVG data URI');
   }
 });
+
+test('ultimate rage resets on depart/reset, fills in training, clamps and gains from combat actions',()=>{
+  const res=run(`
+    const onDepart=[rage,ultTime,ultCd];
+    rage=55;ultTime=3;ultCd=1;reset();
+    const onReset=[rage,ultTime,ultCd];
+    rage=55;ultTime=3;ultCd=1;depart();
+    const onDepartAgain=[rage,ultTime,ultCd];
+
+    training();
+    const onTrain=[rage,ULT_MAX,ultTime,ultCd];
+    rage=20;ultTime=4;ultCd=1;resetDrill();
+    const onResetDrill=[rage,ultTime,ultCd];
+
+    depart();start();
+    const negGain=[addRage(-10),rage];
+    const midGain=[addRage(40),rage];
+    const capGain=[addRage(80),rage];
+    const overGain=[addRage(10),rage];
+    rage=25;ultTime=5;
+    const blockedDuringUlt=[addRage(30),rage];
+    ultTime=0;
+
+    const e=enemies[0];enemies=[e];
+    const place=()=>{
+      e.hp=1000;e.x=p.x;e.z=p.z-1.5;e.home={x:e.x,z:e.z};
+      e.cool=99;e.wind=0;e.focus=false;e.stun=0;e.fly=0;e.down=0;
+      p.dir=angle(p,e);p.cd=0;p.slash=0;p.dash=0;p.inv=0;p.block=0;p.red=0;
+      p.y=0;p.ground=0;stamina=100;pending=motionCast=null;counter=0;comboTimer=0;p.combo=0;
+    };
+
+    place();rage=0;tap('KeyJ');sim(p.cd+.05);
+    const lightGain=rage;
+
+    place();rage=0;specialMove(1);sim(p.cd+.05);
+    const focusGain=rage;
+
+    place();rage=0;triggerCounter(e);
+    const counterGain=rage;
+
+    place();rage=0;p.block=.4;hurt(e,15,false,false);
+    const parryGain=rage;
+
+    place();rage=0;p.hp=100;hurt(e,15,false,false);
+    const hurtGain=rage;
+
+    place();rage=0;executeFinisher(e);sim(finisherArts[weapon].duration+.15);
+    const finisherGain=rage;
+
+    return {
+      onDepart,onReset,onDepartAgain,onTrain,onResetDrill,
+      negGain,midGain,capGain,overGain,blockedDuringUlt,
+      gains:{lightGain,focusGain,counterGain,parryGain,hurtGain,finisherGain}
+    };
+  `);
+  assert.deepEqual(res.onDepart,[0,0,0]);
+  assert.deepEqual(res.onReset,[0,0,0]);
+  assert.deepEqual(res.onDepartAgain,[0,0,0]);
+  assert.deepEqual(res.onTrain,[100,100,0,0]);
+  assert.deepEqual(res.onResetDrill,[100,0,0]);
+  assert.deepEqual(res.negGain,[0,0]);
+  assert.deepEqual(res.midGain,[40,40]);
+  assert.deepEqual(res.capGain,[60,100]);
+  assert.deepEqual(res.overGain,[0,100]);
+  assert.deepEqual(res.blockedDuringUlt,[0,25]);
+  assert.deepEqual(res.gains,{
+    lightGain:6,
+    focusGain:15,
+    counterGain:30,
+    parryGain:12,
+    hurtGain:8,
+    finisherGain:22
+  });
+});
+
+test('ultimate cast requires full rage, deals exact 42 burst damage without double scaling, knocks back, stuns and cools down',()=>{
+  const res=run(`
+    interactiveLoot=true;start();forge=0;
+    const near=enemies[0],far=enemies[1];
+    enemies=[near,far];
+    near.x=p.x;near.z=p.z-2.5;near.home={x:near.x,z:near.z};near.hp=100;near.wind=.4;near.stun=0;near.cool=99;
+    far.x=p.x;far.z=p.z-10;far.home={x:far.x,z:far.z};far.hp=100;far.wind=.4;far.stun=0;far.cool=99;
+
+    rage=99;
+    const underDirect=castUltimate();
+    tap('KeyV');
+    const underState=[underDirect,ultTime,mode,near.hp];
+
+    rage=ULT_MAX;ripples=[];fx=[];
+    const dBefore=dist(p,near);
+    tap('KeyV');
+    const afterCast={
+      rage,ultTime,ultCd,
+      expectedDur:ULT_DUR,expectedCd:ULT_CD,
+      nearHp:near.hp,farHp:far.hp,
+      pushed:dist(p,near)>dBefore+1,
+      stunned:near.stun>=.9,
+      windCleared:near.wind===0,
+      hasUltRipple:ripples.some(r=>r.motion==='ult'&&r.max===ULT_RADIUS),
+      hasBurstFx:fx.some(f=>f.burst&&Math.abs(f.x-p.x)<1e-6&&Math.abs(f.z-p.z)<1e-6)
+    };
+
+    rage=ULT_MAX;
+    const blockedActive=castUltimate();
+    ultTime=0;ultCd=1.5;rage=ULT_MAX;
+    const blockedCd=castUltimate();
+
+    ultTime=ULT_DUR;ultCd=ULT_CD;enemies=[];
+    sim(2.1);
+    const midDecay=[ultCd===0,ultTime>7&&ultTime<8];
+    sim(8.1);
+    const endDecay=[ultTime,ultCd];
+
+    return {underState,afterCast,blockedActive,blockedCd,midDecay,endDecay};
+  `);
+  assert.deepEqual(res.underState,[false,0,'run',100]);
+  assert.deepEqual(res.afterCast,{
+    rage:0,ultTime:10,ultCd:2,
+    expectedDur:10,expectedCd:2,
+    nearHp:58,farHp:100,
+    pushed:true,stunned:true,windCleared:true,
+    hasUltRipple:true,hasBurstFx:true
+  });
+  assert.equal(res.blockedActive,false);
+  assert.equal(res.blockedCd,false);
+  assert.deepEqual(res.midDecay,[true,true]);
+  assert.deepEqual(res.endDecay,[0,0]);
+});
+
+test('ultimate active buffs amplify damage 1.35x, grant 35% DR with poise, boost speed 1.22x, and revert cleanly when ended',()=>{
+  const res=run(`
+    start();forge=0;
+    const e=enemies[0];enemies=[e];
+    e.hp=500;e.cool=99;e.wind=0;e.focus=false;
+
+    ultTime=0;
+    const baseDmg=500-(damage(e,20),e.hp);
+    ultTime=5;
+    const hp1=e.hp;damage(e,20);const ultDmg20=hp1-e.hp;
+    const hp2=e.hp;damage(e,37);const ultDmg37=hp2-e.hp;
+    ultTime=0;
+    const hp3=e.hp;damage(e,20);const postDmg=hp3-e.hp;
+
+    p.armor=0;p.armorMax=0;p.block=0;p.red=0;
+    ultTime=5;
+    heldHeavy=true;heavyInput=true;charge=.1;
+    p.hp=100;p.inv=0;hurt(e,20,false,false);
+    const ultTaken20=100-p.hp;
+    const ultPoiseKept=heldHeavy&&heavyInput&&charge===.1;
+    p.hp=100;p.inv=0;hurt(e,1,false,false);
+    const ultTakenMin=100-p.hp;
+
+    ultTime=0;
+    heldHeavy=true;heavyInput=true;charge=.1;
+    p.hp=100;p.inv=0;hurt(e,20,false,false);
+    const postTaken20=100-p.hp;
+    const postPoiseBroken=!heldHeavy&&!heavyInput&&charge===0;
+
+    enemies=[];chests=[];
+    const measureMove=active=>{
+      ultTime=active?5:0;
+      p.x=0;p.z=10;p.vx=0;p.vz=0;p.stride=0;p.y=0;p.ground=0;
+      p.slash=0;p.dash=0;p.gliding=false;heldHeavy=false;heavyInput=false;charge=0;armorJob=null;orbit=0;
+      down('KeyW');sim(.5);up('KeyW');
+      return 10-p.z;
+    };
+    const distNormal=measureMove(false);
+    const distUlt=measureMove(true);
+
+    return {
+      baseDmg,ultDmg20,ultDmg37,postDmg,
+      expected20:Math.round(20*ULT_DMG_MULT),
+      expected37:Math.round(37*ULT_DMG_MULT),
+      ultTaken20,ultPoiseKept,ultTakenMin,postTaken20,postPoiseBroken,
+      speedRatio:distUlt/distNormal,expectedSpeed:ULT_SPEED_MULT
+    };
+  `);
+  assert.equal(res.baseDmg,20);
+  assert.equal(res.ultDmg20,res.expected20);
+  assert.equal(res.ultDmg37,res.expected37);
+  assert.equal(res.postDmg,20);
+  assert.equal(res.ultTaken20,Math.max(1,Math.round(20*0.65)));
+  assert.equal(res.ultPoiseKept,true);
+  assert.equal(res.ultTakenMin,1);
+  assert.equal(res.postTaken20,20);
+  assert.equal(res.postPoiseBroken,true);
+  assert.ok(Math.abs(res.speedRatio-res.expectedSpeed)<1e-4,'speed ratio '+res.speedRatio);
+});
+
+test('keybindings stay conflict-free across KeyV ultimate, KeyO model view, KeyI codex, Escape and KeyB tactical map',()=>{
+  const res=run(`
+    interactiveLoot=true;start();enemies=[];paintMap=()=>{};
+
+    rage=0;tap('KeyV');
+    const vUncharged=[mode,ultTime];
+    rage=ULT_MAX;tap('KeyV');
+    const vCharged=[mode,ultTime===ULT_DUR,rage];
+
+    tap('KeyO');const oEnter=mode;
+    tap('KeyO');const oExit=mode;
+
+    tap('KeyI');const iOpen=[codexOpen,$('codexModal').hidden,mode];
+    tap('KeyI');const iClose=[codexOpen,$('codexModal').hidden,mode];
+    tap('KeyI');tap('Escape');const escCodex=[codexOpen,$('codexModal').hidden,mode];
+
+    tap('KeyB');const bOpen=[mode,codexOpen];
+    tap('KeyB');const bClose=[mode,codexOpen];
+
+    return {vUncharged,vCharged,oEnter,oExit,iOpen,iClose,escCodex,bOpen,bClose};
+  `);
+  assert.deepEqual(res.vUncharged,['run',0]);
+  assert.deepEqual(res.vCharged,['run',true,0]);
+  assert.equal(res.oEnter,'model');
+  assert.equal(res.oExit,'run');
+  assert.deepEqual(res.iOpen,[true,false,'run']);
+  assert.deepEqual(res.iClose,[false,true,'run']);
+  assert.deepEqual(res.escCodex,[false,true,'run']);
+  assert.deepEqual(res.bOpen,['chart',false]);
+  assert.deepEqual(res.bClose,['run',false]);
+});
+
+test('codex persists independently under CODEX_KEY, recovers from malformed data, and covers all 29 loot items',()=>{
+  const storage={};
+  const step1=run(`
+    recordCodex([{name:'云岚传国玉玺',price:1280,rarity:4}],1280);
+    return {
+      codexKey:CODEX_KEY,
+      saveKey:storageKey,
+      stats:codexStats(),
+      rec:codex.items['云岚传国玉玺']
+    };
+  `,{storage});
+  assert.equal(step1.codexKey,'luoxia-codex-1');
+  assert.equal(step1.saveKey,'luoxia-valley-1');
+  assert.equal(Object.hasOwn(storage,'luoxia-codex-1'),true);
+  assert.equal(Object.hasOwn(storage,'luoxia-valley-1'),false);
+  assert.equal(step1.rec.count,1);
+  assert.equal(step1.rec.maxPrice,1280);
+
+  const reloaded=run(`
+    return {
+      stats:codexStats(),
+      count:codex.items['云岚传国玉玺']?.count??0,
+      maxPrice:codex.items['云岚传国玉玺']?.maxPrice??0
+    };
+  `,{storage});
+  assert.equal(reloaded.count,1);
+  assert.equal(reloaded.maxPrice,1280);
+  assert.equal(reloaded.stats.bestHaul,1280);
+
+  const broken=run(`
+    const stats=codexStats();
+    localStorage.setItem(CODEX_KEY,'null');loadCodex();
+    const afterNull=codexStats();
+    return {stats,afterNull};
+  `,{storage:{'luoxia-codex-1':'{broken-json'}});
+  assert.deepEqual([broken.stats.unlocked,broken.stats.bestHaul,broken.stats.totalExtracted],[0,0,0]);
+  assert.deepEqual([broken.afterNull.unlocked,broken.afterNull.bestHaul,broken.afterNull.totalExtracted],[0,0,0]);
+
+  const sanitized=run(`
+    return {
+      bestHaul:codex.bestHaul,
+      totalExtracted:codex.totalExtracted,
+      keys:Object.keys(codex.items),
+      jade:codex.items['云岚传国玉玺']
+    };
+  `,{storage:{'luoxia-codex-1':JSON.stringify({
+    bestHaul:-50,
+    totalExtracted:'bad',
+    items:{
+      '不存在的宝物':{count:3,maxPrice:999},
+      '松烟墨':{count:-2,maxPrice:50},
+      '素银簪':{count:0,maxPrice:60},
+      '云岚传国玉玺':{count:2.8,maxPrice:1250.9,firstAt:1700000000000}
+    }
+  })}});
+  assert.equal(sanitized.bestHaul,0);
+  assert.equal(sanitized.totalExtracted,0);
+  assert.deepEqual(sanitized.keys,['云岚传国玉玺']);
+  assert.deepEqual(sanitized.jade,{count:2,firstAt:1700000000000,rarity:4,maxPrice:1250});
+
+  const meta=run(`
+    const names=LOOT_ITEMS.flat().map(([n])=>n);
+    const metaComplete=names.every(n=>{
+      const m=CODEX_META[n];
+      return m&&typeof m.desc==='string'&&m.desc.length>0&&typeof m.clue==='string'&&m.clue.length>0;
+    });
+    recordCodex(names.map(name=>({name,price:100})),0);
+    const stats=codexStats();
+    return {
+      count:names.length,
+      redPool:LOOT_ITEMS[4].length,
+      goldPool:LOOT_ITEMS[3].length,
+      metaComplete,
+      stats
+    };
+  `);
+  assert.equal(meta.count,29);
+  assert.equal(meta.redPool,5);
+  assert.equal(meta.goldPool,6);
+  assert.equal(meta.metaComplete,true);
+  assert.equal(meta.stats.total,29);
+  assert.equal(meta.stats.unlocked,29);
+  assert.equal(meta.stats.redUnlocked,5);
+  assert.equal(meta.stats.goldUnlocked,6);
+});
+
+test('codex records normal extraction, duplicate counts, drop-bag safe-only, and lost safe-box without updating bestHaul',()=>{
+  const res=run(`
+    // 1. Normal extraction records both bag and safeBox, deduplicates lastNewCodex, updates bestHaul & maxPrice.
+    depart();start();
+    bag=[
+      {name:'松烟墨',price:55,rarity:0},
+      {name:'松烟墨',price:75,rarity:0}
+    ];
+    safeBox=[{name:'云岚传国玉玺',price:1200,rarity:4}];
+    const expectedHaul1=haulTotal();
+    extract({kind:'normal'});
+    const afterNormal1={
+      ink:{count:codex.items['松烟墨'].count,maxPrice:codex.items['松烟墨'].maxPrice},
+      seal:{count:codex.items['云岚传国玉玺'].count,maxPrice:codex.items['云岚传国玉玺'].maxPrice},
+      bestHaul:codex.bestHaul,expectedHaul1,
+      totalExtracted:codex.totalExtracted,
+      lastNew:[...lastNewCodex]
+    };
+
+    // 2. Repeat extraction increments count, retains maxPrice, and excludes already-unlocked item from lastNewCodex.
+    depart();start();
+    bag=[
+      {name:'松烟墨',price:60,rarity:0},
+      {name:'青霜玉佩',price:140,rarity:1}
+    ];
+    safeBox=[];
+    extract({kind:'normal'});
+    const afterNormal2={
+      ink:{count:codex.items['松烟墨'].count,maxPrice:codex.items['松烟墨'].maxPrice},
+      jade:{count:codex.items['青霜玉佩'].count,maxPrice:codex.items['青霜玉佩'].maxPrice},
+      bestHaul:codex.bestHaul,
+      totalExtracted:codex.totalExtracted,
+      lastNew:[...lastNewCodex]
+    };
+
+    // 3. Drop-bag extraction records only safeBox and ignores abandoned bag.
+    depart();start();
+    bag=[{name:'鎏金瑞兽盏',price:260,rarity:2}];
+    safeBox=[{name:'血玉麒麟佩',price:1500,rarity:4}];
+    extract({kind:'drop'});
+    const afterDrop={
+      bagRecorded:Object.hasOwn(codex.items,'鎏金瑞兽盏'),
+      safeRec:{count:codex.items['血玉麒麟佩']?.count??0,maxPrice:codex.items['血玉麒麟佩']?.maxPrice??0},
+      bestHaul:codex.bestHaul,
+      lastNew:[...lastNewCodex]
+    };
+
+    // 4. Death pause('lost') records safeBox (not bag) and must NOT update bestHaul.
+    depart();start();
+    bag=[{name:'凤鸣冰弦琴',price:340,rarity:2}];
+    safeBox=[{name:'太古凤羽令',price:2200,rarity:4}];
+    pause('lost');
+    const afterDeath={
+      bagRecorded:Object.hasOwn(codex.items,'凤鸣冰弦琴'),
+      safeRec:{count:codex.items['太古凤羽令']?.count??0,maxPrice:codex.items['太古凤羽令']?.maxPrice??0},
+      bestHaul:codex.bestHaul,
+      lastNew:[...lastNewCodex]
+    };
+
+    // 5. Timeout pause('lost') via advanceRaid also records safeBox without updating bestHaul.
+    depart();start();
+    bag=[{name:'天蚕软甲片',price:310,rarity:2}];
+    safeBox=[{name:'赤霄天命图',price:2500,rarity:4}];
+    clock=deadline;
+    advanceRaid(.02);
+    const afterTimeout={
+      mode,
+      bagRecorded:Object.hasOwn(codex.items,'天蚕软甲片'),
+      safeRec:{count:codex.items['赤霄天命图']?.count??0,maxPrice:codex.items['赤霄天命图']?.maxPrice??0},
+      bestHaul:codex.bestHaul
+    };
+
+    return {afterNormal1,afterNormal2,afterDrop,afterDeath,afterTimeout};
+  `);
+  assert.deepEqual(res.afterNormal1,{
+    ink:{count:2,maxPrice:75},
+    seal:{count:1,maxPrice:1200},
+    bestHaul:1330,expectedHaul1:1330,
+    totalExtracted:3,
+    lastNew:['松烟墨','云岚传国玉玺']
+  });
+  assert.deepEqual(res.afterNormal2,{
+    ink:{count:3,maxPrice:75},
+    jade:{count:1,maxPrice:140},
+    bestHaul:1330,
+    totalExtracted:5,
+    lastNew:['青霜玉佩']
+  });
+  assert.deepEqual(res.afterDrop,{
+    bagRecorded:false,
+    safeRec:{count:1,maxPrice:1500},
+    bestHaul:1500,
+    lastNew:['血玉麒麟佩']
+  });
+  assert.deepEqual(res.afterDeath,{
+    bagRecorded:false,
+    safeRec:{count:1,maxPrice:2200},
+    bestHaul:1500,
+    lastNew:['太古凤羽令']
+  });
+  assert.deepEqual(res.afterTimeout,{
+    mode:'lost',
+    bagRecorded:false,
+    safeRec:{count:1,maxPrice:2500},
+    bestHaul:1500
+  });
+});
+
+test('raid report shows new-codex badge only when new items unlocked and openCodex renders SVG cards cleanly',()=>{
+  const res=run(`
+    depart();start();
+    bag=[{name:'松烟墨',price:55,rarity:0},{name:'云岚传国玉玺',price:1200,rarity:4}];
+    safeBox=[];
+    extract({kind:'normal'});
+    const htmlWithNew=$('info').innerHTML;
+
+    // Clicking the report "观阁" button opens the codex modal.
+    $('info').onclick({target:{id:'repCodexBtn'}});
+    const openedFromReport=[codexOpen,$('codexModal').hidden];
+    closeCodex();
+
+    // Repeat extraction with no new items must omit repCodexBadge and repCodexBtn.
+    depart();start();
+    bag=[{name:'松烟墨',price:55,rarity:0}];
+    safeBox=[];
+    extract({kind:'normal'});
+    const htmlWithoutNew=$('info').innerHTML;
+
+    openCodex();
+    const summary=$('codexSummary').textContent;
+    const tabLabels=$('codexTabs').children.map(b=>b.textContent);
+    const allCards=$('codexGrid').children.length;
+    const allImgs=[];
+    const walk=el=>{
+      for(const ch of el.children||[]){
+        if(typeof ch.src==='string')allImgs.push(ch.src);
+        walk(ch);
+      }
+    };
+    walk($('codexGrid'));
+    const allSvg=allImgs.length===29&&allImgs.every(s=>s.startsWith('data:image/svg+xml'));
+    const unlockedNames=$('codexGrid').children
+      .filter(c=>!c.className.includes('locked'))
+      .map(c=>c.children[1].textContent);
+
+    // Filter to red tier tab ('绝世红').
+    $('codexTabs').children[1].onclick();
+    const redCards=$('codexGrid').children.length;
+
+    return {
+      withNew:{
+        hasBadge:htmlWithNew.includes('repCodexBadge')&&htmlWithNew.includes('新入藏 ×2'),
+        hasBtn:htmlWithNew.includes('repCodexBtn')&&htmlWithNew.includes('观阁'),
+        listsNames:htmlWithNew.includes('松烟墨')&&htmlWithNew.includes('云岚传国玉玺')
+      },
+      openedFromReport,
+      withoutNew:{
+        hasBadge:htmlWithoutNew.includes('repCodexBadge')||htmlWithoutNew.includes('新入藏'),
+        hasBtn:htmlWithoutNew.includes('repCodexBtn')
+      },
+      summaryHasCounts:summary.includes('总收藏 2/29')&&summary.includes('绝世红 1/5')&&summary.includes('秘宝金 0/6'),
+      tabLabels,allCards,allSvg,unlockedNames,redCards
+    };
+  `);
+  assert.deepEqual(res.withNew,{hasBadge:true,hasBtn:true,listsNames:true});
+  assert.deepEqual(res.openedFromReport,[true,false]);
+  assert.deepEqual(res.withoutNew,{hasBadge:false,hasBtn:false});
+  assert.equal(res.summaryHasCounts,true);
+  assert.deepEqual(res.tabLabels,['全部','绝世红','秘宝金','珍品紫','良品蓝','凡品白']);
+  assert.equal(res.allCards,29);
+  assert.equal(res.allSvg,true);
+  assert.deepEqual(res.unlockedNames,['云岚传国玉玺','松烟墨']);
+  assert.equal(res.redCards,5);
+});
+
+test('drawSwordArray and flowFX render flying swords only while ultimate is active without throwing',()=>{
+  const res=run(`
+    start();enemies=[];
+    cx=p.x;cy=p.y+3;cz=p.z+6;si=0;co=1;st=0;ct=1;
+    Z=new Float32Array(W*H);buf=new Uint32Array(W*H);
+
+    const origTri=tri;
+    let triCalls=0,allFinite=true;
+    tri=(a,b,c,col)=>{
+      triCalls++;
+      for(const v of [a,b,c])if(!v.every(Number.isFinite))allFinite=false;
+      return origTri(a,b,c,col);
+    };
+
+    ultTime=0;
+    drawSwordArray();
+    const idleCalls=triCalls;
+
+    rage=ULT_MAX;
+    const castOk=castUltimate();
+    triCalls=0;allFinite=true;buf.fill(0);Z.fill(0);
+    drawSwordArray();
+    const activeCalls=triCalls;
+    const activeFinite=allFinite;
+    let painted=0;
+    for(let i=0;i<buf.length;i++)if(buf[i]!==0){painted=1;break}
+
+    triCalls=0;allFinite=true;
+    flowFX();
+    const flowCalls=triCalls;
+    const flowFinite=allFinite;
+
+    return {idleCalls,castOk,activeCalls,expectedCalls:ULT_SWORDS*4+28*2,activeFinite,painted,flowCalls,flowFinite};
+  `);
+  assert.equal(res.idleCalls,0);
+  assert.equal(res.castOk,true);
+  assert.equal(res.activeCalls,res.expectedCalls);
+  assert.equal(res.activeFinite,true);
+  assert.equal(res.painted,1);
+  assert.ok(res.flowCalls>=res.expectedCalls,'flowFX calls '+res.flowCalls);
+  assert.equal(res.flowFinite,true);
+});
