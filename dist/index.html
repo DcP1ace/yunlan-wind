@@ -7,6 +7,7 @@
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
     />
     <title>云岚谷 · 踏风</title>
+    <link rel="icon" href="./assets/art/item_24.webp" />
     <style>
       /* Generated using AppDeploy UI skill */
       .showroom #menu,
@@ -1436,6 +1437,7 @@ button{border-radius:1px;background:#091922a6}
       #mapJades{margin:8px 0;padding:8px;border:1px solid #d7b56a44;border-radius:8px;background:#0c1418aa}
       #mapJades .jadeSwapRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
       </style>
+    <script src="./assets/vendor/three-bundle.min.js"></script>
   </head>
   <body>
     <canvas id="glCanvas" aria-hidden="true"></canvas>
@@ -4947,7 +4949,7 @@ function windBlown(snow){
 function atmosphere(){
  let snow=raid&&p.z < -32||(typeof weatherPreset==='function'&&weatherPreset().particle==='snow');
  sunlitMist();windBlown(snow);
- if(smokes&&smokes.length){
+ if(!window.__threeActive && smokes && smokes.length){
   for(const s of smokes){
    let [x,y,k]=project(s.x,(s.y||0)+1.1,s.z);
    if(k<=0)continue;
@@ -11080,7 +11082,7 @@ void main(){
         };
       }
 
-      function gatherPointLights() {
+      function gatherPointLights(lampAnchors, lightInteriors = false) {
         const lights = [];
         const push = (x, y, z, col, rad, inten, pri) => lights.push({ x, y, z, col, rad, inten, pri, d: p ? (x - p.x) ** 2 + (z - p.z) ** 2 : 0 });
         if (typeof mode !== 'undefined' && mode === 'model' && p) {
@@ -11096,12 +11098,16 @@ void main(){
         if (job && job.c && job.c.gate) push(job.c.x, 1.4, job.c.z, [0.45, 1, 0.72], 9, 1.2, 1);
         if (raid && chests)
           for (const c of chests) {
+            if (lightInteriors && (c.searched || c.used)) {
+              push(c.x, .46, c.z, [1, .42, .12], .52, .14, 2);
+              continue;
+            }
             if (c.used) continue;
             const g = chestGrade(c);
             if (c.airdrop) push(c.x, 1.4, c.z, [1, 0.48, 0.22], 11, 1.35, 1);
             else if (g >= 3) push(c.x, 1.1, c.z, rgbFromHex(RARITY[g].hex), 7, 0.9, 2);
           }
-        const anchors = (staticWorldCache && staticWorldCache.lampAnchors) || [];
+        const anchors = lampAnchors || (staticWorldCache && staticWorldCache.lampAnchors) || [];
         for (const a of anchors) push(a.x, a.y, a.z, a.col, a.rad, a.inten, 3);
         lights.sort((a, b) => {
           const pa = a.pri <= 1 ? a.pri : 2, pb = b.pri <= 1 ? b.pri : 2;
@@ -12134,7 +12140,7 @@ void main(){
         }
       }
 
-      function buildVfxBuffer(model) {
+      function buildVfxBuffer(model, lampAnchors) {
         glVfxN = 0;
         if (model) {
           if (p) {
@@ -12307,7 +12313,7 @@ void main(){
           vfxRing(p.x, p.z, 1.15, (p.y || 0) + 0.2, [1, 0.7, 0.3], 0.45, 24);
         }
         if (armorJob) vfxRing(p.x, p.z, 0.68, (p.y || 0) + 0.16 + (1 - armorJob.left / (typeof POWDER_TIME === 'number' ? POWDER_TIME : 1)) * 1.1, [0.36, 0.88, 1], 0.5, 22);
-        const anchors = (staticWorldCache && staticWorldCache.lampAnchors) || [];
+        const anchors = lampAnchors || (staticWorldCache && staticWorldCache.lampAnchors) || [];
         let shown = 0;
         for (const a of anchors) {
           if (shown > 10) break;
@@ -12700,6 +12706,7 @@ void main(){
         fallback(reason) {
           this.active = false;
           window.__glActive = false;
+          window.__glStats.engine = '2d';
           window.__glStats.fallbackReason = reason || 'fallback';
           if (glCanvasEl) glCanvasEl.hidden = true;
           if (!panorama && typeof paintSky === 'function' && W && H) {
@@ -13178,16 +13185,1192 @@ void main(){
         },
       };
 
+      // PBR renderer. All world coordinates and animation clocks come from the simulation.
+      function ThreeEngine() {
+        const T = window.THREE, stats = window.__glStats;
+        const weaponNames = ['weapon_katana','weapon_spear','weapon_greatsword','weapon_dual'];
+        const names = ['hero','enemy_guard','enemy_heavy','boss_zhenshan','convoy_lead',
+          ...weaponNames,'flysword','hall','archway','maple_tree','pine_tree','lantern',
+          'chest_0','chest_1','chest_2','chest_3'];
+        const models = new Map(), pending = new Map(), counts = {};
+        const scene = new T.Scene(), camera = new T.PerspectiveCamera(45,1,0.25,260);
+        camera.rotation.order = 'YXZ';
+        const group = parent => {
+          const g = new T.Group();
+          parent.add(g);
+          return g;
+        };
+        const world = group(scene), raidWorld = group(world), studioBase = group(scene);
+        const standard = (color, roughness=.7, metalness=.05, emissive=0) =>
+          new T.MeshStandardMaterial({color,roughness,metalness,emissive});
+        const box = new T.BoxGeometry(), diamond = new T.OctahedronGeometry(1);
+        const dummy = new T.Object3D(), matrix = new T.Matrix4(), tint = new T.Color();
+        const up = new T.Vector3(0,1,0), dir = new T.Vector3(), q = new T.Quaternion();
+        let renderer, skyDome, visibleStatic = 0, activeLights = 0, hero, lastTime = 0;
+        function mesh(parent, geometry, material, x=0,y=0,z=0) {
+          const m = new T.Mesh(geometry,material);
+          m.position.set(x,y,z);
+          m.castShadow = m.receiveShadow = !material.isShaderMaterial;
+          parent.add(m);
+          return m;
+        }
+        function trackStatic(m) {
+          const tris = (m.geometry.index || m.geometry.attributes.position).count / 3;
+          stats.staticTris += tris * (m.count || 1);
+          m.onBeforeRender = () => { visibleStatic += tris * (m.count || 1); };
+        }
+        function onModel(name, use) {
+          if (models.has(name)) use(models.get(name));
+          else {
+            if (!pending.has(name)) pending.set(name,[]);
+            pending.get(name).push(use);
+          }
+        }
+        const loadModels=()=>{
+          const loader = new window.THREE_GLTFLoader();
+          for (const name of names) loader.loadAsync('./assets/models/'+name+'.glb').then(gltf => {
+            if (!this.active) return;
+            const root = gltf.scene;
+            root.traverse(m => {
+              if (!m.isMesh) return;
+              m.receiveShadow = m.castShadow = true;
+              if (name.endsWith('_tree') && m.material.transparent) {
+                m.material.alphaTest = .45;
+                m.material.transparent = false;
+              }
+            });
+            const bounds = new T.Box3().setFromObject(root);
+            root.userData.bboxSize = bounds.getSize(new T.Vector3());
+            root.userData.minY = bounds.min.y;
+            models.set(name,root);
+            for (const use of pending.get(name) || []) use(root);
+            pending.delete(name);
+            stats.modelsLoaded = models.size;
+            idleDirty = true;
+          }).catch(err => {
+            if (!this.active) return;
+            console.warn('Could not load '+name,err);
+            this.fallback('model-load');
+          });
+        };
+
+        // Share weather parameters between the sky, river, and drifting particles.
+        const uniforms = {
+          sunDir:{value:new T.Vector3()}, zenith:{value:new T.Color()}, mid:{value:new T.Color()},
+          horizon:{value:new T.Color()}, mist:{value:new T.Color()}, density:{value:0},
+          clockT:{value:0}, showroom:{value:0}, flakes:{value:0}, dusk:{value:0},
+          pixelF:{value:1}, center:{value:new T.Vector3()}
+        };
+        const skyFragment = `
+          varying vec3 ray, eyeRay;
+          uniform vec3 sunDir, zenith, mid, horizon, mist;
+          uniform float clockT, showroom, dusk;
+          float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+          float noise2d(vec2 p){
+            vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+            return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+          }
+          void main(){
+            vec3 d=normalize(ray);
+            if(showroom>.5){
+              vec2 uv=eyeRay.xy/max(.01,-eyeRay.z);
+              float r=length(uv-vec2(0,.04));
+              vec3 c=mix(vec3(.035,.065,.102),vec3(.22,.43,.47),exp(-5.*r*r));
+              c+=vec3(.15,.085,.038)*exp(-18.*length(uv-vec2(-.19,.18)));
+              float ring=abs(r-.296);
+              float tick=step(.87,cos(atan(uv.y-.04,uv.x)*96.));
+              c+=vec3(.58,.38,.14)*(.54*(1.-smoothstep(.0003,.0014,ring))+
+                .28*tick*(1.-smoothstep(.004,.012,ring))+.3*(1.-smoothstep(.0002,.001,abs(r-.315))));
+              gl_FragColor=vec4(c,1.);
+              return;
+            }
+            float h=max(d.y,0.);
+            vec3 c=mix(horizon,mid,smoothstep(0.,.18,h));
+            c=mix(c,zenith,smoothstep(.09,.55,h));
+            vec2 cloud=d.xz/(h+.08)*vec2(1.1,3.)+vec2(clockT*.01,0.);
+            float wisps=noise2d(cloud)+.4*noise2d(cloud*2.9)+.16*noise2d(cloud*8.);
+            c=mix(c,horizon+.12,.36*smoothstep(.68,1.32,wisps)*smoothstep(.04,.27,h));
+            float s=max(dot(d,sunDir),0.);
+            c+=vec3(1.,.65,.26)*(.26*pow(s,9.)+.42*pow(s,100.));
+            c+=vec3(1.,.93,.74)*(smoothstep(.99925,.99948,s)+.45*pow(s,580.));
+            for(int i=0;i<4;i++){
+              float l=float(i);
+              vec2 a=d.xz*(5.+l*1.4)+l*21.;
+              float peak=noise2d(a)+.34*noise2d(a*3.)+.12*noise2d(a*9.)+.05*noise2d(a*23.);
+              float ridge=.08+.19*peak-.053*l;
+              float veil=smoothstep(ridge-.16,ridge,d.y);
+              vec3 ink=mix(mist,vec3(.12,.22,.32)+dusk*vec3(.16,-.05,-.1),.23+l*.16);
+              c=mix(c,mix(mist,ink,.44+.56*veil),1.-smoothstep(ridge-.003,ridge+.001,d.y));
+            }
+            gl_FragColor=vec4(mix(mist,c,smoothstep(-.03,.094,d.y)),1.);
+          }`;
+        const waterFragment = `
+          varying vec3 pos;
+          varying float bank;
+          uniform vec3 sunDir, mid, horizon, mist;
+          uniform float clockT,density;
+          void main(){
+            float t=clockT;
+            vec2 p=pos.xz;
+            vec3 v=normalize(cameraPosition-pos);
+            float wave=sin(p.x*3.5+p.y*9.-t*2.2)+.5*cos(p.x*7.+p.y*17.+t)
+              +.42*sin(p.x*5.7+p.y*33.+t*3.)+.23*cos(p.y*65.+sin(p.x*7.)-t*4.);
+            vec3 n=normalize(vec3(.065*wave+.07*sin(p.x*1.6+t),1.,
+              .13*cos(p.y*8.+t+wave)+.06*sin(p.x*13.-t*3.)));
+            vec3 r=reflect(-v,n);
+            float fres=.08+.74*pow(1.-max(dot(n,v),0.),3.);
+            vec3 c=mix(vec3(.045,.29,.34),vec3(.12,.52,.51),.48+.24*wave);
+            c=mix(c,mix(horizon,mid,clamp(r.y*1.8,0.,1.)),fres);
+            float glint=max(dot(r,sunDir),0.);
+            c+=vec3(1.,.89,.56)*(1.6*pow(glint,152.)+.25*pow(glint,24.));
+            float foam=smoothstep(.76,.98,abs(bank)+.044*wave);
+            c=mix(c,vec3(.79,.94,.9),foam*(.49+.23*sin(p.x*5.+t*2.+wave)));
+            gl_FragColor=vec4(mix(mist,c,exp(-pow(length(cameraPosition-pos)*density,2.))),.93);
+          }`;
+        function atmosphereMeshes() {
+          skyDome = mesh(scene,new T.SphereGeometry(230,48,24),new T.ShaderMaterial({
+            uniforms,side:T.BackSide,depthWrite:false,fragmentShader:skyFragment,
+            vertexShader:`varying vec3 ray,eyeRay;
+              void main(){ray=position;eyeRay=mat3(viewMatrix)*ray;
+                gl_Position=projectionMatrix*vec4(eyeRay,1.);}`
+          }));
+          skyDome.frustumCulled = false;
+          skyDome.renderOrder = -1000;
+          skyDome.onBeforeRender = () => { stats.shadowTris=renderer.info.render.triangles; };
+          const water = new T.ShaderMaterial({
+            uniforms,transparent:true,depthWrite:false,fragmentShader:waterFragment,
+            vertexShader:`varying vec3 pos; varying float bank;
+              void main(){pos=(modelMatrix*vec4(position,1.)).xyz; bank=position.z*.5;
+                gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`
+          });
+          const strip = new T.PlaneGeometry(144,4,144,8).rotateX(-PI/2);
+          for (const z of [0,38]) trackStatic(mesh(world,strip,water,0,-.06,z));
+          const seeds = new Float32Array(540*3);
+          for (let i=0;i<seeds.length;i++) seeds[i]=((i*2371+i*i*53)%7919)/7919;
+          const g = new T.BufferGeometry();
+          g.setAttribute('position',new T.BufferAttribute(seeds,3));
+          const particles = new T.Points(g,new T.ShaderMaterial({
+            uniforms,transparent:true,depthWrite:false,
+            vertexShader:`uniform float clockT,pixelF,flakes;
+              uniform vec3 center; varying float a,spin,seed;
+              void main(){
+                seed=position.x;
+                spin=clockT*(1.+seed)+position.z*76.;
+                vec3 p=position*vec3(32.,13.,32.);
+                p.x+=clockT*.62+sin(spin)*.54;
+                p.z+=.6*cos(spin*.7);
+                p.y-=clockT*(.56+seed*.62);
+                p=mod(p-center,vec3(32.,13.,32.))-vec3(16.,2.,16.);
+                a=smoothstep(0.,1.,p.y)*(1.-smoothstep(10.,16.,length(p.xz)));
+                vec4 v=viewMatrix*vec4(p+center,1.);
+                gl_PointSize=clamp(pixelF*mix(.115,.05,flakes)*(.56+seed)/max(1.,-v.z),1.,24.);
+                gl_Position=projectionMatrix*v;
+              }`,
+            fragmentShader:`uniform float flakes,dusk;varying float a,spin,seed;
+              void main(){
+                vec2 q=gl_PointCoord*2.-1.;
+                q=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q;
+                q.x*=mix(1.5+.65*sin(spin),1.,flakes);
+                float r=length(q)-.17*(1.-flakes)*cos(5.*atan(q.y,q.x));
+                vec3 c=mix(vec3(.94,.21,.035),vec3(1.,.81,.23),seed);
+                c=mix(c,vec3(1.,.29,.1),dusk*.65);
+                gl_FragColor=vec4(mix(c,vec3(.94,.98,1.),flakes),a*(1.-smoothstep(.44,.94,r))*.93);
+              }`
+          }));
+          particles.frustumCulled=false;
+          particles.renderOrder=6;
+          world.add(particles);
+        }
+
+        const hemi = new T.HemisphereLight(), sun = new T.DirectionalLight(), rim = new T.DirectionalLight(0xffdfb2,.53);
+        const lights = Array.from({length:6},()=>new T.PointLight(0,0,1,1.6));
+        const lamps = [];
+        function lighting(model) {
+          const atm = glAtmosphere(), wp = weatherPreset(), vector = glSunDir || GL_SUN;
+          uniforms.sunDir.value.fromArray(vector);
+          uniforms.zenith.value.fromArray(atm.zenith);
+          uniforms.mid.value.fromArray(atm.mid);
+          uniforms.horizon.value.fromArray(atm.horizon);
+          uniforms.mist.value.fromArray(atm.fog);
+          uniforms.density.value = scene.fog.density = model ? 0 : atm.density*.85;
+          scene.fog.color.fromArray(atm.fog);
+          uniforms.clockT.value = time;
+          uniforms.showroom.value = +model;
+          uniforms.flakes.value = +(p.z < -32 || wp.id==='snow');
+          uniforms.dusk.value = +(wp.id==='dusk');
+          uniforms.center.value.set(p.x,p.y||0,p.z);
+          hemi.color.fromArray(atm.sky).multiply(tint.setRGB(.88,.95,1.04));
+          hemi.groundColor.fromArray(atm.ground).multiplyScalar(.84);
+          hemi.intensity = model ? .9 : 1.15;
+          sun.color.fromArray(atm.sun).multiply(tint.setRGB(1,.98,.94));
+          sun.intensity = model ? 2.2 : 2.6;
+          sun.castShadow = !model;
+          const grid = 56 / sun.shadow.mapSize.x;
+          sun.target.position.set(Math.round(p.x/grid)*grid,0,Math.round(p.z/grid)*grid);
+          sun.position.copy(sun.target.position).addScaledVector(uniforms.sunDir.value,42);
+          rim.position.set(-4,model?3:1.2,model?3:2);
+          rim.intensity=model?1.12:.53;
+          const pool = gatherPointLights(lamps,true);
+          if (!model && extractBeacon) pool.unshift({x:extractBeacon.x,y:.6+extractBeacon.rise*25.4,
+            z:extractBeacon.z,col:[1,.35,.12],rad:10,inten:1.6});
+          activeLights = min(lights.length,pool.length);
+          for (let i=0;i<lights.length;i++) {
+            const l=lights[i], a=pool[i];
+            if (!a) { l.intensity=0; continue; }
+            l.position.set(a.x,a.y,a.z);
+            l.color.fromArray(a.col);
+            l.distance=a.rad*1.4;
+            l.intensity=a.inten*3.2;
+          }
+        }
+
+        // Bake the surface layout and ambient shadows once. The second UV set
+        // samples the original 64 px/m tiles to keep the foreground detailed.
+        const tiles = [];
+        function canvasMap(size, paint) {
+          const canvas = document.createElement('canvas');
+          canvas.width=canvas.height=size;
+          const g=canvas.getContext('2d'), pixels=g.createImageData(size,size);
+          paint(new Uint32Array(pixels.data.buffer));
+          g.putImageData(pixels,0,0);
+          const map=new T.CanvasTexture(canvas);
+          map.flipY=false;
+          map.colorSpace=T.SRGBColorSpace;
+          map.anisotropy=4;
+          return map;
+        }
+        function tile(k) {
+          if (!tiles[k]) {
+            const tex=canvasMap(512,data=>data.set(atlas[k]));
+            tex.wrapS=tex.wrapT=T.RepeatWrapping;
+            tiles[k]=tex;
+          }
+          return tiles[k];
+        }
+        function terrain() {
+          buildAtlas();
+          const bake=canvasMap(1024,data=>{
+            for(let i=0;i<data.length;i++){
+              const x=((i%1024)+.5)*144/1024,z=(floor(i/1024)+.5)*144/1024;
+              const type=surfaces[floor(z)*144+floor(x)];
+              const col=atlas[type][((floor(z*64)&511)<<9)+(floor(x*64)&511)];
+              const shade=255-shadows[floor(z*16)*2304+floor(x*16)];
+              data[i]=wash(col,0xff40281e,floor(shade*.62));
+            }
+          });
+          const axis=[];
+          for(let i=-148;i< -64;i+=8) axis.push(i);
+          for(let i=-64;i<=64;i++) axis.push(i);
+          for(let i=68;i<=148;i+=8) axis.push(i);
+          const n=axis.length, positions=[], uv=[], detail=[], colors=[], faces=atlas.map(()=>[]), skirt=[];
+          for(let j=0;j<n;j++) for(let i=0;i<n;i++){
+            const x=axis[i],z=axis[j],k=j*n+i, y=glTerrainY(x,z);
+            positions.push(x,y,z);
+            uv.push((x+72)/144,(z+72)/144);
+            detail.push(x/8,z/8);
+            const grain=.95+.06*sin(x*2+z)*cos(z*2.7)+.04*cos(z*.6+x*.44);
+            colors.push(grain,grain,grain);
+            if(i+1<n && j+1<n){
+              const type=glSurfaceType((x+axis[i+1])*.5,(z+axis[j+1])*.5);
+              const outside=x< -64||z< -64||x>=64||z>=64;
+              (outside?skirt:faces[type]).push(k,k+n,k+1,k+1,k+n,k+n+1);
+            }
+          }
+          const geom=new T.BufferGeometry(),indices=[];
+          geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+          geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+          geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+          geom.setAttribute('uv1',new T.Float32BufferAttribute(detail,2));
+          const materials=faces.map((list,k)=>{
+            geom.addGroup(indices.length,list.length,k);
+            for(const index of list) indices.push(index);
+            const bump=tile(k).clone();
+            bump.channel=1;
+            const mat=new T.MeshStandardMaterial({map:bake,vertexColors:true,roughness:.87,
+              bumpMap:bump,bumpScale:k===1?.032:.012});
+            mat.onBeforeCompile=shader=>{
+              shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+                `vec3 base=texture2D(map,vMapUv).rgb;
+                 vec3 grain=texture2D(bumpMap,vBumpMapUv).rgb;
+                 diffuseColor.rgb *= mix(base,grain,.76);`)
+                .replace('#include <aomap_fragment>',
+                  'reflectedLight.indirectDiffuse *= vec3(.38,.44,.53);');
+            };
+            return mat;
+          });
+          geom.setIndex(indices);
+          geom.computeVertexNormals();
+          const ground=mesh(world,geom,materials);
+          ground.castShadow=false;
+          // Use the zone mist on the outer slopes instead of stretching the last
+          // row of the valley atlas (including road markings) up the mountain.
+          const slopes=new T.BufferGeometry();
+          slopes.setAttribute('position',geom.attributes.position);
+          slopes.setIndex(skirt);
+          slopes.computeVertexNormals();
+          trackStatic(mesh(world,slopes,new T.ShaderMaterial({
+            uniforms,vertexShader:`varying vec3 pos,n;
+              void main(){pos=position;n=normal;
+                gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
+            fragmentShader:`uniform vec3 mist,sunDir; uniform float dusk;
+              varying vec3 pos,n;
+              void main(){
+                float h=smoothstep(0.,24.,pos.y);
+                float light=.28*max(0.,dot(normalize(n),sunDir));
+                vec3 ink=mix(vec3(.15,.28,.33),vec3(.32,.15,.18),dusk);
+                vec3 stone=mix(ink,mist,.23+light+.12*h);
+                float veil=clamp(.24+.28*(1.-h)+.002*length(cameraPosition-pos),0.,.88);
+                gl_FragColor=vec4(mix(stone,mist,veil),1.);
+              }`
+          })));
+          stats.staticTris+=indices.length/3;
+          ground.onBeforeRender=(r,s,c,g,m,part)=>{visibleStatic+=part.count/3;};
+        }
+
+        function sceneryShader(shader) {
+          // Preserve glossy reflections while cooling the indirect fill in shadow.
+          shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
+              #include <aomap_fragment>
+              reflectedLight.indirectDiffuse *= vec3(.57,.64,.76);`);
+        }
+        // One instance buffer per Blender primitive, retaining the authored materials.
+        function instance(parent,geometry,material,transforms,colors) {
+          material.onBeforeCompile=sceneryShader;
+          const batch=new T.InstancedMesh(geometry,material,transforms.length);
+          transforms.forEach((transform,i)=>{
+            batch.setMatrixAt(i,transform);
+            if(colors) batch.setColorAt(i,tint.setHex(colors[i]));
+          });
+          batch.castShadow=batch.receiveShadow=true;
+          parent.add(batch);
+          trackStatic(batch);
+          return batch;
+        }
+        // Each hall has decorative finials above its ridge. Continue the roof
+        // with walkable tiled eaves at the exact collision height for each tier.
+        function roofDecks(list) {
+          const tileMat=standard(0x265166,.49,.21);
+          tileMat.map=tile(4);
+          onModel('hall',hall=>hall.traverse(m=>{
+            if(!m.isMesh || m.material.name!=='tile') return;
+            tileMat.map=m.material.map;
+            tileMat.color.setHex(0xffffff);
+            tileMat.metalness=m.material.metalness;
+            tileMat.roughness=m.material.roughness;
+            tileMat.needsUpdate=true;
+          }));
+          tileMat.side=T.DoubleSide;
+          const trim=standard(0xb98f4c,.39,.58);
+          for(let tier=0;tier<4;tier++){
+            const r=3.15-.43*tier, rows=14, cols=28;
+            const pos=[],uv=[],idx=[],edge=[],border=[];
+            for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++){
+              const x=r*(2*i/cols-1), z=r*.54*(2*j/rows-1);
+              const y=glRoofY(tier,r,x,z)-.006;
+              const k=j*(cols+1)+i;
+              pos.push(x,y,z);
+              uv.push(x/.95,z/1.1);
+              if(i<cols && j<rows) idx.push(k,k+cols+1,k+1,k+1,k+cols+1,k+cols+2);
+            }
+            for(let i=0;i<cols;i++) border.push(i);
+            for(let j=0;j<rows;j++) border.push(j*(cols+1)+cols);
+            for(let i=cols;i>0;i--) border.push(rows*(cols+1)+i);
+            for(let j=rows;j>0;j--) border.push(j*(cols+1));
+            const sides=[];
+            border.push(0);
+            border.forEach((index,i)=>{
+              const k=index*3, a=i*2;
+              edge.push(pos[k],pos[k+1],pos[k+2],pos[k],pos[k+1]-.074,pos[k+2]);
+              if(i) sides.push(a-2,a,a-1,a-1,a,a+1);
+            });
+            const deck=new T.BufferGeometry(), band=new T.BufferGeometry();
+            deck.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+            deck.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+            deck.setIndex(idx);
+            deck.computeVertexNormals();
+            band.setAttribute('position',new T.Float32BufferAttribute(edge,3));
+            band.setIndex(sides);
+            band.computeVertexNormals();
+            trim.side=T.DoubleSide;
+            const hallsAtTier=list.filter(a=>a.scale>tier);
+            const matrices=hallsAtTier.map(a=>new T.Matrix4().makeTranslation(a.x,0,a.z));
+            const set=scenerySet('hall',hallsAtTier,matrices,new T.Vector3(6.4,3.4+tier*2.32,3.6));
+            addPart(set,deck,tileMat,matrices);
+            addPart(set,band,trim,matrices);
+          }
+        }
+
+        // Compact the instance lists for the current view, keeping nearby
+        // off-camera casters. A canopy between the lens and hero must not hide play.
+        const spans=[];
+        function scenerySet(name,list,matrices,size){
+          const set={name,list,parts:[],indices:new Uint16Array(list.length),
+            bounds:matrices.map(t=>new T.Sphere(new T.Vector3(0,size.y/2,0),size.length()/2).applyMatrix4(t))};
+          scenery.push(set);
+          return set;
+        }
+        function addPart(set,geometry,material,matrices){
+          const batch=instance(world,geometry,material,matrices);
+          batch.frustumCulled=false;
+          batch.onBeforeShadow=()=>{batch.count=set.shadowCount;};
+          batch.onAfterShadow=()=>{batch.count=set.count;};
+          set.parts.push({batch,matrices});
+          batch.name=set.name;
+        }
+        // Hide whole obstructions along the sightline, never a hole through the mesh.
+        function obstructs(name,placement) {
+          const {x,z,scale}=placement;
+          if(abs(p.x-x)>16 || abs(p.z-z)>16) return false;
+          for(let i=0;i<20;i++){
+            sight.at(i/20,nearest);
+            const dx=abs(nearest.x-x), dz=abs(nearest.z-z), y=nearest.y;
+            if(name==='hall'){
+              if(dx<3.25 && dz<1.84 && y<3.48+(scale-1)*2.32) return true;
+            }else if(name==='archway'){
+              if(dz<1.24 && dx<4 && y<6.45 && (y>3.43 || dx>1.6)) return true;
+            }else if(name==='lantern'){
+              if(dx<1.22 && dz<1.25 && y<3.46) return true;
+            }else if(name==='span'){
+              if(dx<1.46 && nearest.z<=10 && nearest.z>=-14){
+                const h=deck(placement,nearest.z);
+                if(y>h-.32 && y<h+.83) return true;
+              }
+            }else if(dx*dx+dz*dz<(y>2.8?8.5:.62)*scale*scale && y<7.3*scale) return true;
+          }
+          return false;
+        }
+        const scenery=[], frustum=new T.Frustum(), sight=new T.Line3(), nearest=new T.Vector3();
+        function cullScenery() {
+          camera.updateMatrixWorld();
+          frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+          sight.start.copy(camera.position);
+          sight.end.set(p.x,(p.y||0)+1.25,p.z);
+          stats.culledChunks=0;
+          for(const span of spans) span.root.visible=!obstructs('span',span.walk);
+          for(const set of scenery){
+            let near=0, far=set.bounds.length;
+            for(let i=0;i<set.bounds.length;i++){
+              const sphere=set.bounds[i];
+              const close=sphere.center.distanceToSquared(sight.end)<32*32;
+              if(!close && !frustum.intersectsSphere(sphere)) continue;
+              if(close && obstructs(set.name,set.list[i])) continue;
+              if(close) set.indices[near++]=i;
+              else set.indices[--far]=i;
+            }
+            const count=near+set.bounds.length-far;
+            set.indices.copyWithin(near,far);
+            set.shadowCount=near;
+            set.count=count;
+            stats.culledChunks+=set.bounds.length-count;
+            for(const part of set.parts){
+              const m=part.batch;
+              m.count=count;
+              m.visible=count>0;
+              for(let i=0;i<count;i++) m.setMatrixAt(i,part.matrices[set.indices[i]]);
+              m.instanceMatrix.needsUpdate=true;
+            }
+          }
+        }
+
+        function architecture() {
+          const placements={};
+          function place(name,x,z,angle=0,scale=1) {
+            (placements[name] ||= []).push({x,z,angle,scale});
+          }
+          // Blender's stair extends towards -Y, exported as +Z towards each station.
+          for(const [x,z,n] of halls) place('hall',x,z,0,n);
+          for(const [x,z,n] of stations) place('hall',x,z-5,0,n);
+          for(const z of [5,-17,32,-38]) place('archway',0,z);
+          for(const [x,z] of maples.concat(frontier)){
+            if(z< -32) place('pine_tree',x,z,z*.37);
+            else if(z<=32 && x<=28) place('maple_tree',x,z,x*.45,.9+(abs(x*7+z*3)%5)*.05);
+          }
+          for(const s of [-1,1]) for(const z of [-22,-13,-4,4,11,17,-24.5,-49]){
+            const x=s*(z===-49?5.2:z===-24.5?4.5:3.7);
+            place('lantern',x,z,-s*PI/2);
+            lamps.push({x,y:2.1,z,col:z===-49?[.62,.9,1]:[1,.5,.16],rad:8,inten:1});
+          }
+          roofDecks(placements.hall);
+          for(const [name,list] of Object.entries(placements)){
+            counts[name]=list.length;
+            onModel(name,root=>{
+              root.updateMatrixWorld(true);
+              const size=root.userData.bboxSize;
+              const transforms=list.map(({x,z,angle,scale})=>{
+                dummy.position.set(x,0,z);
+                dummy.rotation.set(0,angle,0);
+                if(name==='hall') dummy.scale.set(6.4/size.x,((scale-1)*2.32+3.42)/size.y,3.6/size.z);
+                else dummy.scale.setScalar(scale);
+                dummy.updateMatrix();
+                return dummy.matrix.clone();
+              });
+              const set=scenerySet(name,list,transforms,size);
+              root.traverse(m=>{
+                if(!m.isMesh) return;
+                const matrices=transforms.map(t=>matrix.multiplyMatrices(t,m.matrixWorld).clone());
+                addPart(set,m.geometry,m.material,matrices);
+              });
+            });
+          }
+        }
+
+        function structures() {
+          const cedar=standard(0xffffff), stone=standard(0xffffff,.88), lacquer=standard(0xffffff,.43,.12);
+          cedar.map=tile(2);
+          stone.map=tile(4);
+          const gilt=standard(0xffcb67,.29,.78,0x412703);
+          const jade=standard(0x80ffde,.25,.45,0x18af88);
+          const stalk=new T.CylinderGeometry(.62,1,1,6), leaf=new T.OctahedronGeometry(1);
+          const batches=new Map();
+          function put(parent,shape,mat,col,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+            const key=parent.id+'-'+shape.id+'-'+mat.id;
+            if(!batches.has(key)) batches.set(key,{parent,shape,mat,transforms:[],colors:[]});
+            const batch=batches.get(key);
+            dummy.position.set(x,y,z);
+            dummy.rotation.set(rx,ry,rz);
+            dummy.scale.set(w,h,d);
+            dummy.updateMatrix();
+            batch.transforms.push(dummy.matrix.clone());
+            batch.colors.push(col);
+          }
+          function span(parent,x,zc,length,width,segments,height,high){
+            const dz=length/segments;
+            for(let j=0;j<segments;j++){
+              const z=zc+length/2-j*dz, a=height(z),b=height(z-dz), mid=(a+b)/2;
+              const slope=atan2(b-a,dz), len=hypot(dz,b-a);
+              put(parent,box,cedar,j%2?0xffebe1:0xfff9ee,x,mid-.073,z-dz/2,width,.145,len*.992,slope);
+              for(const s of [-1,1]){
+                const u=x+s*(width/2-.08);
+                put(parent,box,lacquer,0x882f1d,u,mid+.62,z-dz/2,.095,.084,len+.012,slope);
+                put(parent,box,cedar,0xffdfc8,u,mid+.29,z-dz/2,.058,.04,len+.01,slope);
+                if(j%(high?6:4)===0 || j===segments-1){
+                  const end=j===segments-1,v=end?z-dz:z,y=end?b:a;
+                  put(parent,box,lacquer,0x732719,u,y+.24,v,.13,1.1,.13);
+                  put(parent,box,gilt,0xffffff,u,y+.8,v,.17,.085,.17);
+                }
+              }
+            }
+          }
+          for(const z of [0,38]) for(const x of [-44,-15,0,15,44])
+            span(world,x,z,4,abs(x)===15?2.1:3.9,16,v=>.02+.24*(1-((v-z)/2)**2),false);
+          for(const w of walks){
+            const root=group(raidWorld);
+            spans.push({root,walk:{...w,z:-2}});
+            span(root,w.x,-2,24,2.46,96,z=>deck(w,z),true);
+            for(const z of [4,-8]) for(const s of [-1,1]){
+              const h=deck(w,z);
+              put(root,box,lacquer,0x742a20,w.x+1.06*s,h/2,z,.29,h,.29);
+              put(root,box,stone,0x625a57,w.x+1.06*s,.24,z,.52,.5,.52);
+            }
+          }
+          for(const [x,z,w] of walls){
+            for(const h of [.34,.74]) put(world,box,lacquer,0xb04c31,x,h,z,2*w,.17,.17);
+            for(const d of [-w,0,w]){
+              put(world,box,lacquer,0x283343,x+d,.47,z,.24,.94,.29);
+              put(world,box,gilt,0xffffff,x+d,.96,z,.27,.05,.32);
+            }
+          }
+          for(const side of [-64,64]) for(let u=-64;u<=64;u+=8){
+            put(world,box,stone,0x475864,u,.48,side,7.45,.96,.54);
+            put(world,box,stone,0x475864,side,.48,u,.54,.96,7.45);
+          }
+          for(const [x,z] of stations) for(const s of [-1,1]){
+            put(world,box,cedar,0xc38967,x+3*s,1.8,z,.1,3.6,.1);
+            put(world,box,lacquer,z< -32?0x285b78:0xb22f1e,x+3.27*s,2.24,z,.5,2.2,.036);
+            put(world,diamond,gilt,0xffffff,x+3.27*s,2.63,z,.17,.32,.04);
+          }
+          function reeds(x,z,n){
+            for(let i=0;i<n;i++){
+              const h=.48+.5*abs(sin(x+i)),u=x+.17*(i%4),v=z+.12*floor(i/4);
+              put(world,leaf,stone,z>30?0xd3aa54:0x869847,u,h/2,v,.035,h*.58,.029,.1,0,.31*sin(i+z));
+              if(i%3===0) put(world,leaf,stone,0xffdfae,u-.15*sin(i+z),h,v,.043,.165,.04,.12,0,.28*sin(i+z));
+            }
+          }
+          for(const [x,z] of frontier){
+            if(z>32) reeds(x,z,14);
+            else if(z>=-32 && x>28) for(let j=0;j<3;j++){
+              const h=2.9+j*1.1;
+              put(world,stalk,stone,j%2?0x983a26:0xb85a3c,x+j,h*.48,z+j*.4,1.15,h,1.15,0,j,-.12);
+            }
+          }
+          for(const z of [-2.6,2.6,35.4,40.6]) for(let x=-60;x<60;x+=3.2)
+            if(!glOnBridge(x,z<20?0:38)) reeds(x,z,6);
+          const saved=seed;
+          seed=6;
+          for(let j=0;j<65;j++){
+            const x=-25+rand()*16,z=-14+rand()*32,h=3+rand()*3;
+            put(world,stalk,lacquer,0x346350,x+.26,h/2,z-.11,.09,h,.09,-.22/h,0,-.52/h);
+            for(let k=3;k<6;k++) for(const s of [-1,1])
+              put(world,leaf,stone,0x73a551,x+k*.087+s*.36,h*k/6+.2,z-.22,.125,.55,.06,.2,k*.17,-s*1.03);
+          }
+          seed=saved;
+          for(const e of [...exits,LEVER_EXIT,DROP_EXIT]){
+            const {x,z}=e,h=e===DROP_EXIT?2.8:3.4, color=e===DROP_EXIT?0x485665:e===LEVER_EXIT?0x774433:0x175a54;
+            for(const s of [-1,1]){
+              put(raidWorld,box,stone,color,x+2*s,h/2,z-1,.41,h,.45);
+              put(raidWorld,box,stone,0x363036,x+2*s,.3,z-1,.71,.6,.71);
+              for(const y of [.64,h-.36]) put(raidWorld,box,gilt,0xffffff,x+2*s,y,z-1,.48,.1,.53);
+            }
+            put(raidWorld,box,stone,color,x,h,z-1,5.2,.42,.56);
+            put(raidWorld,box,lacquer,0x182736,x,h+.26,z-1,5.6,.17,.81);
+            put(raidWorld,diamond,e.gate && e.kind?gilt:jade,0xffffff,x,h,z-1,.39,.5,.43);
+          }
+          put(raidWorld,box,stone,0x65554c,LEVER_SWITCH.x,.38,LEVER_SWITCH.z,1.5,.76,1.5);
+          put(raidWorld,box,gilt,0xffffff,LEVER_SWITCH.x,.74,LEVER_SWITCH.z,1.54,.08,1.54);
+          for(const b of batches.values()) instance(b.parent,b.shape,b.mat,b.transforms,b.colors);
+        }
+
+        const bronze=standard(0xc68a44,.36,.68), steel=standard(0x49535b,.34,.62);
+        const wood=standard(0xa64c2a), rope=standard(0xc7914e), ink=standard(0x133b47);
+        const ember=standard(0xffae45,.4,.42,0xf4480b), glow=standard(0x76ffdb,.31,.48,0x1db899);
+        const placeholder=new T.CapsuleGeometry(.28,1.04,4,8);
+        function mount(parent,name,rig) {
+          const holder=group(parent);
+          holder.name=name;
+          const blade=mesh(holder,box,steel,0,.36,0);
+          blade.scale.set(.045,.88,.072);
+          onModel(name,model=>{
+            const obj=model.clone();
+            holder.clear().add(obj);
+            if(rig) personalize(obj,rig);
+            else batchParts(holder,obj);
+          });
+          return holder;
+        }
+        // Share textures and geometries. Only emissive state belongs to the individual.
+        function personalize(obj,rig) {
+          obj.traverse(m=>{
+            if(!m.isMesh) return;
+            const src=m.material;
+            if(!rig.materials.has(src)){
+              const mat=src.clone();
+              if(rig.type==='archer') mat.color.multiply(tint.setHex(0xffc688));
+              rig.materials.set(src,mat);
+            }
+            m.material=rig.materials.get(src);
+          });
+        }
+        function highlight(rig,hex,strength) {
+          tint.setHex(hex).multiplyScalar(strength);
+          rig.materials.forEach((mat,src)=>mat.emissive.copy(src.emissive).add(tint));
+        }
+        function bow(socket) {
+          const g=group(socket);
+          const path=new T.CatmullRomCurve3([new T.Vector3(0,-.74,-.17),new T.Vector3(0,-.42,.03),
+            new T.Vector3(0,0,0),new T.Vector3(0,.42,.03),new T.Vector3(0,.74,-.17)]);
+          mesh(g,new T.TubeGeometry(path,18,.026,6,false),bronze);
+          mesh(g,new T.CylinderGeometry(.006,.006,1.48,4),rope,0,0,-.17);
+          return g;
+        }
+        function makeWings(parent) {
+          const g=group(parent);
+          const feather=new T.OctahedronGeometry(1);
+          const sail=new T.MeshStandardMaterial({color:0x55ebef,emissive:0x13869e,
+            transparent:true,opacity:.74,depthWrite:false,metalness:.33,roughness:.25});
+          for(const s of [-1,1]) for(let j=0;j<7;j++){
+            const len=1.16-j*.095;
+            const f=mesh(g,feather,j%3===0?glow:sail,s*(.32+len),.33-j*.085,-.2-j*.11);
+            f.scale.set(len,.13,.053);
+            f.rotation.set(.46,s*(.18+j*.055),s*(.28-j*.086));
+            f.castShadow=false;
+          }
+          return g;
+        }
+        function character(type) {
+          const rig={type,root:group(type==='hero'?scene:world),materials:new Map(),weapons:[]};
+          const root=rig.root;
+          root.name=type;
+          if(type==='post'){
+            mesh(root,new T.CylinderGeometry(.43,.52,.2,12),steel,0,.1,0);
+            mesh(root,new T.CylinderGeometry(.13,.16,1.94,8),wood,0,1.11,0);
+            mesh(root,box,wood,0,1.41,0).scale.set(1.36,.12,.15);
+            for(let k=0;k<9;k++) mesh(root,new T.CylinderGeometry(.23,.24,.091,10),rope,0,.61+k*.1,0);
+            mesh(root,new T.CylinderGeometry(.05,.44,.25,10),steel,0,2,0);
+            mesh(root,new T.CircleGeometry(.17,14),wood,0,1.18,.25);
+            return rig;
+          }
+          mesh(root,placeholder,type==='hero'?ink:wood,0,.8,0);
+          onModel(type==='archer'?'enemy_guard':type,model=>{
+            const body=model.clone();
+            root.clear().add(body);
+            personalize(body,rig);
+            const n=rig.nodes={};
+            for(const key of ['Root','Pelvis','Torso','Head','ArmL','ArmR','LegL','LegR','Cape','WeaponSocketR','WeaponSocketL'])
+              n[key]=body.getObjectByName(key);
+            rig.rest=n.Pelvis.position.y;
+            if(type==='hero'){
+              rig.right=n.WeaponSocketR.position.clone().normalize();
+              rig.left=n.WeaponSocketL.position.clone().normalize();
+              for(const name of weaponNames) rig.weapons.push(mount(n.WeaponSocketR,name,rig));
+              rig.offhand=mount(n.WeaponSocketL,weaponNames[3],rig);
+              rig.wings=makeWings(n.Torso);
+              rig.wings.position.set(0,.28,-.19);
+            }else if(type==='archer'){
+              root.scale.setScalar(.94);
+              rig.weapon=bow(n.WeaponSocketL);
+            }else{
+              const heavy=type==='enemy_heavy'||type==='boss_zhenshan';
+              rig.weapon=mount(n.WeaponSocketR,weaponNames[heavy?2:0],rig);
+              if(type==='boss_zhenshan') rig.weapon.scale.setScalar(1.28);
+            }
+          });
+          return rig;
+        }
+
+        // The source pose uses positive X for the sword hand. Mirror the pose,
+        // then solve in torso space from each actual shoulder and grip offset.
+        const torsoInverse=new T.Quaternion(), axis=new T.Vector3(), leftAxis=new T.Vector3();
+        function aim(arm,socket,rest,target,blade,n) {
+          dir.set(-target[0],target[1]-n.Pelvis.position.y,target[2])
+            .sub(n.Torso.position).applyQuaternion(torsoInverse).sub(arm.position).normalize();
+          arm.quaternion.setFromUnitVectors(rest,dir);
+          dir.copy(blade).applyQuaternion(torsoInverse).applyQuaternion(q.copy(arm.quaternion).invert());
+          socket.quaternion.setFromUnitVectors(up,dir.normalize());
+        }
+        function animateHero(model) {
+          const pose=glHeroPose(p,model), n=hero.nodes;
+          hero.root.position.set(p.x,model?0:p.y||0,p.z);
+          hero.root.rotation.y=pose.yaw;
+          if(!n) return;
+          const roll=!model && p.dash>0 ? clamp(1-p.dash/.228,0,1) : 0;
+          const air=clamp(pose.air,0,1), tuck=sin(PI*roll);
+          n.Pelvis.position.y=hero.rest+pose.h+.15*tuck;
+          n.Pelvis.rotation.x=model?0:roll*TAU-glLeanOf(p);
+          n.Torso.rotation.set(pose.tilt*.65+tuck*.45,pose.turn*.55,0);
+          n.Head.rotation.set(-pose.tilt*.3+tuck*.5,-pose.turn*.35,0);
+          n.LegL.rotation.x=-pose.step*.75-air*.45-tuck*1.1;
+          n.LegR.rotation.x=pose.step*.75-air*.18-tuck*.84;
+          if(n.Cape) n.Cape.rotation.set(.14+pose.run*.42+air*.3+pose.swing*.32+.06*sin(pose.t*4.5),-pose.turn*.25,0);
+          const hands=glHeroHands(pose,p,model), spear=pose.m===1, guard=!model&&(p.block>0||p.red>0);
+          if(model){
+            // Rest the blade diagonally across the open side of the equipment view.
+            hands.rh[0]=.31;
+            hands.rh[1]=1.04+pose.h;
+            hands.rh[2]=.48;
+            axis.set(.68,spear?.83:.68,.42);
+          }else if(guard) axis.set(.95,.62,.015);
+          else if(pose.action) axis.fromArray(pose.action.axis).setX(-pose.action.axis[0]);
+          else if(pose.swing>.005) axis.set(spear?-.14:-sin(pose.turn*1.56),
+            .16+pose.turn*.36-.52*pose.swing,spear?1:cos(pose.turn*1.56)+.06);
+          else if(!model && heldHeavy) axis.set(-.37,.74,-.61);
+          else {
+            axis.set(spear?-.44:-.77,spear?.76:.43,spear?-.465:-.44);
+            if(p.slash<=0 && p.dash<=0 && !air && !p.gliding && !pull && !p.plunge){
+              hands.rh=hands.loc(.34,.87,.21-.05*pose.step);
+              hands.lh=hands.loc(-.33,.82,.14+.14*pose.step);
+            }
+          }
+          if(model) leftAxis.set(.66,.43,.57);
+          else if(pose.action && !guard) leftAxis.fromArray(pose.action.leftAxis).setX(-pose.action.leftAxis[0]);
+          else leftAxis.set(-axis.x,axis.y,-axis.z);
+          torsoInverse.copy(n.Torso.quaternion).invert();
+          aim(n.ArmR,n.WeaponSocketR,hero.right,hands.rh,axis,n);
+          aim(n.ArmL,n.WeaponSocketL,hero.left,hands.lh,leftAxis,n);
+          if(model) n.WeaponSocketR.rotateY(PI*.5);
+          for(let i=0;i<4;i++) hero.weapons[i].visible=i===pose.m && !(p.disarmed>0);
+          hero.offhand.visible=pose.m===3 && !(p.disarmed>0);
+          hero.wings.visible=!model && p.wings>.04;
+          hero.wings.scale.setScalar(p.wings||0);
+          hero.wings.rotation.x=.16*sin(time*5);
+          const focus=heldHeavy||charge>.2;
+          const color=p.flash>0?0xffffff:p.red>0?0xff260c:focus?0x168eff:ultTime>0?0x14ffce:0;
+          highlight(hero,color,model?0:p.flash>0?.74:p.red>0?.55:.18+.09*sin(time*12));
+        }
+        const pools=new Map();
+        function acquire(type,make){
+          if(!pools.has(type)) pools.set(type,{used:0,items:[]});
+          const pool=pools.get(type), i=pool.used++;
+          const item=pool.items[i] ||= make(type);
+          item.root.visible=true;
+          return item;
+        }
+        function animateEnemy(e) {
+          const type=e.dummy&&wooden?'post':e.boss?'boss_zhenshan':e.convoyLead?'convoy_lead':
+            e.kind===2?'enemy_heavy':e.kind===1?'archer':'enemy_guard';
+          const rig=acquire(type,character), n=rig.nodes, pose=glEnemyAnim(e);
+          rig.root.position.set(e.x,(e.fly||0)+(e.launch||0),e.z);
+          contact(e.x,0,e.z,e.boss?2.14:1.48,1.1);
+          rig.root.rotation.y=(e.dir||0)+(e.flash||0)*1.9+pose.turn*.35;
+          if(type==='post') rig.root.rotation.z=sin(time*32)*(e.flash||0)*.55;
+          if(!n) return;
+          const wind=e.wind>0?clamp(1-e.wind/(e.total||1),0,1):0;
+          const archer=type==='archer', down=clamp((e.tumble||0)/1.48,0,1);
+          n.Pelvis.position.y=rig.rest+pose.h-(rig.rest-.28)*down*down;
+          n.Pelvis.rotation.x=-glLeanOf(e);
+          n.LegL.rotation.x=-pose.step*.7;
+          n.LegR.rotation.x=pose.step*.7;
+          n.Torso.rotation.set(e.stun>0?.27:.09*(e.speed||0),pose.turn*.45,0);
+          n.Head.rotation.y=-pose.turn*.3;
+          if(n.Cape) n.Cape.rotation.x=.18+.42*(e.speed||0)+.07*sin(pose.t*5);
+          n.ArmR.rotation.set(-.25-2.05*wind-1.35*pose.swing+pose.step*.2,pose.turn*.6,-.23);
+          n.ArmL.rotation.set(archer?-1.1-.48*wind:-.34-pose.step*.3-.48*pose.swing,0,.19);
+          if(archer) n.WeaponSocketL.rotation.x=-n.ArmL.rotation.x;
+          else n.WeaponSocketR.rotation.set(.99+wind*1.8+pose.swing*2.03,0,.56-pose.turn*.64);
+          rig.weapon.visible=!(e.disarmed>0);
+          const color=e.flash>0?0xffffff:e.postureBreak>0||e.exec>0?0xffa91e:
+            e.focus&&e.wind>0?(e.wind<=.36?0xc6f7ff:0x268eff):e.enraged?0xff3c13:0;
+          highlight(rig,color,e.flash>0?.83:e.focus&&wind>.65?.27:.16+.05*sin(time*14));
+        }
+
+        // Soft contact under feet and small props complements the directional map.
+        const contacts=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.ShaderMaterial({
+          transparent:true,depthWrite:false,
+          vertexShader:`varying vec2 offset;
+            void main(){offset=uv*2.-1.;
+              gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
+          fragmentShader:`varying vec2 offset;
+            void main(){float d=dot(offset,offset);gl_FragColor=vec4(.055,.045,.085,.67*exp(-4.2*d));}`
+        }),128);
+        contacts.frustumCulled=false;
+        contacts.renderOrder=2;
+        scene.add(contacts);
+        function contact(x,y,z,w,d){
+          if(contacts.count>=128) return;
+          matrix.makeScale(w,1,d).setPosition(x,y+.016,z);
+          contacts.setMatrixAt(contacts.count++,matrix);
+        }
+        // Keep the actual Blender transforms (especially the Lid hinge), but
+        // submit identical chest and sword primitives together in each pass.
+        const sharedParts=new Map();
+        function batchParts(owner,model) {
+          model.traverse(part=>{
+            if(!part.isMesh) return;
+            part.visible=false;
+            const key=part.geometry;
+            let record=sharedParts.get(key);
+            if(!record){
+              record={sources:[],batch:null};
+              sharedParts.set(key,record);
+            }
+            record.sources.push({owner,part});
+          });
+        }
+        function uploadParts() {
+          for(const [geometry,record] of sharedParts){
+            const sources=record.sources;
+            let m=record.batch;
+            if(!m || m.instanceMatrix.count<sources.length){
+              if(m){world.remove(m);m.dispose();}
+              m=record.batch=new T.InstancedMesh(geometry,sources[0].part.material,sources.length*2);
+              m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+              m.castShadow=m.receiveShadow=true;
+              m.frustumCulled=false;
+              world.add(m);
+            }
+            m.count=0;
+            for(const source of sources) if(source.owner.visible)
+              m.setMatrixAt(m.count++,source.part.matrixWorld);
+            m.visible=m.count>0;
+            m.instanceMatrix.needsUpdate=m.visible;
+          }
+        }
+        const swords=[], chestKinds={wood:0,jade:1,gilded:2,dragon:3};
+        let handle, bars, chestRev=-1;
+        function props() {
+          hero=character('hero');
+          for(let i=0;i<ULT_SWORDS;i++){
+            const sword=mount(world,'flysword');
+            sword.scale.setScalar(.93);
+            swords.push(sword);
+          }
+          onModel('flysword',model=>model.traverse(m=>{
+            if(m.isMesh) m.material.emissive.add(tint.setHex(0x095d55));
+          }));
+          mesh(studioBase,new T.CylinderGeometry(1.04,1.08,.15,72),ink,0,-.078,0);
+          for(const r of [1.035,.94,.82,.61]){
+            const torus=new T.TorusGeometry(r,r===.94?.014:.006,6,80);
+            mesh(studioBase,torus,r===.82?glow:bronze).rotation.x=PI/2;
+          }
+          handle=group(raidWorld);
+          handle.position.set(LEVER_SWITCH.x+.42,.76,LEVER_SWITCH.z+.27);
+          mesh(handle,new T.CylinderGeometry(.045,.06,.69,8),bronze,0,.34,0);
+          mesh(handle,diamond,ember,0,.7,0).scale.setScalar(.12);
+          bars=group(raidWorld);
+          bars.position.set(LEVER_EXIT.x,3.3,LEVER_EXIT.z-1);
+          for(let i=-3;i<=3;i++) mesh(bars,box,steel,i*.55,-.5,0).scale.set(.11,1,.11);
+        }
+        function swordArray() {
+          const strike=p.slash>0?sin(PI*clamp(p.slash/(p.duration||.4),0,1)):0;
+          const attackDir=motionCast?motionCast.dir:p.dir;
+          for(let i=0;i<swords.length;i++){
+            const sword=swords[i];
+            sword.visible=ultTime>0;
+            if(!sword.visible) continue;
+            const a=time*3.8+i*TAU/ULT_SWORDS, pitch=-.22+.08*sin(time*3.1+i);
+            const r=1.18+.1*sin(time*5+i);
+            sword.position.set(p.x+r*sin(a),(p.y||0)+1.16+.22*sin(time*4.2+i*1.3),p.z+r*cos(a));
+            dir.set(cos(a)*cos(pitch),sin(pitch),-sin(a)*cos(pitch));
+            // Sweep the forward blades through the attack arc and back to orbit.
+            const reach=strike*max(0,cos(a-attackDir));
+            if(reach>0){
+              const start=sword.position;
+              const x=start.x,z=start.z,y=start.y;
+              start.x+=sin(attackDir)*reach;
+              start.z+=cos(attackDir)*reach;
+              dir.lerp(axis.set(sin(attackDir),-.08,cos(attackDir)),reach).normalize();
+              vfxQuad([x,y-.04,z],[x,y+.04,z],[start.x,y+.075,start.z],
+                [start.x,y-.075,start.z],[.44,1,.89],.65*reach);
+            }
+            sword.quaternion.setFromUnitVectors(up,dir);
+            sword.rotateY(.26*sin(time*4.4+i));
+            sword.updateMatrixWorld(true);
+          }
+        }
+        function makeChest(name) {
+          const root=group(raidWorld), obj={root};
+          const temp=mesh(root,box,wood,0,.32,0);
+          temp.scale.set(1,.64,.72);
+          obj.gem=mesh(root,diamond,glow.clone());
+          obj.gem.scale.set(.074,.13,.074);
+          onModel(name,model=>{
+            const chest=model.clone();
+            root.remove(temp);
+            root.add(chest);
+            batchParts(root,chest);
+            obj.lid=chest.getObjectByName('Lid');
+            obj.lid.rotation.x=obj.angle||0;
+            obj.height=model.userData.bboxSize.y;
+          });
+          return obj;
+        }
+        function chestFrame(c,dt) {
+          const kind=chestKinds[chestArtKind(c)], obj=acquire('chest_'+kind,makeChest);
+          const open=c.used||c.searched, progress=job&&job.c===c?clamp(1-job.left/(job.dur||3),0,1):0;
+          const target=open?-1.12:-.35*progress;
+          if(obj.chest!==c){
+            obj.chest=c;
+            obj.angle=target;
+            obj.root.position.set(c.x,0,c.z);
+          }
+          obj.angle+=(target-obj.angle)*(1-Math.exp(-dt*14));
+          if(abs(target-obj.angle)<.002) obj.angle=target;
+          if(obj.lid) obj.lid.rotation.x=obj.angle;
+          contact(c.x,0,c.z,2.02+kind*.15,1.47);
+          obj.root.updateMatrixWorld(true);
+          obj.gem.visible=!open && dist(c,p)<27;
+          if(!obj.gem.visible) return;
+          const grade=chestGrade(c), color=RARITY[grade].hex;
+          obj.gem.material.emissive.setHex(color);
+          obj.gem.material.color.setHex(color);
+          obj.gem.position.y=(obj.height||.7)+.24+.07*sin(time*3+c.z);
+          obj.gem.rotation.y=time*2;
+          vfxRing(c.x,c.z,.74+kind*.04,.045,rgbFromHex(color),.22+kind*.1+.07*sin(time*3+c.x),24);
+        }
+        function makeSeal() {
+          const root=group(raidWorld);
+          mesh(root,diamond,glow).scale.set(.17,.28,.17);
+          mesh(root,new T.TorusGeometry(.25,.022,6,18),bronze);
+          return {root};
+        }
+        function makeArrow() {
+          const root=group(world);
+          mesh(root,new T.CylinderGeometry(.014,.02,.57,5),wood).rotation.x=PI/2;
+          mesh(root,new T.ConeGeometry(.045,.14,5),ember,0,0,.32).rotation.x=PI/2;
+          return {root};
+        }
+        function actors(dt) {
+          for(const pool of pools.values()) pool.used=0;
+          for(const e of enemies){
+            if(e.hp<=0 || raid && dist(e,p)>(e.boss||e.convoyLead?40:22)) continue;
+            animateEnemy(e);
+          }
+          swordArray();
+          if(raid){
+            if(chestRev!==lootRev){ chestRev=lootRev; stats.chestRebuilds++; }
+            for(const c of chests) chestFrame(c,dt);
+            for(const s of seals) if(!s.taken){
+              if(hypot(s.x-cx,s.y-cy,s.z-cz)<2.25) continue;
+              const seal=acquire('seal',makeSeal).root;
+              seal.position.set(s.x,s.y+.81+.12*sin(time*2+s.z),s.z);
+              seal.rotation.y=time*1.65;
+              vfxBeam(s.x,s.y,s.z,2.36,[.31,1,.83],.49,.14);
+              vfxRing(s.x,s.z,.53,s.y+.08,[.3,1,.83],.64,18);
+            }
+            handle.rotation.x=lever&&lever.phase!=='idle'?1.12:-.44;
+            const h=!lever?2.9:lever.phase==='open'?0:lever.phase==='arming'?2.9*lever.timer/LEVER_ARM:2.9;
+            bars.visible=h>.05;
+            bars.scale.y=max(.01,h);
+          }
+          for(const shot of shots){
+            const arrow=acquire('arrow',makeArrow).root;
+            arrow.position.set(shot.x,1,shot.z);
+            arrow.rotation.y=atan2(shot.dx,shot.dz);
+          }
+          for(const [key,pool] of pools){
+            counts[key]=pool.used;
+            for(let i=pool.used;i<pool.items.length;i++) pool.items[i].root.visible=false;
+          }
+        }
+
+        // The legacy effect builders may grow their arrays. Bind only on growth,
+        // then upload just the live vertices (including the alpha smoke pass).
+        function effectLayer(smoke) {
+          const mat=new T.ShaderMaterial({
+            transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+            blending:smoke?T.NormalBlending:T.AdditiveBlending,glslVersion:T.GLSL3,
+            vertexShader:`in vec3 col; in float opacityV;
+              out vec3 vCol; out float vAlpha; out vec2 vUv;
+              void main(){vCol=col; vAlpha=opacityV; vUv=uv;
+                gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+            fragmentShader:GLShaders.vfxFS.replace('#version 300 es','')
+          });
+          const layer=mesh(scene,new T.BufferGeometry(),mat);
+          layer.frustumCulled=false;
+          layer.renderOrder=smoke?9:10;
+          let data;
+          return (array,count)=>{
+            layer.visible=count>0;
+            if(!count) return;
+            if(!data || data.array!==array){
+              layer.geometry.dispose();
+              const g=layer.geometry=new T.BufferGeometry();
+              data=new T.InterleavedBuffer(array,9).setUsage(T.DynamicDrawUsage);
+              g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));
+              g.setAttribute('col',new T.InterleavedBufferAttribute(data,3,3));
+              g.setAttribute('opacityV',new T.InterleavedBufferAttribute(data,1,6));
+              g.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,7));
+            }
+            layer.geometry.setDrawRange(0,count);
+            data.clearUpdateRanges();
+            data.addUpdateRange(0,count*9);
+            data.needsUpdate=true;
+          };
+        }
+        let effects, smoke;
+        this.init=()=>{
+          renderer=new T.WebGLRenderer({canvas:glCanvasEl,antialias:true,alpha:false,
+            powerPreference:'high-performance',stencil:false});
+          this.gl=renderer.getContext();
+          renderer.outputColorSpace=T.SRGBColorSpace;
+          renderer.toneMapping=T.ACESFilmicToneMapping;
+          renderer.toneMappingExposure=1.06;
+          renderer.shadowMap.enabled=true;
+          renderer.shadowMap.type=T.PCFShadowMap;
+          renderer.info.autoReset=false;
+          const pmrem=new T.PMREMGenerator(renderer), room=new window.THREE_RoomEnvironment();
+          scene.environment=pmrem.fromScene(room,.04).texture;
+          scene.environmentIntensity=.65;
+          room.dispose();
+          pmrem.dispose();
+          scene.fog=new T.FogExp2(0xffdab4,.007);
+          scene.add(hemi,sun,sun.target,rim,...lights);
+          Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:4,far:96});
+          sun.shadow.camera.updateProjectionMatrix();
+          sun.shadow.bias=-.00022;
+          sun.shadow.normalBias=.024;
+          const resolution=innerWidth<768?1024:1536;
+          sun.shadow.mapSize.set(resolution,resolution);
+          atmosphereMeshes();
+          terrain();
+          architecture();
+          structures();
+          props();
+          effects=effectLayer(false);
+          smoke=effectLayer(true);
+          this.active=window.__threeActive=window.__glActive=true;
+          stats.engine='three';
+          stats.fallbackReason=null;
+          glCanvasEl.hidden=false;
+          loadModels();
+          window.__threeDebug={
+            getModelsLoaded:()=>Array.from(models.keys()),
+            getLidAngles:()=>chests.map(c=>pools.get('chest_'+chestKinds[chestArtKind(c)])?.items
+              .find(obj=>obj.chest===c)?.lid?.rotation.x),
+            getCounts:()=>({...counts,hero:1,flysword:ultTime>0&&mode!=='model'?swords.length:0}),
+            getRendererInfo:()=>({...renderer.info.render,...renderer.info.memory}),
+            project(x,y,z){
+              const v=new T.Vector3(x,y,z).project(camera);
+              return [(1+v.x)*W/2,(1-v.y)*H/2];
+            }
+          };
+        };
+        this.resize=(gw,gh)=>{
+          renderer.setSize(gw,gh,false);
+          camera.fov=2*Math.atan(H/(2*F))*180/PI;
+          camera.aspect=W/H;
+          camera.updateProjectionMatrix();
+          uniforms.pixelF.value=F*gh/H;
+        };
+        this.renderFrame=model=>{
+          if(this.gl.isContextLost()) throw Error('contextlost');
+          camera.position.set(cx,cy,cz);
+          camera.rotation.set(-tilt,yaw,0);
+          skyDome.position.copy(camera.position);
+          world.visible=!model;
+          raidWorld.visible=raid&&!model;
+          studioBase.visible=model;
+          studioBase.position.set(p.x,0,p.z);
+          lighting(model);
+          animateHero(model);
+          contacts.count=0;
+          if(model||p.y<.18||p.ground>0) contact(p.x,model?0:p.ground||0,p.z,1.52,1.03);
+          if(!model) for(const l of lamps) contact(l.x,0,l.z,1.52,1.22);
+          contacts.instanceMatrix.needsUpdate=true;
+          buildVfxBuffer(model,lamps);
+          if(!model){
+            cullScenery();
+            actors(clamp(time-lastTime,0,.1));
+            uploadParts();
+            buildSmokeAlphaBuffer();
+          }
+          lastTime=time;
+          effects(glVfxBuf,glVfxN);
+          smoke(glAlphaBuf,model?0:glAlphaN);
+          visibleStatic=0;
+          renderer.info.reset();
+          renderer.render(scene,camera);
+          const info=renderer.info.render;
+          stats.draws=info.calls;
+          stats.tris=info.triangles;
+          stats.visibleStaticTris=visibleStatic;
+          stats.dynamicTris=max(0,info.triangles-visibleStatic-stats.shadowTris);
+          stats.lights=activeLights;
+          stats.shadowSkipped=model?1:0;
+        };
+        this.fallback=reason=>{
+          this.active=window.__threeActive=false;
+          delete window.__threeDebug;
+          if(renderer){
+            renderer.resetState();
+            renderer.dispose();
+          }
+          glRenderer=GLRenderer;
+          if(!glForce2D() && reason!=='contextlost' && GLRenderer.init()){
+            stats.engine='webgl2';
+          }else GLRenderer.fallback(reason);
+          idleDirty=true;
+        };
+      }
+
       function glEnsure() {
+        if (glForce2D()) {
+          glRenderer.fallback('forced-2d');
+          return;
+        }
         if (window.__glActive) return;
         if (glInitTried && window.__glStats.fallbackReason && window.__glStats.fallbackReason !== 'no-webgl2') return;
         glInitTried = true;
-        if (!glRenderer) glRenderer = GLRenderer;
-        glRenderer.init();
+        if (window.THREE && window.THREE_GLTFLoader && location.protocol !== 'file:' &&
+            !/[?&]render=webgl2(?:&|$)/.test(location.search || '')) {
+          try {
+            const probe = document.createElement('canvas').getContext('webgl2');
+            if (!isRealGL2Context(probe)) return GLRenderer.fallback('no-webgl2');
+            probe.getExtension('WEBGL_lose_context')?.loseContext();
+            glRenderer = new ThreeEngine();
+            glRenderer.init();
+            return;
+          } catch (err) {
+            console.warn('Three.js initialization failed',err);
+            if (glRenderer !== GLRenderer) return glRenderer.fallback('init');
+          }
+        }
+        if (GLRenderer.init()) window.__glStats.engine = 'webgl2';
       }
 
+      window.__threeActive = false;
       window.__glActive = false;
       window.__glStats = {
+        engine: '2d', modelsLoaded: 0, modelsTotal: 19,
         draws: 0, tris: 0, staticTris: 0, dynamicTris: 0, shadowTris: 0, lights: 0, glError: 0, fallbackReason: 'no-webgl2',
         culledChunks: 0, visibleStaticTris: 0, chestRebuilds: 0, shadowSkipped: 0,
       };
@@ -13201,7 +14384,10 @@ void main(){
         active() { return window.__glActive; },
         force2D(on) {
           window.__force2D = on !== false;
-          if (window.__force2D && glRenderer) glRenderer.fallback('forced-2d');
+          if (window.__force2D && glRenderer) {
+            glRenderer.fallback('forced-2d');
+            window.__threeActive = false;
+          }
         },
         rebuild() { staticWorldCache = null; return buildStaticWorldData(); },
         checkError() {
@@ -13265,13 +14451,19 @@ void main(){
         if(!model){let shift=clamp((W/H-.49)*.64,0,.84);shift+=actionZoom*clamp(.71-shift,0,.44);cx+=co*shift;cz-=si*shift;cy+=focusY*1.14+actionZoom*1.56+pitch*back*.9+kick*.41*cos(time*114);cx+=kick*.61*sin(time*122);cz-=kick*.56}
  ct = cos(tilt);
         st = sin(tilt);
+        if (window.__glActive && glForce2D()) glRenderer.fallback('forced-2d');
         let renderedGL = false;
         if (window.__glActive && glRenderer) {
           try {
             glRenderer.renderFrame(model);
-            renderedGL = true;
+            renderedGL = window.__glActive;
           } catch (err) {
+            if (window.__threeActive) console.warn('Three.js frame failed',err);
             glRenderer.fallback(err && err.message ? String(err.message) : 'runtime');
+            if (window.__glActive) {
+              glRenderer.renderFrame(model);
+              renderedGL = true;
+            }
           }
         }
         if (renderedGL) {

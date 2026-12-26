@@ -4997,3 +4997,123 @@ test('R4: codex (I) metrics show collection counts and best raid value without c
   assert.match(res.summary,/最高单局撤离 4321 两/);
   assert.match(res.summary,/累计带出 7 件/);
 });
+
+const PBR_MODELS=[
+  'hero','enemy_guard','enemy_heavy','boss_zhenshan','convoy_lead',
+  'weapon_katana','weapon_spear','weapon_greatsword','weapon_dual','flysword',
+  'hall','archway','maple_tree','pine_tree','lantern',
+  'chest_0','chest_1','chest_2','chest_3'
+];
+const CHAR_MODELS=['hero','enemy_guard','enemy_heavy','boss_zhenshan','convoy_lead'];
+const CHAR_PIVOTS=['Root','Pelvis','Torso','Head','ArmL','ArmR','LegL','LegR','Cape','WeaponSocketR','WeaponSocketL'];
+const CHEST_MODELS=['chest_0','chest_1','chest_2','chest_3'];
+
+function parseGlbJson(buf,label){
+  assert.ok(buf.length>=20,`${label}: buffer too short (${buf.length})`);
+  const chunkLen=buf.readUInt32LE(12);
+  const chunkType=buf.toString('ascii',16,20);
+  assert.equal(chunkType,'JSON',`${label}: first chunk must be JSON`);
+  assert.ok(20+chunkLen<=buf.length,`${label}: JSON chunk exceeds file length`);
+  return JSON.parse(buf.toString('utf8',20,20+chunkLen));
+}
+
+test('PBR pipeline: all 19 GLB models exist with valid glTF v2 headers and within size budgets',()=>{
+  const {existsSync}=require('node:fs');
+  assert.equal(PBR_MODELS.length,19);
+  let totalBytes=0;
+  for(const model of PBR_MODELS){
+    const file=resolve(__dirname,'../dist/assets/models',model+'.glb');
+    assert.equal(existsSync(file),true,`missing ${model}.glb`);
+    const buf=readFileSync(file);
+    assert.equal(buf.toString('ascii',0,4),'glTF',`${model}.glb magic`);
+    assert.equal(buf.readUInt32LE(4),2,`${model}.glb version`);
+    assert.equal(buf.readUInt32LE(8),buf.length,`${model}.glb header byte length`);
+    assert.ok(buf.length>=20*1024&&buf.length<=1024*1024,
+      `${model}.glb size ${buf.length} must be between 20 KB and 1 MB`);
+    totalBytes+=buf.length;
+  }
+  assert.ok(totalBytes<8*1024*1024,`total GLB suite size ${totalBytes} must be under 8 MB`);
+});
+
+test('PBR pipeline: exported GLB JSON chunks preserve required character rig and chest Lid pivots',()=>{
+  for(const model of CHAR_MODELS){
+    const buf=readFileSync(resolve(__dirname,'../dist/assets/models',model+'.glb'));
+    const json=parseGlbJson(buf,model);
+    const names=new Set((json.nodes||[]).map(n=>n.name));
+    for(const pivot of CHAR_PIVOTS){
+      assert.equal(names.has(pivot),true,`${model}.glb missing rig pivot ${pivot}`);
+    }
+  }
+  for(const model of CHEST_MODELS){
+    const buf=readFileSync(resolve(__dirname,'../dist/assets/models',model+'.glb'));
+    const json=parseGlbJson(buf,model);
+    const names=new Set((json.nodes||[]).map(n=>n.name));
+    assert.equal(names.has('Lid'),true,`${model}.glb missing Lid pivot`);
+  }
+});
+
+test('PBR pipeline: three-bundle.min.js exists within size bounds and index.html loads it before single inline script',()=>{
+  const {existsSync}=require('node:fs');
+  const bundlePath=resolve(__dirname,'../dist/assets/vendor/three-bundle.min.js');
+  assert.equal(existsSync(bundlePath),true,'missing three-bundle.min.js');
+  const bundle=readFileSync(bundlePath);
+  assert.ok(bundle.length>200*1024&&bundle.length<2*1024*1024,
+    `three-bundle.min.js size ${bundle.length} must be > 200 KB and < 2 MB`);
+  const html=readFileSync(resolve(__dirname,'../dist/index.html'),'utf8');
+  const vendorTagMatch=html.match(/<script\s+[^>]*src=["']\.\/assets\/vendor\/three-bundle\.min\.js["'][^>]*>\s*<\/script>/);
+  assert.ok(vendorTagMatch,'dist/index.html must reference ./assets/vendor/three-bundle.min.js via <script src=...>');
+  const bareParts=html.split('<script>');
+  assert.equal(bareParts.length,2,'dist/index.html must have exactly one bare <script> tag');
+  assert.ok(html.indexOf(vendorTagMatch[0])<html.indexOf('<script>'),
+    'three-bundle.min.js script tag must precede the inline <script>');
+});
+
+test('PBR pipeline: service worker uses yunlan-wind-preview-v4 and precaches three-bundle.min.js plus all 19 models',()=>{
+  const sw=readFileSync(resolve(__dirname,'../dist/sw.js'),'utf8');
+  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v4['"]/);
+  assert.ok(sw.includes('three-bundle.min.js'),'sw.js must list three-bundle.min.js');
+  for(const model of PBR_MODELS){
+    assert.match(sw,new RegExp(`['"]${model}['"]|${model}\\.glb`),`sw.js missing model ${model}`);
+  }
+});
+
+test('PBR pipeline: headless Node VM keeps __threeActive and __glActive false with no-webgl2 fallback',()=>{
+  const res=run(`
+    const stub2d=g=>Object.assign(g,{createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),fillRect(){},strokeRect(){},clearRect(){},putImageData(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},scale(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},rect(){},roundRect(){},quadraticCurveTo(){},bezierCurveTo(){},clip(){},fill(){},stroke(){},fillText(){},strokeText(){},setLineDash(){}});
+    const origCreate=document.createElement;
+    document.createElement=(...a)=>{const el=origCreate(...a);const g=stub2d({});el.getContext=()=>g;return el};
+    stub2d(ctx);stub2d(sky);
+    const mapCtx=stub2d({});$('map').getContext=()=>mapCtx;
+    const boot={
+      hasThree:!!window.THREE,
+      threeActive:window.__threeActive,
+      glActive:window.__glActive,
+      fallbackReason:window.__glStats.fallbackReason,
+      modelsTotal:window.__glStats.modelsTotal
+    };
+    resize();
+    glEnsure();
+    start();
+    draw();
+    const after={
+      threeActive:window.__threeActive,
+      glActive:window.__glActive,
+      fallbackReason:window.__glStats.fallbackReason,
+      engine:window.__glStats.engine
+    };
+    return {boot,after};
+  `);
+  assert.deepEqual(res.boot,{
+    hasThree:false,
+    threeActive:false,
+    glActive:false,
+    fallbackReason:'no-webgl2',
+    modelsTotal:19
+  });
+  assert.deepEqual(res.after,{
+    threeActive:false,
+    glActive:false,
+    fallbackReason:'no-webgl2',
+    engine:'2d'
+  });
+});
