@@ -2455,3 +2455,626 @@ test('WebGL dynamic frame, hero and boss mesh builders produce finite non-empty 
   assert.equal(res.boss.finite,true);
   assert.ok(res.boss.tris>0,'boss.tris '+res.boss.tris);
 });
+
+
+test('hideout persists independently under HIDEOUT_KEY and recovers safely from malformed data',()=>{
+  const valleySentinel=JSON.stringify({bank:777,rank:1,forge:1,extracts:2});
+  const codexSentinel=JSON.stringify({v:1,bestHaul:999,totalExtracted:1,items:{}});
+  const storage={'luoxia-valley-1':valleySentinel,'luoxia-codex-1':codexSentinel};
+
+  const savedRes=run(`
+    hideout.extractedTotal=1250;
+    hideout.safeLv=1;
+    hideout.armorLv=2;
+    hideout.grappleLv=3;
+    hideout.jadeSlotLv=1;
+    hideout.unlockedJades=['phoenix','rift'];
+    hideout.loadoutJades=['phoenix'];
+    saveHideout();
+    return {key:HIDEOUT_KEY,hideout:{...hideout}};
+  `,{storage});
+  assert.equal(savedRes.key,'luoxia-hideout-1');
+  assert.equal(storage['luoxia-valley-1'],valleySentinel);
+  assert.equal(storage['luoxia-codex-1'],codexSentinel);
+  assert.ok(Object.hasOwn(storage,'luoxia-hideout-1'));
+
+  const reloaded=run(`return hideout`,{storage});
+  assert.deepEqual(reloaded,{
+    v:1,extractedTotal:1250,safeLv:1,armorLv:2,grappleLv:3,jadeSlotLv:1,
+    unlockedJades:['phoenix','rift'],loadoutJades:['phoenix']
+  });
+  assert.equal(storage['luoxia-valley-1'],valleySentinel);
+  assert.equal(storage['luoxia-codex-1'],codexSentinel);
+
+  const blank={v:1,extractedTotal:0,safeLv:0,armorLv:0,grappleLv:0,jadeSlotLv:0,unlockedJades:[],loadoutJades:[]};
+  for(const raw of ['{broken','null','[]','"bad"']){
+    const s={'luoxia-valley-1':valleySentinel,'luoxia-codex-1':codexSentinel,'luoxia-hideout-1':raw};
+    assert.deepEqual(run(`return hideout`,{storage:s}),blank);
+    assert.equal(s['luoxia-valley-1'],valleySentinel);
+    assert.equal(s['luoxia-codex-1'],codexSentinel);
+  }
+
+  const sanitized=run(`return hideout`,{
+    storage:{
+      'luoxia-valley-1':valleySentinel,
+      'luoxia-codex-1':codexSentinel,
+      'luoxia-hideout-1':JSON.stringify({
+        extractedTotal:-50,
+        safeLv:9,
+        armorLv:-2,
+        grappleLv:2.9,
+        jadeSlotLv:5,
+        unlockedJades:['phoenix','bogus',123,'phoenix','rift','swiftstep','bedrock'],
+        loadoutJades:['soulsteal','phoenix','phoenix','rift','swiftstep','bedrock']
+      })
+    }
+  });
+  assert.deepEqual(sanitized,{
+    v:1,extractedTotal:0,safeLv:2,armorLv:0,grappleLv:2,jadeSlotLv:1,
+    unlockedJades:['phoenix','rift','swiftstep','bedrock'],
+    loadoutJades:['phoenix','rift','swiftstep']
+  });
+
+  const nonFinite=run(`return hideout`,{
+    storage:{'luoxia-hideout-1':'{"extractedTotal":"bad","safeLv":1e309,"armorLv":null,"grappleLv":"x","jadeSlotLv":1e309}'}
+  });
+  assert.deepEqual(nonFinite,blank);
+});
+
+test('buyHideout deducts exact bank costs, enforces limits, preserves base constants, and persists',()=>{
+  const storage={};
+  const res=run(`
+    const baseConst=[SAFE_CAP,SPOOL_MAX,BASE_JADE_SLOTS];
+    bank=300;
+    const poor=[
+      buyHideout('safe'),buyHideout('armor'),buyHideout('grapple'),
+      buyHideout('jadeSlot'),buyHideout('unknown'),bank
+    ];
+    bank=10000;
+    const steps=[];
+    const buy=k=>{const ok=buyHideout(k);steps.push([k,ok,bank])};
+    buy('safe');buy('safe');buy('safe');
+    buy('armor');buy('armor');buy('armor');buy('armor');
+    buy('grapple');buy('grapple');buy('grapple');buy('grapple');
+    buy('jadeSlot');buy('jadeSlot');
+    return {
+      baseConst,
+      afterConst:[SAFE_CAP,SPOOL_MAX,BASE_JADE_SLOTS],
+      poor,steps,
+      levels:[hideout.safeLv,hideout.armorLv,hideout.grappleLv,hideout.jadeSlotLv],
+      bank
+    };
+  `,{storage});
+  assert.deepEqual(res.baseConst,[2,6,2]);
+  assert.deepEqual(res.afterConst,[2,6,2]);
+  assert.deepEqual(res.poor,[false,false,false,false,false,300]);
+  assert.deepEqual(res.steps,[
+    ['safe',true,9500],['safe',true,8400],['safe',false,8400],
+    ['armor',true,8000],['armor',true,7150],['armor',true,5750],['armor',false,5750],
+    ['grapple',true,5400],['grapple',true,4650],['grapple',true,3400],['grapple',false,3400],
+    ['jadeSlot',true,2500],['jadeSlot',false,2500]
+  ]);
+  assert.deepEqual(res.levels,[2,3,3,1]);
+  assert.equal(res.bank,2500);
+
+  const persisted=JSON.parse(storage['luoxia-hideout-1']);
+  assert.deepEqual([persisted.safeLv,persisted.armorLv,persisted.grappleLv,persisted.jadeSlotLv],[2,3,3,1]);
+  const reloaded=run(`return [bank,hideout.safeLv,hideout.armorLv,hideout.grappleLv,hideout.jadeSlotLv]`,{storage});
+  assert.deepEqual(reloaded,[2500,2,3,3,1]);
+});
+
+test('hideout upgrades apply on depart for safeCap, grapple spools/cooldown, and interactiveLoot armor',()=>{
+  const res=run(`
+    const safeCaps=[],spoolCaps=[],cdMults=[],hookCds=[];
+    for(let lv=0;lv<=2;lv++){hideout.safeLv=lv;safeCaps.push(safeCap())}
+    for(let lv=0;lv<=3;lv++){
+      hideout.grappleLv=lv;
+      depart();
+      spoolCaps.push([spoolMax(),grappleSpools]);
+      cdMults.push(grappleCdMult());
+      start();enemies=[];blessing=0;p.dir=PI;p.pullCd=0;stamina=100;
+      hook(false);
+      hookCds.push(+p.pullCd.toFixed(6));
+    }
+
+    interactiveLoot=false;
+    hideout.armorLv=3;
+    depart();
+    const bareWhenNonInteractive=[p.armorTier,p.armorMax,p.armor,armorPowders];
+
+    interactiveLoot=true;
+    const interactiveArmor=[];
+    for(let lv=0;lv<=3;lv++){
+      hideout.armorLv=lv;
+      depart();
+      interactiveArmor.push([p.armorTier,p.armorMax,p.armor,armorPowders]);
+    }
+    return {safeCaps,spoolCaps,cdMults,hookCds,bareWhenNonInteractive,interactiveArmor};
+  `);
+  assert.deepEqual(res.safeCaps,[2,3,4]);
+  assert.deepEqual(res.spoolCaps,[[6,6],[7,7],[8,8],[9,9]]);
+  assert.deepEqual(res.cdMults,[1,.88,.76,.65]);
+  assert.deepEqual(res.hookCds,[1.55,+(1.55*.88).toFixed(6),+(1.55*.76).toFixed(6),+(1.55*.65).toFixed(6)]);
+  assert.deepEqual(res.bareWhenNonInteractive,[0,0,0,0]);
+  assert.deepEqual(res.interactiveArmor,[
+    [1,50,50,2],
+    [1,65,65,3],
+    [2,90,90,3],
+    [2,105,105,4]
+  ]);
+});
+
+test('extract accumulates extractedTotal and unlocks raid jades; unlockJadeBuy and toggleLoadoutJade arm depart',()=>{
+  const storage={};
+  const res=run(`
+    depart();start();
+    equippedJades=['phoenix'];
+    jadeBag=['rift'];
+    bag=[{name:'松烟墨',price:120,rarity:0}];
+    safeBox=[{name:'青霜玉佩',price:280,rarity:1}];
+    extract({kind:'normal'});
+    const afterFirst={
+      extractedTotal:hideout.extractedTotal,
+      unlocked:[...hideout.unlockedJades],
+      lastNew:[...lastNewJades]
+    };
+
+    depart();start();
+    equippedJades=['phoenix'];
+    jadeBag=[];
+    bag=[{name:'松烟墨',price:50,rarity:0}];
+    safeBox=[];
+    extract({kind:'normal'});
+    const afterSecond={
+      extractedTotal:hideout.extractedTotal,
+      unlocked:[...hideout.unlockedJades],
+      lastNew:[...lastNewJades]
+    };
+
+    bank=400;
+    const buyFail=[unlockJadeBuy('swiftstep'),unlockJadeBuy('phoenix'),unlockJadeBuy('bogus'),bank];
+    bank=600;
+    const buyOk=[unlockJadeBuy('swiftstep'),bank,hideout.unlockedJades.includes('swiftstep')];
+
+    const toggleLocked=toggleLoadoutJade('soulsteal');
+    const t1=toggleLoadoutJade('phoenix');
+    const t2=toggleLoadoutJade('rift');
+    const tOverCap=toggleLoadoutJade('swiftstep');
+    const tOff=toggleLoadoutJade('phoenix');
+    const t3=toggleLoadoutJade('swiftstep');
+    const loadout=[...hideout.loadoutJades];
+
+    depart();
+    return {
+      afterFirst,afterSecond,buyFail,buyOk,
+      toggles:[toggleLocked,t1,t2,tOverCap,tOff,t3],
+      loadout,
+      equippedAfterDepart:[...equippedJades],
+      jadeBagLen:jadeBag.length,
+      hasChecks:[hasJade('rift'),hasJade('swiftstep'),hasJade('phoenix')]
+    };
+  `,{storage});
+  assert.deepEqual(res.afterFirst,{extractedTotal:400,unlocked:['phoenix','rift'],lastNew:['phoenix','rift']});
+  assert.deepEqual(res.afterSecond,{extractedTotal:450,unlocked:['phoenix','rift'],lastNew:[]});
+  assert.deepEqual(res.buyFail,[false,false,false,400]);
+  assert.deepEqual(res.buyOk,[true,100,true]);
+  assert.deepEqual(res.toggles,[false,true,true,false,true,true]);
+  assert.deepEqual(res.loadout,['rift','swiftstep']);
+  assert.deepEqual(res.equippedAfterDepart,['rift','swiftstep']);
+  assert.equal(res.jadeBagLen,0);
+  assert.deepEqual(res.hasChecks,[true,true,false]);
+});
+
+test('acquireJade fills slots then jadeBag without altering bag, swapJade swaps, chest jade pickup works, jadeSlotLv expands to 3',()=>{
+  const res=run(`
+    depart();start();
+    bag=[];equippedJades=[];jadeBag=[];
+    const cap0=jadeSlotCap();
+    const r1=acquireJade('phoenix');
+    const r2=acquireJade('soulsteal');
+    const r3=acquireJade('swiftstep');
+    const r4=acquireJade('bedrock');
+    const r5=acquireJade('rift');
+    const r6=acquireJade('phoenix');
+    const rFull=acquireJade('rift');
+    const beforeSwap={
+      equipped:[...equippedJades],
+      jBag:[...jadeBag],
+      bagLen:bag.length
+    };
+    const swapOk=swapJade(0,1);
+    const swapBad=[swapJade(9,0),swapJade(0,2)];
+    const afterSwap={
+      equipped:[...equippedJades],
+      jBag:[...jadeBag]
+    };
+
+    hideout.jadeSlotLv=1;
+    const cap1=jadeSlotCap();
+    const rSlot3=acquireJade('bedrock');
+    const afterExpand=[...equippedJades];
+
+    // Interactive chest takeJade uses parallel c.jade field without adding to bag.
+    interactiveLoot=true;
+    jadeBag=[];bag=[];
+    const c=chests[0];
+    c.items=[{name:'松烟墨',price:55,rarity:0,shown:true,taken:false}];
+    c.meds=0;c.armor=0;c.jade='rift';
+    openLoot(c);
+    const tookJade=takeJade();
+    const afterTakeJade=[tookJade,c.jade,jadeBag.includes('rift'),bag.length];
+    closeLoot();
+
+    // Headless autoLoot collects c.jade alongside the single regular bag item.
+    interactiveLoot=false;
+    equippedJades=[];jadeBag=[];bag=[];
+    const c2=chests[1];
+    c2.items=[{name:'松烟墨',price:55,rarity:0,shown:false,taken:false}];
+    c2.meds=0;c2.jade='phoenix';
+    autoLoot(c2);
+    const afterAutoLoot=[c2.jade,[...equippedJades],bag.length];
+
+    return {cap0,acquires:[r1,r2,r3,r4,r5,r6,rFull],beforeSwap,swapOk,swapBad,afterSwap,cap1,rSlot3,afterExpand,afterTakeJade,afterAutoLoot};
+  `);
+  assert.equal(res.cap0,2);
+  assert.deepEqual(res.acquires,[true,true,true,true,true,true,false]);
+  assert.deepEqual(res.beforeSwap,{
+    equipped:['phoenix','soulsteal'],
+    jBag:['swiftstep','bedrock','rift','phoenix'],
+    bagLen:0
+  });
+  assert.equal(res.swapOk,true);
+  assert.deepEqual(res.swapBad,[false,false]);
+  assert.deepEqual(res.afterSwap,{
+    equipped:['phoenix','swiftstep'],
+    jBag:['soulsteal','bedrock','rift','phoenix']
+  });
+  assert.equal(res.cap1,3);
+  assert.equal(res.rSlot3,true);
+  assert.deepEqual(res.afterExpand,['phoenix','swiftstep','bedrock']);
+  assert.deepEqual(res.afterTakeJade,[true,null,true,0]);
+  assert.deepEqual(res.afterAutoLoot,[null,['phoenix'],1]);
+});
+
+test('phoenix souljade fires piercing waves hitting each enemy once, stays idle unequipped, and flowFX renders safely',()=>{
+  const res=run(`
+    depart();start();
+    p.x=0;p.z=19;p.y=0;p.dir=PI;forge=0;ultTime=0;swiftTimer=0;
+    equippedJades=[];jadeWaves=[];
+    firePhoenix(1);
+    const unequippedWaves=jadeWaves.length;
+
+    const e1=actor(0,15,0,100);e1.home={x:0,z:15};e1.cool=5;
+    const e2=actor(0,11,0,100);e2.home={x:0,z:11};e2.cool=5;
+    enemies=[e1,e2];
+
+    equippedJades=['phoenix'];
+    firePhoenix(.8);
+    const spawned={len:jadeWaves.length,dmg:jadeWaves[0]?.dmg,full:jadeWaves[0]?.full};
+
+    // Exercise flowFX() with active jadeWaves in the software renderer stub.
+    cx=p.x;cy=p.y+3;cz=p.z+6;si=0;co=1;st=0;ct=1;
+    Z=new Float32Array(W*H);buf=new Uint32Array(W*H);
+    flowFX();
+
+    sim(1.0);
+    const afterTravel={e1Hp:e1.hp,e2Hp:e2.hp,wavesLeft:jadeWaves.length};
+
+    // Verify partial charge damage formula and focus strike first-hit trigger only.
+    firePhoenix(.4);
+    const partialWave={dmg:jadeWaves[0]?.dmg,full:jadeWaves[0]?.full};
+    jadeWaves=[];
+    const cast={art:arts[1][4],dir:PI,level:.8,origin:{x:p.x,z:p.z},step:0,boosted:false,focus:true,finisher:false};
+    enemies=[];
+    strike(cast,0);
+    const afterHit0=jadeWaves.length;
+    strike(cast,1);
+    const afterHit1=jadeWaves.length;
+
+    return {unequippedWaves,spawned,afterTravel,partialWave,afterHit0,afterHit1};
+  `);
+  assert.equal(res.unequippedWaves,0);
+  assert.deepEqual(res.spawned,{len:1,dmg:42,full:true});
+  assert.deepEqual(res.afterTravel,{e1Hp:58,e2Hp:58,wavesLeft:0});
+  assert.deepEqual(res.partialWave,{dmg:Math.round(24+14*.4),full:false});
+  assert.equal(res.afterHit0,1);
+  assert.equal(res.afterHit1,1);
+});
+
+test('soulsteal souljade boosts counter damage and heals exact HP/armor across counter, finisher, and perfect parry',()=>{
+  const res=run(`
+    interactiveLoot=true;
+    depart();start();
+    forge=0;ultTime=0;swiftTimer=0;
+    equipArmor(3);
+    const e=actor(p.x,p.z-1.5,2,400);e.home={x:e.x,z:e.z};e.cool=5;
+    enemies=[e];
+
+    // Baseline without soulsteal.
+    equippedJades=[];
+    p.hp=50;p.armor=20;e.hp=400;
+    triggerCounter(e);
+    const baseCounter=[400-e.hp,p.hp,p.armor];
+
+    p.hp=50;p.armor=20;stamina=50;e.hp=400;
+    finisherStrike({target:e,art:finisherArts[2]},0);
+    const baseFinisher=[p.hp,p.armor,stamina];
+
+    p.hp=50;p.armor=20;p.block=.4;p.inv=0;p.red=0;e.hp=400;
+    hurt(e,15,false,false);
+    const baseParry=[p.hp,p.armor];
+
+    // With soulsteal equipped.
+    equippedJades=['soulsteal'];
+    p.hp=50;p.armor=20;e.hp=400;
+    triggerCounter(e);
+    const jadeCounter=[400-e.hp,p.hp,p.armor];
+
+    p.hp=50;p.armor=20;stamina=50;e.hp=400;
+    finisherStrike({target:e,art:finisherArts[0]},0);
+    const jadeFinisherNonLast=[p.hp,p.armor,stamina];
+
+    p.hp=50;p.armor=20;stamina=50;e.hp=400;
+    finisherStrike({target:e,art:finisherArts[2]},0);
+    const jadeFinisherLast=[p.hp,p.armor,stamina];
+
+    p.hp=50;p.armor=20;p.block=.4;p.inv=0;p.red=0;e.hp=400;
+    hurt(e,15,false,false);
+    const jadeParry=[p.hp,p.armor];
+
+    return {baseCounter,baseFinisher,baseParry,jadeCounter,jadeFinisherNonLast,jadeFinisherLast,jadeParry};
+  `);
+  assert.deepEqual(res.baseCounter,[28,50,20]);
+  assert.deepEqual(res.baseFinisher,[50,20,50]);
+  assert.deepEqual(res.baseParry,[50,20]);
+  assert.deepEqual(res.jadeCounter,[40,66,48]);
+  assert.deepEqual(res.jadeFinisherNonLast,[50,20,50]);
+  assert.deepEqual(res.jadeFinisherLast,[72,55,65]);
+  assert.deepEqual(res.jadeParry,[58,34]);
+});
+
+test('swiftstep souljade cuts dodge stamina, grants swiftTimer with 1.2x speed and 1.25x damage, and reverts after expiry',()=>{
+  const res=run(`
+    depart();start();
+    forge=0;ultTime=0;
+    const e=actor(p.x,p.z-2,0,200);e.home={x:e.x,z:e.z};e.cool=5;
+    enemies=[e];
+
+    equippedJades=[];
+    stamina=100;p.d=0;p.dash=0;swiftTimer=0;
+    act('d');
+    const baseDodge=[stamina,swiftTimer];
+
+    equippedJades=['swiftstep'];
+    stamina=100;p.d=0;p.dash=0;swiftTimer=0;
+    act('d');
+    const jadeDodge=[stamina,swiftTimer];
+
+    const hp0=e.hp;damage(e,20);const swiftDmg=hp0-e.hp;
+
+    enemies=[];chests=[];
+    const measureMove=active=>{
+      swiftTimer=active?2:0;
+      p.x=0;p.z=10;p.vx=0;p.vz=0;p.stride=0;p.y=0;p.ground=0;
+      p.slash=0;p.dash=0;p.gliding=false;heldHeavy=false;heavyInput=false;charge=0;armorJob=null;orbit=0;
+      down('KeyW');sim(.5);up('KeyW');
+      return 10-p.z;
+    };
+    const distNormal=measureMove(false);
+    const distSwift=measureMove(true);
+
+    swiftTimer=0;p.pullCd=0;p.dash=0;pull=null;stamina=100;p.dir=PI;
+    hook(false);
+    const afterHookTimer=swiftTimer;
+    pull=null;
+
+    swiftTimer=2.6;
+    sim(2.7);
+    const afterExpireTimer=swiftTimer;
+    enemies=[e];
+    const hp1=e.hp;damage(e,20);const postDmg=hp1-e.hp;
+
+    return {baseDodge,jadeDodge,swiftDmg,speedRatio:distSwift/distNormal,afterHookTimer,afterExpireTimer,postDmg};
+  `);
+  assert.deepEqual(res.baseDodge,[76,0]);
+  assert.deepEqual(res.jadeDodge,[82,2.6]);
+  assert.equal(res.swiftDmg,25);
+  assert.ok(Math.abs(res.speedRatio-1.2)<1e-4,'speedRatio '+res.speedRatio);
+  assert.equal(res.afterHookTimer,3);
+  assert.equal(res.afterExpireTimer,0);
+  assert.equal(res.postDmg,20);
+});
+
+test('bedrock souljade grants 35% bluePoise DR, reflects nearby white hits with cooldown, and fires end-of-charge quake',()=>{
+  const res=run(`
+    depart();start();
+    forge=0;ultTime=0;swiftTimer=0;
+    p.armor=0;p.armorMax=0;p.block=0;p.red=0;
+    equippedJades=['bedrock'];
+    const e=actor(p.x,p.z-2,0,150);e.home={x:e.x,z:e.z};e.cool=5;
+    const farE=actor(p.x,p.z-4.2,0,150);farE.home={x:farE.x,z:farE.z};farE.cool=5;
+    enemies=[e,farE];
+
+    heldHeavy=true;heavyInput=true;charge=.4;
+    p.hp=100;p.inv=0;bedrockCd=0;
+    hurt(e,20,false,false);
+    const firstHit={pHp:p.hp,eHp:e.hp,eStun:e.stun,cd:bedrockCd};
+
+    // Immediate second hit during bedrockCd keeps DR but does not reflect again.
+    p.hp=100;p.inv=0;
+    hurt(e,20,false,false);
+    const cdBlocked={pHp:p.hp,eHp:e.hp};
+
+    // After bedrockCd expires, reflect triggers again.
+    sim(.85);
+    heldHeavy=true;heavyInput=true;charge=.4;
+    p.hp=100;p.inv=0;
+    hurt(e,20,false,false);
+    const afterCd={pHp:p.hp,eHp:e.hp,cd:bedrockCd};
+
+    // Enemy outside 3.6m triggers DR on hero but takes no reflect damage.
+    farE.x=p.x;farE.z=p.z-4.2;
+    bedrockCd=0;p.hp=100;p.inv=0;
+    hurt(farE,20,false,false);
+    const farHit={pHp:p.hp,farHp:farE.hp};
+
+    // Charged strike last hit invokes bedrockQuake (3.8m radius, 18 dmg, stun, poise break).
+    p.x=0;p.z=19;p.y=0;p.dir=PI;
+    const behindNear=actor(0,22,0,100);behindNear.home={x:0,z:22};behindNear.cool=5;behindNear.wind=.6;behindNear.focus=true;
+    const behindFar=actor(0,24,0,100);behindFar.home={x:0,z:24};behindFar.cool=5;
+    enemies=[behindNear,behindFar];
+    const art=arts[0][4];
+    strike({art,dir:PI,level:.8,origin:{x:p.x,z:p.z},step:0,boosted:false,focus:true,finisher:false},art.hits.length-1);
+    const quake={
+      nearHp:behindNear.hp,nearStun:behindNear.stun,nearWind:behindNear.wind,nearFocus:behindNear.focus,
+      farHp:behindFar.hp
+    };
+    return {firstHit,cdBlocked,afterCd,farHit,quake};
+  `);
+  assert.equal(res.firstHit.pHp,87);
+  assert.equal(res.firstHit.eHp,138);
+  assert.ok(res.firstHit.eStun>=.65);
+  assert.equal(res.firstHit.cd,.8);
+  assert.deepEqual(res.cdBlocked,{pHp:87,eHp:138});
+  assert.deepEqual(res.afterCd,{pHp:87,eHp:126,cd:.8});
+  assert.deepEqual(res.farHit,{pHp:87,farHp:150});
+  assert.equal(res.quake.nearHp,82);
+  assert.ok(res.quake.nearStun>=.75);
+  assert.equal(res.quake.nearWind,0);
+  assert.equal(res.quake.nearFocus,false);
+  assert.equal(res.quake.farHp,100);
+});
+
+test('rift souljade shortens grapple duration, deals 36 hit damage, breaks non-boss blue poise, and applies 5s 1.25x shred',()=>{
+  const res=run(`
+    depart();start();
+    forge=0;ultTime=0;swiftTimer=0;
+    const setupTarget=()=>{
+      p.x=0;p.z=19;p.y=0;p.vy=0;p.ground=0;p.dir=PI;p.pullCd=0;p.dash=0;pull=null;stamina=100;grappleSpools=6;
+      const e=actor(0,11,0,200);e.home={x:0,z:11};e.boss=false;e.cool=5;e.focus=true;e.wind=1.5;e.shred=0;
+      enemies=[e];
+      return e;
+    };
+
+    // Baseline without rift.
+    equippedJades=[];
+    const eBase=setupTarget();
+    hook(false);
+    const baseDur=pull.duration;
+    sim(baseDur+.05);
+    const baseImpact={hp:eBase.hp,focus:eBase.focus,windPos:eBase.wind>0,shred:eBase.shred||0};
+
+    // With rift equipped.
+    equippedJades=['rift'];
+    const eRift=setupTarget();
+    hook(false);
+    const riftDur=pull.duration;
+    sim(riftDur+.05);
+    const riftImpact={
+      hp:eRift.hp,focus:eRift.focus,wind:eRift.wind,stunPos:eRift.stun>0,shred:eRift.shred
+    };
+
+    const hpBeforeShred=eRift.hp;
+    damage(eRift,20);
+    const shredDmg=hpBeforeShred-eRift.hp;
+
+    sim(5.2);
+    const shredAfter=eRift.shred;
+    const hpAfterExpire=eRift.hp;
+    damage(eRift,20);
+    const postShredDmg=hpAfterExpire-eRift.hp;
+
+    return {durRatio:riftDur/baseDur,baseImpact,riftImpact,shredDmg,shredAfter,postShredDmg};
+  `);
+  assert.ok(Math.abs(res.durRatio-.82)<1e-6,'durRatio '+res.durRatio);
+  assert.deepEqual(res.baseImpact,{hp:185,focus:true,windPos:true,shred:0});
+  assert.equal(res.riftImpact.hp,164);
+  assert.equal(res.riftImpact.focus,false);
+  assert.equal(res.riftImpact.wind,0);
+  assert.equal(res.riftImpact.stunPos,true);
+  assert.ok(res.riftImpact.shred>4.5&&res.riftImpact.shred<=5,'shred '+res.riftImpact.shred);
+  assert.equal(res.shredDmg,25);
+  assert.equal(res.shredAfter,0);
+  assert.equal(res.postShredDmg,20);
+});
+
+test('KeyY and entry buttons toggle market, Escape closes only market, KeyB opens tactical map, and renderMarket/updateJadeHud run cleanly',()=>{
+  const res=run(`
+    depart();start();enemies=[];paintMap=()=>{};
+
+    tap('KeyY');
+    const yOpen=[marketOpen,$('marketModal').hidden,mode];
+    tap('KeyY');
+    const yClose=[marketOpen,$('marketModal').hidden,mode];
+
+    tap('KeyY');tap('Escape');
+    const escOnlyMarket=[marketOpen,$('marketModal').hidden,mode];
+
+    tap('KeyB');
+    const bOpen=[mode,marketOpen];
+    tap('KeyB');
+    const bClose=[mode,marketOpen];
+
+    $('campMarket').onclick();
+    const btnCamp=marketOpen;
+    $('marketClose').onclick();
+    const btnClose=marketOpen;
+    $('panelMarket').onclick();
+    const btnPanel=marketOpen;
+    $('marketBtn').onclick();
+    const btnHudToggle=marketOpen;
+
+    // Exercise renderMarket on both tabs without throwing.
+    bank=1500;
+    marketTab='gear';
+    renderMarket();
+    const gearSummary=$('marketSummary').textContent;
+    const gearTabs=$('marketTabs').children.map(b=>b.textContent);
+    const gearCards=$('marketBody').children.length;
+
+    jadeBag=['bedrock'];
+    marketTab='jade';
+    renderMarket();
+    const jadeCards=$('marketBody').children.length;
+
+    // Exercise updateJadeHud in empty, active, and model-view states.
+    equippedJades=[];
+    updateJadeHud(false);
+    const hudEmptyHidden=$('jadeHud').hidden;
+
+    equippedJades=['phoenix','swiftstep'];
+    swiftTimer=1.5;
+    updateJadeHud(false);
+    const hudShown={
+      hidden:$('jadeHud').hidden,
+      pips:$('jadeHud').children.map(c=>[c.textContent,c.className])
+    };
+    updateJadeHud(true);
+    const hudModelHidden=$('jadeHud').hidden;
+
+    return {
+      yOpen,yClose,escOnlyMarket,bOpen,bClose,
+      btns:[btnCamp,btnClose,btnPanel,btnHudToggle],
+      gearSummaryHasBank:gearSummary.includes('1500'),
+      gearTabs,gearCards,jadeCards,
+      hudEmptyHidden,hudShown,hudModelHidden
+    };
+  `);
+  assert.deepEqual(res.yOpen,[true,false,'run']);
+  assert.deepEqual(res.yClose,[false,true,'run']);
+  assert.deepEqual(res.escOnlyMarket,[false,true,'run']);
+  assert.deepEqual(res.bOpen,['chart',false]);
+  assert.deepEqual(res.bClose,['run',false]);
+  assert.deepEqual(res.btns,[true,false,true,false]);
+  assert.equal(res.gearSummaryHasBank,true);
+  assert.deepEqual(res.gearTabs,['特勤整备','魂玉玄匣']);
+  assert.equal(res.gearCards,4);
+  assert.equal(res.jadeCards,6);
+  assert.equal(res.hudEmptyHidden,true);
+  assert.equal(res.hudShown.hidden,false);
+  assert.deepEqual(res.hudShown.pips,[
+    ['羽 凤凰羽','jadePip'],
+    ['风 疾风步','jadePip active']
+  ]);
+  assert.equal(res.hudModelHidden,true);
+});
