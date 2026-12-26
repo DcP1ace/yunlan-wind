@@ -1598,6 +1598,63 @@ button{border-radius:1px;background:#091922a6}
       @media(max-width:760px){
         #lootList .lootCell.w2.h2:not(.scan){grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
       }
+      /* R8: dodge stamina bar */
+      .stamHead{display:flex;justify-content:space-between;align-items:center;color:#f3e2b8;font-size:11px;letter-spacing:.08em;line-height:1;margin-top:3px}
+      .stamHead small{color:#f3e2b8;font-size:11px;letter-spacing:.08em;line-height:1}
+      .stamMeter{position:relative;height:9px;margin:2px 0 4px;border-radius:999px;border:1px solid #ffe6b066;background:#070d14e6;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.65);transform:none;width:100%}
+      #stamGhost{position:absolute;left:0;top:0;bottom:0;background:rgba(255,232,160,0.42);transition:width .08s linear;border-radius:999px;display:block}
+      #stam{position:relative;display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f6d365 0%,#b8ef7c 48%,#38ef7d 100%);box-shadow:0 0 8px rgba(56,239,125,0.42);transition:width .06s linear}
+      #stamWrap.low #stam{background:linear-gradient(90deg,#ef4444 0%,#f59e0b 100%);box-shadow:0 0 8px rgba(245,158,11,0.45)}
+      .stamPip{position:absolute;top:0;bottom:0;width:1.5px;background:rgba(8,14,22,0.88);box-shadow:0 0 2px rgba(255,240,200,0.35);pointer-events:none;z-index:2}
+      #stamWrap.warn .stamMeter{border-color:#ff4757;box-shadow:0 0 12px rgba(255,59,48,0.85), inset 0 0 6px rgba(255,59,48,0.4);animation:stamShake .32s ease}
+      #stamWrap.warn #stamText{color:#ff6b6b}
+      @keyframes stamShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}88%{transform:translateX(2px)}}
+      /* R8: backpack modal */
+      #bagModal{position:absolute;inset:0;z-index:30;pointer-events:auto;display:grid;place-items:center;padding:10px;background:radial-gradient(circle at 50% 36%,#1a140c66,#04080cf2)}
+      #bagModal[hidden]{display:none!important}
+      #bagCard{
+        width:min(980px,96vw);max-height:min(92vh,780px);display:flex;flex-direction:column;overflow:hidden;
+        color:var(--ui-ink);background:linear-gradient(165deg,#121820f7,#0b1218fb);
+        border:1px solid var(--ui-border-strong);border-radius:12px;box-shadow:var(--ui-shadow)
+      }
+      #bagHead{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;border-bottom:1px solid #d7b56a44;background:linear-gradient(90deg,#1a120c,#2a1c10 50%,#1a120c)}
+      #bagHead strong{font:700 clamp(18px,2.2vw,24px) KaiTi,serif;letter-spacing:.18em;color:#fff1cc}
+      #bagHead small{margin-left:auto;color:#d7c08a;font-size:12px}
+      #bagBody{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);gap:12px;padding:12px 14px 14px}
+      .bagCol{min-width:0;display:flex;flex-direction:column;gap:8px}
+      .bagSecTitle{margin:4px 0 0;font:700 14px KaiTi,serif;letter-spacing:.12em;color:#f0d59a}
+      #bagItems{display:flex;flex-direction:column;gap:7px;min-height:120px}
+      .bagItem{
+        --rc:#e5e7eb;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;
+        padding:7px 9px;border:1px solid #d7b56a44;border-left:4px solid var(--rc);border-radius:10px;
+        background:linear-gradient(180deg,#121c26f2,#0c1418f5)
+      }
+      .bagItem.r1{--rc:#38bdf8;box-shadow:0 0 10px #38bdf833}
+      .bagItem.r2{--rc:#c084fc;box-shadow:0 0 12px #c084fc44}
+      .bagItem.r3{--rc:#fbbf24;box-shadow:0 0 14px #fbbf2455}
+      .bagItem.r4{--rc:#ef4444;box-shadow:0 0 16px #ef444466}
+      .bagItemArt{width:52px;height:52px;object-fit:contain;border-radius:7px;background:#101622}
+      .bagItemMeta{min-width:0}
+      .bagItemName{font:700 14px KaiTi,serif;color:var(--rc);letter-spacing:.04em}
+      .bagItemSub{font-size:11px;color:#c5d2d8;margin-top:2px}
+      .bagItemActs{display:flex;flex-direction:column;gap:4px}
+      .bagItemActs button{padding:4px 8px;font-size:12px;border-radius:999px}
+      .bagEmpty{padding:18px 10px;text-align:center;color:#c5d2d8;border:1px dashed #d7b56a44;border-radius:10px;background:#0c1418aa}
+      #bagSafeSection,#bagGearSection,#bagJadesSection{
+        box-sizing:border-box;min-width:0;padding:10px;border:1px solid #e0c07a66;border-radius:10px;
+        background:linear-gradient(180deg,#121820f2,#0c1418f5)
+      }
+      #bagGearSection{display:flex;flex-wrap:wrap;gap:6px}
+      .bagGearChip{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid #d7b56a55;font-size:12px;color:#f3e6c4;background:#0c1418cc}
+      #bagJadesSection .jadeSwapRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+      #bagJadesSection>small{margin-left:8px;color:#9fb4bf}
+      #mapCompatInv[hidden]{display:none!important}
+      #atlas #bigMap{width:min(64%,72vh);max-height:72vh}
+      .charter{padding:4px 6px 4px 12px}
+      @media(max-width:860px){
+        #bagBody{grid-template-columns:1fr}
+        #bagCard{max-height:94vh}
+      }
       </style>
     <script src="./assets/vendor/three-bundle.min.js"></script>
   </head>
@@ -1614,7 +1671,7 @@ button{border-radius:1px;background:#091922a6}
         <div id="heatCompass" hidden></div>
         <div class="row">
           <button id="drill" title="T 进入试招场">试招</button><button id="demoBtn">自动演武</button><button id="view" title="O 观模">观模</button
-          ><button id="mapBtn" title="M 战术地图" hidden>地图</button><button id="seasonBtn" title="N 赛季秘卷">秘卷</button><button id="codexBtn" title="I 藏宝阁">藏宝阁</button><button id="marketBtn" title="Y 特勤黑市">黑市</button><button id="menu">暂停</button>
+          ><button id="mapBtn" title="M 战术地图" hidden>地图</button><button id="bagBtn" title="B 行囊背包" hidden>背包</button><button id="seasonBtn" title="N 赛季秘卷">秘卷</button><button id="codexBtn" title="I 藏宝阁">藏宝阁</button><button id="marketBtn" title="Y 特勤黑市">黑市</button><button id="menu">暂停</button>
         </div>
       </header>
       <div id="extras">
@@ -1626,7 +1683,7 @@ button{border-radius:1px;background:#091922a6}
 <p>搜寻秘宝，击退守卫<br>五分钟内抵达绿圈撤离</p>
 <button id="raidBtn">搜打撤　·　入山</button>
 <div id="vault"></div><button id="up"></button><button id="forge"></button><button id="campCodex">藏宝阁</button><button id="campMarket">特勤黑市</button><button id="campSeason">赛季秘卷</button>
-<small id="campKeys">左键攻击 · 右键蓄力 · Q/双键振刀 · Shift闪避 · E飞索 · F交互/处决 · H打甲/回血 · V奥义</small>
+<small id="campKeys">左键攻击 · 右键蓄力 · Q/双键振刀 · Shift闪避 · E飞索 · F交互/处决 · H打甲/回血 · V奥义 · B 背包 · M 地图</small>
 </section>
 <section id="radar" hidden>
 <canvas id="map" width="240" height="240"></canvas>
@@ -1647,6 +1704,7 @@ button{border-radius:1px;background:#091922a6}
           <div id="armorWrap" hidden><small id="armorText"></small><div class="meter armorMeter"><i id="armor"></i></div></div>
           <span id="hpText"></span>
           <div class="meter"><i id="hp"></i></div>
+          <div id="stamWrap"><div class="stamHead"><small>精力</small><small id="stamText">100</small></div><div class="meter stamMeter"><b id="stamGhost"></b><i id="stam"></i><span class="stamPip" style="left:34%"></span><span class="stamPip" style="left:68%"></span></div></div>
           <div class="meter" style="height: 5px"><i id="qi"></i></div>
           <div id="ultWrap"><div class="meter"><i id="ultBar"></i></div><small id="ultText">剑意 0/100</small></div>
           <div id="jadeHud" hidden></div>
@@ -1673,9 +1731,11 @@ button{border-radius:1px;background:#091922a6}
     <small>左键 打标 · 右键 清除 · 双击 前往</small>
     <p>白 / 蓝 / 紫 / 金 / 红 宝箱品阶　绿框 撤离<br>橙三角 烽火机关台 → 烽火暗闸（拉闸后开启）<br>青框 丢包密道（仅保底安全箱）<br>红金圈 极危区 · 金圈 高危区 · 琥珀菱 赛季任务 · 青标 战术标记</p>
     <div class="routes"><button id="lootRoute">最近宝箱</button><button id="huntRoute">讨伐镇山将</button><button id="iceRoute">前往听雪岭</button><button id="exitRoute"></button></div>
-    <h3 id="carried"></h3><p id="contents"></p>
-    <div id="safeSection"></div>
-    <div id="mapJades"></div>
+    <div id="mapCompatInv" hidden>
+     <h3 id="carried"></h3><p id="contents"></p>
+     <div id="safeSection"></div>
+     <div id="mapJades"></div>
+    </div>
     <small>悬赏 · 成功撤离结算</small>
     <p id="orders"></p>
    </div>
@@ -1724,6 +1784,24 @@ button{border-radius:1px;background:#091922a6}
   <div id="codexGrid"></div>
  </section>
 </div>
+<div id="bagModal" hidden>
+ <section id="bagCard" role="dialog" aria-label="行囊与安全箱">
+  <div id="bagHead"><strong>行 囊 与 安 全 箱</strong><small id="bagSummary"></small><button id="bagClose" title="B / Esc 关闭">关闭</button></div>
+  <div id="bagBody">
+   <div class="bagCol">
+    <h3 class="bagSecTitle">随身行囊</h3>
+    <div id="bagItems"></div>
+   </div>
+   <div class="bagCol">
+    <div id="bagSafeSection"></div>
+    <h3 class="bagSecTitle">装备与补给</h3>
+    <div id="bagGearSection"></div>
+    <h3 class="bagSecTitle">魂玉</h3>
+    <div id="bagJadesSection"></div>
+   </div>
+  </div>
+ </section>
+</div>
 <div id="marketModal" hidden>
  <section id="marketCard" role="dialog" aria-label="特勤黑市">
   <div id="marketHead"><strong>特 勤 黑 市</strong><small>银库整备 · 魂玉玄匣</small><button id="marketClose" title="Y / Esc 关闭">关闭</button></div>
@@ -1744,6 +1822,7 @@ button{border-radius:1px;background:#091922a6}
           <button id="panelMarket">特勤黑市</button>
           <button id="againBtn" class="on" hidden>立即再开一局</button>
           <button id="panelMap" hidden>战术地图</button>
+          <button id="panelBag" hidden>行囊背包</button>
           <button id="panelSeason">赛季秘卷</button>
           <button id="panelAudio">静音</button>
         </div>
@@ -3737,6 +3816,14 @@ const BOUNTY_POOL=[
 let bounty=null,bountyEarned=0,bountyHudKey='';
 let combatCallouts=[];
 let airdrop=null,airdropDone=false,convoy=null,convoyDone=false,convoyKills=0,zoneBannerDur=2.8,chargeFollow=null,starFX=[];
+let vfxQueue=[],vfxSeq=0;
+function pushVfx(evt){
+ if(!evt)return;
+ evt.id=++vfxSeq;evt.t=clock;
+ vfxQueue.push(evt);
+ if(vfxQueue.length>64)vfxQueue.splice(0,vfxQueue.length-64);
+}
+if(typeof window!=='undefined')window.__vfxTest={queue:()=>vfxQueue,clear:()=>{vfxQueue.length=0},stats:()=>({queued:vfxQueue.length,seq:vfxSeq})};
 const exits=[
  {x:-21,z:19,name:'西渡口',gate:true}, {x:22,z:-21,name:'北山门',gate:true},
  {x:-53,z:-52,name:'雪关',gate:true}, {x:52,z:52,name:'芦洲码头',gate:true}
@@ -3759,6 +3846,8 @@ const SEASON_KEY='yunlan-season-s1';
 let seasonOpen=false,seasonHudText='',seasonRaidGold=false,seasonRaidHaul=0,seasonRaidLever=false;
 const ULT_MAX=100,ULT_DUR=10,ULT_CD=2,ULT_DMG_MULT=1.35,ULT_SPEED_MULT=1.22,ULT_DR=.35,ULT_RADIUS=5.6,ULT_BURST_DMG=42,ULT_SWORDS=6;
 const ULT_TINT=[0xfff4c2,0x7de8c8,0x2dd4bf,0xd4a44a];
+const STAM_MAX=100,DASH_STAM_COST=34,STAM_REGEN_DELAY=.45,STAM_REGEN_RATE=46;
+function resetPlayerStam(){if(p){p.stam=STAM_MAX;p.stamMax=STAM_MAX;p.stamDelay=0;p.stamWarn=0;p.stamGhost=STAM_MAX}}
 let rage=0,ultTime=0,ultCd=0;
 const CODEX_KEY='luoxia-codex-1';
 let lastNewCodex=[],codexOpen=false,codexFilter=-1;
@@ -3781,6 +3870,7 @@ function hideoutBlank(){
 }
 let hideout=hideoutBlank();
 let equippedJades=[],jadeBag=[],jadeWaves=[],swiftTimer=0,bedrockCd=0,lastNewJades=[],marketOpen=false,marketTab='gear';
+let bagOpen=false;
 function jadeDef(id){for(const j of SOULJADES)if(j.id===id)return j;return null}
 function hasJade(id){return equippedJades.indexOf(id)>=0}
 function hideInt(v,hi){v=floor(+v);return Number.isFinite(v)?clamp(v,0,hi):0}
@@ -5231,6 +5321,7 @@ function refreshSettleMarket(on){
 function depart(){
  let chosen = weapon ?? 0;
  reset();
+ resetPlayerStam();
  rage=0;ultTime=0;ultCd=0;lastNewCodex=[];lastNewJades=[];closeCodex();closeMarket();
  weatherSeq++;weatherIdx=((extracts||0)+weatherSeq)%WEATHER_PRESETS.length;setWeather(weatherIdx);
  lootRev++;
@@ -5739,9 +5830,26 @@ function closeMap(point){
  mode=openingMode;chartRoute=null;
  if(point)setRoute(point);
 }
+function closeBag(){
+ if(!bagOpen)return;
+ bagOpen=false;
+ if($('bagModal'))$('bagModal').hidden=true;
+}
+function showBag(){
+ if(mode==='chart')closeMap();
+ if(!raid||!['run','ready'].includes(mode))return;
+ closeLoot();closeSeasonPanel();closeCodex();closeMarket();
+ releaseMouseLook();clearInput();
+ bagOpen=true;
+ if($('bagModal'))$('bagModal').hidden=false;
+ safeMsg='';
+ renderBagModal();
+}
+function toggleBag(){if(bagOpen)closeBag();else showBag()}
 function showMap(){
  if(mode==='chart')return closeMap();
  if(!raid||!['run','ready'].includes(mode))return;
+ closeBag();
  closeLoot();
  closeSeasonPanel();
  closeMarket();
@@ -5800,7 +5908,7 @@ function hudExtra(live){
  let ex=closest(exits);
  $('evac').textContent=(!canExtract()?'空包 · ':'' )+ex.name+'　'+Math.ceil(dist(p,ex))+' 米';
  $('evac').disabled=!canExtract();
- $('north').textContent=route?'停步 · '+Math.ceil(dist(p,route))+' 米':'战术地图 · 背包';
+ $('north').textContent=route?'停步 · '+Math.ceil(dist(p,route))+' 米':'战术地图 [M]';
  $('bag').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两';
  let showStreak=streak>1&&clock-lastHit<1.7;
  $('streak').textContent=showStreak?'连斩 ×'+streak:'';
@@ -6045,6 +6153,7 @@ function invHint(text){
 function refreshInv(){
  if(lootChest)renderLoot();
  if(mode==='chart')renderMapInventory();
+ if(bagOpen)renderBagModal();
 }
 // Direct transfers never displace other items.
 function takeToSafe(i){
@@ -6122,8 +6231,8 @@ function renderMapInventory(){
  safeDock($('safeSection'),false);
  renderMapJades();
 }
-function renderMapJades(){
- let box=$('mapJades');if(!box)return;
+function renderJadesInto(box,onSwap){
+ if(!box)return;
  box.replaceChildren?.();
  if(typeof box.replaceChildren!=='function')box.textContent='';
  box.appendChild?.(elt('b','','魂玉　生效 '+equippedJades.length+'/'+jadeSlotCap()+'　袋 '+jadeBag.length+'/'+JADE_BAG_CAP));
@@ -6141,11 +6250,58 @@ function renderMapJades(){
   for(let s=0;s<jadeSlotCap();s++){
    let b=document.createElement('button');
    b.textContent='换入槽'+(s+1);
-   b.onclick=()=>{swapJade(i,s);renderMapInventory()};
+   b.onclick=()=>{swapJade(i,s);if(typeof onSwap==='function')onSwap()};
    line.appendChild?.(b);
   }
   box.appendChild?.(line);
  }
+}
+function renderMapJades(){
+ renderJadesInto($('mapJades'),()=>renderMapInventory());
+}
+function renderBagModal(){
+ let sum=$('bagSummary'),items=$('bagItems'),gear=$('bagGearSection'),jades=$('bagJadesSection');
+ if(sum)sum.textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两 · 安全箱 '+safeUsedCells()+'/'+safeCap()+' 格 · 保底 '+safeTotal()+' 两';
+ if(items){
+  items.replaceChildren?.();
+  if(typeof items.replaceChildren!=='function')items.textContent='';
+  if(!bag.length)items.appendChild?.(elt('div','bagEmpty','行囊空空如也 · 搜刮宝箱获取秘宝'));
+  else{
+   let order=bag.map((it,i)=>({it,i})).sort((a,b)=>(b.it.rarity||0)-(a.it.rarity||0)||b.it.price-a.it.price);
+   for(const {it,i} of order){
+    let rarity=itemRarity(it),[w,h]=itemSize(it),card=elt('div','bagItem r'+rarity);
+    if(typeof artImg==='function')card.appendChild?.(artImg(itemArtURI(it),'bagItemArt'));
+    let meta=elt('div','bagItemMeta');
+    meta.appendChild?.(elt('div','bagItemName',RARITY[rarity].short+' · '+it.name));
+    meta.appendChild?.(elt('div','bagItemSub',w+'×'+h+' · '+itemCells(it)+'格　'+it.price+' 两'));
+    card.appendChild?.(meta);
+    let acts=elt('div','bagItemActs');
+    let inn=document.createElement('button');inn.textContent='入箱';inn.onclick=()=>bagToSafe(i);
+    let drop=document.createElement('button');drop.textContent='丢弃';
+    drop.onclick=()=>{
+     let gone=bag[i];if(!gone)return;
+     bag.splice(i,1);say('已丢弃 '+gone.name,.8,'#f0d59a');refreshInv();
+    };
+    acts.appendChild?.(inn);acts.appendChild?.(drop);card.appendChild?.(acts);
+    items.appendChild?.(card);
+   }
+  }
+ }
+ if($('bagSafeSection'))safeDock($('bagSafeSection'),false);
+ if(gear){
+  gear.replaceChildren?.();
+  if(typeof gear.replaceChildren!=='function')gear.textContent='';
+  const chip=t=>gear.appendChild?.(elt('span','bagGearChip',t));
+  chip(getArtTitle(weapon));
+  if(p&&p.armorMax>0)chip((ARMOR_TIERS[p.armorTier]||ARMOR_TIERS[0]).short+'　'+(p.armor|0)+'/'+p.armorMax);
+  else chip('未穿甲');
+  chip('打甲粉 ×'+(armorPowders|0));
+  chip('金疮药 ×'+(meds|0));
+  chip('飞索线轴 ×'+(grappleSpools|0));
+  chip('烟雾 ×'+(raidSmokes|0));
+  chip('罗盘 ×'+(raidCompasses|0));
+ }
+ renderJadesInto(jades,()=>renderBagModal());
 }
 function noteAt(delay,f,end,length,volume,type='sine'){
  if(muted||!sound||sound.state!=='running')return;
@@ -6287,6 +6443,7 @@ function autoLoot(c,extra=''){
 }
 function openLoot(c){
  closeMarket();
+ closeBag();
  lootChest=c;job=null;
  releaseMouseLook();clearInput();
  document.body.classList.add('looting');
@@ -6902,6 +7059,7 @@ function renderSeasonPanel(){
 function openSeasonPanel(){
  if(seasonOpen)return;
  closeMarket();
+ closeBag();
  if(lootChest)closeLoot();
  if(mode==='chart')closeMap();
  releaseMouseLook();clearInput();
@@ -7169,6 +7327,7 @@ function renderCodex(){
 function openCodex(){
  if(codexOpen)return;
  closeMarket();
+ closeBag();
  if(seasonOpen)closeSeasonPanel();
  if(lootChest)closeLoot();
  if(mode==='chart')closeMap();
@@ -8242,7 +8401,7 @@ function training(){
     return
   }
   let chosen=weapon;
-  reset();weapon=chosen;dojo=true;mode='run';wide=.51;
+  reset();resetPlayerStam();weapon=chosen;dojo=true;mode='run';wide=.51;
   p.x=0;p.z=17;p.dir=PI;
   practiceHits=practiceDamage=practiceBest=practiceStart=0;
   rage=ULT_MAX;ultTime=0;ultCd=0;
@@ -8313,7 +8472,7 @@ function resetDrill(){
   Object.assign(enemies[0],{fly:0,vFly:0,down:0,tumble:0,drop:false,airDrift:0,launch:0,flash:0,stun:0,dir:0});
   splashes=[];windLines=[];echoes=[];frameTraining(enemies[0]);p.wings=0;p.gliding=false;counter=readyHop=zoomPulse=0;
   numbers=[];ripples=[];fx=[];banner=null;rage=ULT_MAX;ultTime=0;ultCd=0;jadeWaves=[];swiftTimer=0;bedrockCd=0;
-  chargeFollow=null;starFX=[];bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];say('重新试招',.6)
+  chargeFollow=null;starFX=[];vfxQueue=[];resetPlayerStam();bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];say('重新试招',.6)
 }
 function techniqueHUD(live,model){
   let on=!model&&(mode==='ready'||mode==='run')&&!demo;
@@ -8389,6 +8548,9 @@ function perform(index,level=0){
     if(!dojo)say('蓝霸体 · '+art.name,.7,'#6be7ff');
   }
   cueMove((boosted?'反击 · ':'')+art.name,index,weapon,art.duration);
+  pushVfx({kind:'slash',weapon,index,combo:p.combo,dir:p.dir,x:p.x,y:p.y||0,z:p.z,duration:art.duration,reach:art.reach,focus:index===4,boosted,motion:art.motion,level});
+  if(weapon===2&&(index===3||index===4||art.motion==='quake'||art.motion==='bash'||art.motion==='aftershock'||level>0.25))
+    pushVfx({kind:'groundSlam',x:p.x+sin(p.dir)*1.2,y:p.y||0,z:p.z+cos(p.dir)*1.2,dir:p.dir,radius:max(2.2,art.reach),color:'molten'});
   tone([495,350,160,560][weapon]+index*19,54,.13,.026,'triangle');
   burstSound([3200,4150,1130,3850][weapon],art.duration*.58,.14,true);
   if(index===4&&weapon!==2)p.inv=max(p.inv,art.duration*.57);
@@ -8487,6 +8649,7 @@ function strike(cast,hit){
     let r=slam?1.12:.25;
     let tint=cast.followup?(m===0?[0xeaffff,0x5efce8,0x7de8c8,0x0ca6bd]:m===1?[0xf5f0ff,0x86beff,0x6256d8,0x2a1f6a]:m===3?[0xf3d4ff,0xd87bff,0xf5bb5c,0x7c2ae8]:[0xfff4c2,0xff8c2b,0xffd27a,0xd5481d]):null;
     ripples.push({x:p.x+r*sin(dir),z:p.z+r*cos(dir),y:p.y+.08,life:.37,max:motion==='aftershock'?reach:slam?reach-.56:reach,m,dir,motion:motion==='aftershock'?'quake':motion,tint});
+    if(slam||motion==='aftershock')pushVfx({kind:'groundSlam',x:p.x+r*sin(dir),y:p.y||0,z:p.z+r*cos(dir),dir,radius:motion==='aftershock'?reach:max(2.0,reach-.3),color:m===2?'molten':m===1?'jade':'cyan'});
     if(slam){impact(1.28);burstSound(630,.35,.29);tone(118,27,.24,.13,'triangle')}
     if(motion==='aftershock')groundBurst(p,m,reach);
   }
@@ -8650,6 +8813,7 @@ function counterStance(){
   if(pending?.finisher&&p.inv>0)return;
   armorJob=null;endMotion(false);heavyInput=heldHeavy=false;charge=p.focusTier=0;
   p.block=0;p.red=.36;p.zc=.95;p.cd=.22;redFlash=max(redFlash,.12);
+  pushVfx({kind:'parryFlash',x:p.x,y:p.y||0,z:p.z,dir:p.dir});
   tone(1480,2120,.14,.05,'triangle');burstSound(5200,.16,.14,true);
   for(let e of enemies)if(e.hp>0&&e.focus&&e.wind>0&&e.wind<=.36&&dist(p,e)<(e.kind===2?3.4:3))return triggerCounter(e);
 }
@@ -8658,6 +8822,7 @@ function unifiedParry(){
   if(pending?.finisher&&p.inv>0)return;
   armorJob=null;endMotion(false);heavyInput=heldHeavy=false;charge=p.focusTier=0;
   p.red=.36;p.block=.36;p.parryUnified=.36;p.zc=.90;p.cd=.18;redFlash=max(redFlash,.12);
+  pushVfx({kind:'parryFlash',x:p.x,y:p.y||0,z:p.z,dir:p.dir});
   tone(1480,2120,.14,.05,'triangle');burstSound(5200,.16,.14,true);
   for(let e of enemies)if(e.hp>0&&e.focus&&e.wind>0&&e.wind<=.36&&dist(p,e)<(e.kind===2?3.4:3))return triggerCounter(e);
 }
@@ -8665,6 +8830,8 @@ function triggerCounter(e){
   let hold=e.boss?2.2:3.2,away=angle(p,e)+.45;
   p.red=0;p.block=0;p.parryUnified=0;p.zc=.25;p.cd=0;p.inv=max(p.inv,.55);p.dir=angle(p,e);
   stamina=min(100,stamina+35);duelTarget=e;lastHit=clock;
+  p.stam=min(p.stamMax||STAM_MAX,(p.stam??STAM_MAX)+45);p.stamDelay=0;p.stamWarn=0;
+  pushVfx({kind:'counterBurst',x:(p.x+e.x)*0.5,y:1.25+(e.fly||0),z:(p.z+e.z)*0.5,dir:p.dir});
   e.wind=e.slash=0;e.focus=false;
   e.disarmed=e.exec=hold;e.stun=max(e.stun,hold);e.cool=max(e.cool,hold+.3);
   disarmFx.push({x:e.x,y:1.45,z:e.z,dx:sin(away)*4.6,dy:6.2,dz:cos(away)*4.6,spin:e.dir,life:1.3,heavy:e.kind===2});
@@ -8697,6 +8864,7 @@ function breakPosture(e){
  e.cool=max(e.cool||0,hold+0.35);
  hitstop(0.08,0.16);sparks(e,0xffd26a,20);sparks(e,0xff5a36,12);
  ripples.push({x:e.x,z:e.z,y:.12,life:.37,max:2.6,m:weapon,dir:p.dir,motion:'counter',tint:[0xfff6d6,0xfbbf24,0xff5a36,0x7a1210]});
+ pushVfx({kind:'groundSlam',x:e.x,y:0,z:e.z,dir:p.dir,radius:2.8,color:'molten'});
  postureBreakSound();pushCallout('定力破防 · 可处决！','#fbbf24',1.35,1.15);say('定力击破 · 按 F 处决！',1.6,'#fbbf24');
  if(typeof seasonEpEvent==='function')seasonEpEvent('postureBreak',e);
  if(raid)bountyEvent('postureBreak',e);
@@ -8980,6 +9148,7 @@ function applyFootwork(dt){
     if(tier>p.focusTier){
       p.focusTier=tier;focusChime(tier);
       ripples.push({x:p.x,z:p.z,y:p.y+.18,life:.37,max:tier>1?2.2:1.5,m:weapon,dir:p.dir,motion:'focus',tint:BLUE_TINT});
+      pushVfx({kind:'focusBurst',tier,x:p.x,y:p.y||0,z:p.z,dir:p.dir,weapon});
     }
     if(charge>=1)releaseCharge()
   }else p.focusTier=0;
@@ -9428,6 +9597,7 @@ function hud(model){
  let home=model&&prevMode==='ready',run=mode==='run',live=raid&&(run||mode==='ready');
  $('camp').hidden=!home;$('radar').hidden=!live;$('cmd').hidden=!(run||mode==='ready')||demo;
  if($('mapBtn'))$('mapBtn').hidden=!live;
+ if($('bagBtn'))$('bagBtn').hidden=!live;
  $('med').hidden=!raid;$('use').hidden=true;$('use').className='';
  $('roofBtn').hidden=$('leap').hidden=$('focusBtn').hidden=$('launchBtn').hidden=$('armorBtn').hidden=true;
  if(home){
@@ -9726,12 +9896,13 @@ function actor(x, z, kind, hp) {
         closeSeasonPanel();
         closeCodex();
         closeMarket();
+        closeBag();
         releaseMouseLook();
         clearHunt();
  raid=false;bag=[];safeBox=[];meds=freeze=kick=armorPowders=0;pending=job=armorJob=null;numbers=[];grappleSpools=spoolMax();
  equippedJades=[];jadeBag=[];jadeWaves=[];swiftTimer=0;bedrockCd=0;
  rage=0;ultTime=0;ultCd=0;lastNewCodex=[];grappleChase=null;smokes=[];extractBeacon=null;compassTimer=0;
- airdrop=null;airdropDone=false;convoy=null;convoyDone=false;convoyKills=0;zoneBannerDur=2.8;chargeFollow=null;starFX=[];
+ airdrop=null;airdropDone=false;convoy=null;convoyDone=false;convoyKills=0;zoneBannerDur=2.8;chargeFollow=null;starFX=[];vfxQueue=[];
  bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];
  $('restart').textContent='重新开始';
  if($('againBtn'))$('againBtn').hidden=true;
@@ -9741,6 +9912,7 @@ function actor(x, z, kind, hp) {
         document.body.classList.remove('showroom');
         wide = 0;
         p = actor(0, 4.85, 0, 100);
+        resetPlayerStam();
         p.dir = PI - 0.38;
         p.y=p.vy=p.land=p.r=0;p.plunge=false;prepareFlight();
         clearFlight();airCamera=launchLock=0;banner=motionCast=null;tempo=perfectCD=hitFlash=followInput=0;ripples=[];dojo=false;
@@ -9788,6 +9960,7 @@ function actor(x, z, kind, hp) {
         closeSeasonPanel();
         closeCodex();
         closeMarket();
+        closeBag();
         releaseMouseLook();
         if (
           mode == 'model' ||
@@ -9828,6 +10001,7 @@ function actor(x, z, kind, hp) {
  $('info').innerHTML=result?raidReport(t,list):'左键攻击 · 右键蓄力 · Q/双键振刀 · Shift闪避<br>E 飞索 · F 搜刮/处决/撤离 · H 打甲/回血 · V 奥义<br>背包 '+list
  }
  if($('panelMap'))$('panelMap').hidden=!raid||result;
+ if($('panelBag'))$('panelBag').hidden=!raid||result;
         if($('againBtn'))$('againBtn').hidden=!(raid&&result);
         if(typeof refreshSettleMarket==='function')refreshSettleMarket(raid&&result);
       }
@@ -9854,6 +10028,7 @@ function actor(x, z, kind, hp) {
         if (!['ready', 'run'].includes(mode)) return;
         closeLoot();
         closeMarket();
+        closeBag();
         releaseMouseLook();
         clearInput();
         prevMode = mode;
@@ -9869,6 +10044,7 @@ function actor(x, z, kind, hp) {
         if (mode === 'ready') {
           mode = 'run';
           $('view').textContent = '观模';
+          resetPlayerStam();
         }
         return mode === 'run';
       }
@@ -9940,6 +10116,7 @@ function actor(x, z, kind, hp) {
  if(hasJade('swiftstep')&&swiftTimer>0)d=Math.round(d*1.25);
  if(e&&e.shred>0)d=Math.round(d*1.25);
  if(e&&e.postureBreak>0&&!noVuln)d=Math.round(d*1.25);
+ if(e)pushVfx({kind:'hit',x:e.x,y:1.22+(e.fly||0),z:e.z,dir:angle(p,e),weapon,big:!!big,focus:!!(motionCast&&motionCast.focus)});
  if(e.dummy)return drillHit(e,d,big);
         if(e.hp<=0||mode!=='run')return;
         if(raid) d=Math.round(d*(1+forge*.075+(!noVuln?COMBAT_ATK_BONUS[hideout.combatLv||0]:0)));
@@ -9975,6 +10152,7 @@ function actor(x, z, kind, hp) {
       function hurt(e, d, unblockable = false, focus = false) {
         if (p.inv>0||p.hp<=0||p.y>1.05||ward>0)return;
         if(marketOpen)closeMarket();
+        if(bagOpen)closeBag();
         if(!route&&!lock&&dist(p,e)<3.1){duelTarget=e;lastHit=clock}
         // Unified parry beats both white and blue; unblockables still break through.
         if(!unblockable&&(p.parryUnified||0)>0){
@@ -9985,6 +10163,8 @@ function actor(x, z, kind, hp) {
           damage(e, 34,true);
           if(e.hp>0)addPosture(e,45,'parry');
           counter=1.3;p.cd=0;p.q=.35;stamina=min(100,stamina+27);p.dir=angle(p,e);
+          p.stam=min(p.stamMax||STAM_MAX,(p.stam??STAM_MAX)+30);p.stamDelay=0;p.stamWarn=0;
+          pushVfx({kind:'parryBurst',x:(p.x+e.x)*0.5,y:1.25,z:(p.z+e.z)*0.5,dir:p.dir});
           p.inv = 0.38;p.parryUnified=0;p.block=0;p.red=0;
           sparks(p, 0x88ffff);
           addRage(12);
@@ -10006,6 +10186,8 @@ function actor(x, z, kind, hp) {
           damage(e, 34,true);
           if(e.hp>0)addPosture(e,45,'parry');
           counter=1.3;p.cd=0;p.q=.35;stamina=min(100,stamina+27);p.dir=angle(p,e);
+          p.stam=min(p.stamMax||STAM_MAX,(p.stam??STAM_MAX)+30);p.stamDelay=0;p.stamWarn=0;
+          pushVfx({kind:'parryBurst',x:(p.x+e.x)*0.5,y:1.25,z:(p.z+e.z)*0.5,dir:p.dir});
           p.inv = 0.38;
           sparks(p, 0x88ffff);
           addRage(12);
@@ -10066,6 +10248,9 @@ function actor(x, z, kind, hp) {
         let [x, z] = direction();
         let dodgeCost=hasJade('swiftstep')?18:24;
         if (key == 'd' && p.d <= 0 && stamina >= dodgeCost) {
+          if ((p.stam ?? STAM_MAX) < DASH_STAM_COST) {
+            p.stamWarn = 0.45; tone(190, 120, .09, .03, 'sawtooth'); say('精力不足', .65, '#ff6b6b'); return;
+          }
           if (!x && !z) {
             x = -sin(p.dir);
             z = -cos(p.dir);
@@ -10077,6 +10262,9 @@ function actor(x, z, kind, hp) {
           p.d = 0.5;
           p.inv = 0.31;
           stamina -= dodgeCost;
+          p.stam = max(0, (p.stam ?? STAM_MAX) - DASH_STAM_COST);
+          p.stamDelay = STAM_REGEN_DELAY;
+          pushVfx({kind:'dodge', x:p.x, y:p.y||0, z:p.z, dir:atan2(x,z)});
           if(hasJade('swiftstep'))markSwift(2.6);
           perfectEvade();
           return;
@@ -10139,6 +10327,10 @@ function actor(x, z, kind, hp) {
         for (let k of ['q', 'd', 'r', 'zc']) p[k] = max(0, (p[k]||0) - dt);
         if(dojo)stamina=100;
         if(!p.gliding)stamina = min(100, stamina + dt * 17);
+        p.stamWarn = max(0, (p.stamWarn || 0) - dt);
+        if ((p.stamDelay || 0) > 0) p.stamDelay = max(0, p.stamDelay - dt);
+        else p.stam = min(p.stamMax || STAM_MAX, (p.stam ?? STAM_MAX) + STAM_REGEN_RATE * dt);
+        const sg = p.stamGhost ?? p.stam ?? STAM_MAX; p.stamGhost = sg > p.stam ? max(p.stam, sg - dt * 65) : p.stam;
         applyFootwork(dt);
         if(raid)stepConvoy(dt);
         for (let e of enemies) {
@@ -12740,11 +12932,13 @@ void main(){
           const heavy = weapon === 2 || (p.red || 0) > 0;
           const col = motionCast?.finisher ? [1, 0.42, 0.28] : motionCast?.focus || heldHeavy || (charge || 0) > 0.2 ? [0.55, 0.9, 1] : ultTime > 0 ? [0.55, 0.98, 0.84] : heavy ? [1, 0.55, 0.22] : rgbFromHex(([0x7de8c8, 0x9ad7ff, 0xffd27a, 0xd87bff][weapon] || 0x7de8c8));
           const slashDir = motionCast ? motionCast.dir : p.dir;
-          vfxSlash(p.x, p.y || 0, p.z, slashDir, weapon === 1 ? 2.3 : weapon === 2 ? 2.05 : 1.8, col, 0.55 + 0.25 * sin(u * PI), weapon === 2 ? 0.22 : 0.12);
-          if (weapon === 3) vfxSlash(p.x, p.y || 0, p.z, slashDir + 0.42, 1.7, [0.86, 0.5, 1], 0.42 + 0.2 * sin(u * PI), 0.1);
+          if (!window.__combatVfxActive) {
+            vfxSlash(p.x, p.y || 0, p.z, slashDir, weapon === 1 ? 2.3 : weapon === 2 ? 2.05 : 1.8, col, 0.55 + 0.25 * sin(u * PI), weapon === 2 ? 0.22 : 0.12);
+            if (weapon === 3) vfxSlash(p.x, p.y || 0, p.z, slashDir + 0.42, 1.7, [0.86, 0.5, 1], 0.42 + 0.2 * sin(u * PI), 0.1);
+          }
           if (motionCast && motionCast.followup && Number.isFinite(p.x) && Number.isFinite(p.z)) {
             const fcol = weapon === 0 ? [0.37, 0.99, 0.91] : weapon === 1 ? [0.53, 0.75, 1] : weapon === 3 ? [0.86, 0.5, 1] : [1, 0.55, 0.17];
-            vfxSlash(p.x, p.y || 0, p.z, motionCast.dir || p.dir, weapon === 1 ? 2.7 : 2.35, fcol, 0.78 + 0.18 * sin(u * PI), weapon === 2 ? 0.3 : 0.2);
+            if (!window.__combatVfxActive) vfxSlash(p.x, p.y || 0, p.z, motionCast.dir || p.dir, weapon === 1 ? 2.7 : 2.35, fcol, 0.78 + 0.18 * sin(u * PI), weapon === 2 ? 0.3 : 0.2);
             vfxRing(p.x, p.z, 1.15 + 0.25 * sin(time * 10), (p.y || 0) + 0.1, fcol, 0.55, 24);
           }
         }
@@ -14469,8 +14663,9 @@ void main(){
           hero.wings.scale.setScalar(p.wings||0);
           hero.wings.rotation.x=.16*sin(time*5);
           const focus=heldHeavy||charge>.2;
-          const color=p.flash>0?0xffffff:p.red>0?0xff260c:focus?0x168eff:ultTime>0?0x14ffce:0;
-          highlight(hero,color,model?0:p.flash>0?.74:p.red>0?.55:.18+.09*sin(time*12));
+          const slashing=!model&&p.slash>0;
+          const color=p.flash>0?0xffffff:p.red>0?0xff260c:focus?0x168eff:ultTime>0?0x14ffce:slashing?[0x7de8c8,0x9ad7ff,0xffd27a,0xd87bff][weapon]||0:0;
+          highlight(hero,color,model?0:p.flash>0?.74:p.red>0?.62:focus?.28:slashing?.30:.18+.09*sin(time*12));
         }
         const pools=new Map();
         function acquire(type,make){
@@ -14732,7 +14927,331 @@ void main(){
             data.needsUpdate=true;
           };
         }
-        let effects, smoke;
+        let effects, smoke, combatVfx=null;
+        function createCombatVfx(){
+          const root=group(scene);root.frustumCulled=false;
+          const dummyV=new T.Object3D(), sparkQ=new T.Quaternion(), sparkM=new T.Matrix4(), sparkC=new T.Color();
+          const hexCol=h=>{const c=new T.Color(h);return c};
+          const vfxOpts={transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,glslVersion:T.GLSL3};
+          const vsBasic=`out vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+          const vsN=`out vec2 vUv; out vec3 vN; out vec3 vV; void main(){vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=-mv.xyz; gl_Position=projectionMatrix*mv;}`;
+          const noise=`float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+            float noise(vec2 p){vec2 i=floor(p),f=fract(p);float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));vec2 u=f*f*(3.-2.*f);return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);}
+            float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+17.1;a*=.5;}return v;}`;
+          function ribbonGeo(span){
+            const segs=48,inner=.45,outer=1,pos=[],uv=[],idx=[];
+            for(let i=0;i<=segs;i++){
+              const u=i/segs,a=-span*.5+u*span,bow=sin(u*PI)*.22;
+              pos.push(sin(a)*inner,bow*.38,cos(a)*inner,sin(a)*outer,bow,cos(a)*outer);
+              uv.push(u,0,u,1);
+            }
+            for(let i=0;i<segs;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
+            const g=new T.BufferGeometry();
+            g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+            g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+            g.setIndex(idx);return g;
+          }
+          const ribbonFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+            ${noise}
+            void main(){
+              float u=vUv.x,v=vUv.y,head=clamp(uProgress,0.,1.);
+              float wipe=smoothstep(head-.2,head,u)*(1.-smoothstep(head,head+.1,u));
+              float trail=smoothstep(0.,.18,u)*(1.-smoothstep(max(0.,head-.62),max(.02,head-.06),u));
+              float vis=max(wipe,trail*(1.-head*.28));
+              vis*=smoothstep(0.,.14,u)*(1.-smoothstep(.78,1.,u));
+              float n=fbm(vec2(u*6.-head*3.5,v*4.+uTime*.35));
+              vis*=mix(.42,1.18,n);
+              float core=smoothstep(.58,.72,v)*(1.-smoothstep(.9,1.,v));
+              float lead=smoothstep(head-.14,head,u);
+              vec3 col=mix(uColEdge,uColMid,smoothstep(.12,.58,v));
+              col=mix(col,uColCore,core*(.5+.5*lead)+lead*.18);
+              float a=vis*(.32+.7*core+.28*lead);
+              if(a<.02)discard; fragColor=vec4(col,a);
+            }`;
+          const ribbonGeoShared=ribbonGeo(PI);
+          function makeRibbon(){
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x0369a1)}},vertexShader:vsBasic,fragmentShader:ribbonFS});
+            const m=mesh(root,ribbonGeoShared,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=14;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat,life:0,max:0.28,active:false};
+          }
+          const ribbons=Array.from({length:16},makeRibbon);
+          const coneFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+            ${noise}
+            void main(){
+              float u=vUv.x,v=vUv.y,head=clamp(uProgress,0.,1.);
+              float spiral=sin((v*18.+u*10.-uTime*14.)*1.7);
+              float n=fbm(vec2(v*8.-uTime*3.2,u*5.));
+              float vis=smoothstep(0.,.12,head)* (1.-smoothstep(.72,1.,head));
+              vis*=smoothstep(0.,.08,v)*(1.-smoothstep(.72,1.,v))*(.55+.45*n+.18*spiral);
+              vec3 col=mix(uColEdge,uColMid,v); col=mix(col,uColCore,.35+.4*n);
+              float a=vis*.85; if(a<.02)discard; fragColor=vec4(col,a);
+            }`;
+          const coneGeo=new T.CylinderGeometry(.08,.62,2.4,18,1,true);
+          const cones=Array.from({length:6},()=>{
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xfef08a)},uColMid:{value:hexCol(0x22d3ee)},uColEdge:{value:hexCol(0x0e7490)}},vertexShader:vsBasic,fragmentShader:coneFS});
+            const m=mesh(root,coneGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=13;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat,life:0,max:.32,active:false};
+          });
+          const ringFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+            void main(){
+              float r=abs(vUv.y-.5)*2., rim=smoothstep(.55,.82,r)*(1.-smoothstep(.9,1.,r));
+              float fade=1.-clamp(uProgress,0.,1.);
+              vec3 col=mix(uColEdge,uColMid,rim); col=mix(col,uColCore,rim*rim);
+              float a=rim*fade*.9; if(a<.02)discard; fragColor=vec4(col,a);
+            }`;
+          const ringGeo=new T.TorusGeometry(1,.045,8,36);
+          function makeRing(order){
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x1d4ed8)}},vertexShader:vsBasic,fragmentShader:ringFS});
+            const m=mesh(root,ringGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=order||13;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat,life:0,max:.42,active:false,grow:1};
+          }
+          const rings=Array.from({length:12},()=>makeRing(13));
+          const crackFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+            ${noise}
+            void main(){
+              vec2 p=vUv*2.-1.; float r=length(p), ang=r<1e-4?0.:atan(p.y,p.x);
+              float jag=fbm(vec2(ang*3.2,r*7.-uTime*1.4));
+              float fiss=(1.-smoothstep(.02,.18,abs(sin(ang*7.+jag*4.))*r))*(1.-smoothstep(.12,1.05,r));
+              float rim=(1.-smoothstep(.0,.08,abs(r-(.18+uProgress*.82))))*(1.-uProgress);
+              float fade=1.-clamp(uProgress,0.,1.);
+              vec3 col=mix(uColEdge,uColMid,fiss); col=mix(col,uColCore,rim);
+              float a=(fiss*.85+rim)*fade; if(a<.02||r>1.05)discard; fragColor=vec4(col,a);
+            }`;
+          const crackGeo=new T.PlaneGeometry(2,2).rotateX(-PI/2);
+          const cracks=Array.from({length:6},()=>{
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xfff7ed)},uColMid:{value:hexCol(0xf59e0b)},uColEdge:{value:hexCol(0xb91c1c)}},vertexShader:vsBasic,fragmentShader:crackFS});
+            const m=mesh(root,crackGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=12;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat,life:0,max:.70,active:false,radius:2.4};
+          });
+          const sphFS=`precision highp float; in vec2 vUv; in vec3 vN; in vec3 vV; uniform float uProgress; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+            void main(){
+              vec3 n=vN/max(length(vN),1e-5),v=vV/max(length(vV),1e-5);
+              float fres=pow(max(0.,1.-abs(dot(n,v))),2.15);
+              float fade=1.-clamp(uProgress,0.,1.);
+              vec3 col=mix(uColEdge,uColMid,fres); col=mix(col,uColCore,fres*fres);
+              float a=fres*fade*.95; if(a<.02)discard; fragColor=vec4(col,a);
+            }`;
+          const sphGeo=new T.SphereGeometry(1,24,16);
+          const spheres=Array.from({length:4},()=>{
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uColCore:{value:hexCol(0xfff4c2)},uColMid:{value:hexCol(0xff6b4a)},uColEdge:{value:hexCol(0x881337)}},vertexShader:vsN,fragmentShader:sphFS});
+            const m=mesh(root,sphGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=15;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat,life:0,max:.46,active:false,r0:.4,r1:4.2};
+          });
+          const slashFS=`precision highp float; in vec2 vUv; uniform float uProgress; uniform vec3 uColCore,uColMid; out vec4 fragColor;
+            void main(){
+              vec2 p=vUv*2.-1.; float x=abs(p.x+p.y), y=abs(p.x-p.y);
+              float arm=(1.-smoothstep(.02,.18,min(x,y)))*(1.-smoothstep(.35,1.05,max(abs(p.x),abs(p.y))));
+              float fade=1.-clamp(uProgress,0.,1.);
+              vec3 col=mix(uColMid,uColCore,arm); float a=arm*fade; if(a<.03)discard; fragColor=vec4(col,a);
+            }`;
+          const slashGeo=new T.PlaneGeometry(1.15,1.15);
+          const hitSlashes=Array.from({length:12},()=>{
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uColCore:{value:hexCol(0xffffff)},uColMid:{value:hexCol(0x7de8c8)}},vertexShader:vsBasic,fragmentShader:slashFS});
+            const m=mesh(root,slashGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=16;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat,life:0,max:.22,active:false};
+          });
+          const SPARK_N=240;
+          const sparkPos=new Float32Array(SPARK_N*3),sparkVel=new Float32Array(SPARK_N*3),sparkLife=new Float32Array(SPARK_N),sparkMax=new Float32Array(SPARK_N),sparkScale=new Float32Array(SPARK_N),sparkCol=new Float32Array(SPARK_N*3);
+          let sparkHead=0;
+          const sparkGeo=new T.OctahedronGeometry(1);
+          const sparkMat=new T.ShaderMaterial({...vfxOpts,uniforms:{},vertexShader:`
+            out vec3 vCol; void main(){
+              vCol=vec3(1.0);
+              #ifdef USE_INSTANCING_COLOR
+                vCol=instanceColor;
+              #endif
+              vec4 world=vec4(position,1.);
+              #ifdef USE_INSTANCING
+                world=instanceMatrix*world;
+              #endif
+              gl_Position=projectionMatrix*modelViewMatrix*world;
+            }`,fragmentShader:`precision highp float; in vec3 vCol; out vec4 fragColor; void main(){fragColor=vec4(vCol,0.92);}`});
+          const sparks=new T.InstancedMesh(sparkGeo,sparkMat,SPARK_N);
+          sparks.instanceMatrix.setUsage(T.DynamicDrawUsage);sparks.frustumCulled=false;sparks.renderOrder=16;sparks.castShadow=sparks.receiveShadow=false;
+          if(!sparks.instanceColor)sparks.instanceColor=new T.InstancedBufferAttribute(new Float32Array(SPARK_N*3),3);
+          root.add(sparks);
+          const focus=group(root);focus.visible=false;
+          function makeFocusRing(){
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:.15},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x1d4ed8)}},vertexShader:vsBasic,fragmentShader:ringFS});
+            const m=mesh(focus,ringGeo,mat);m.visible=true;m.frustumCulled=false;m.renderOrder=14;m.castShadow=m.receiveShadow=false;
+            return {mesh:m,mat};
+          }
+          const focusRings=[makeFocusRing(),makeFocusRing()];
+          const shellMat=new T.ShaderMaterial({...vfxOpts,uniforms:{uTime:{value:0},uTier:{value:1}},vertexShader:vsN,fragmentShader:`precision highp float; in vec3 vN; in vec3 vV; uniform float uTime,uTier; out vec4 fragColor;
+            void main(){vec3 n=vN/max(length(vN),1e-5),v=vV/max(length(vV),1e-5); float fres=pow(max(0.,1.-abs(dot(n,v))),1.8); float spin=.5+.5*sin(uTime*(6.+uTier*3.)+vN.y*8.); vec3 col=mix(vec3(.11,.31,.85),vec3(.22,.74,.97),spin); col=mix(col,vec3(.88,1.,1.),fres); float a=fres*(.28+.12*uTier); if(a<.02)discard; fragColor=vec4(col,a);}`});
+          const shell=mesh(focus,new T.SphereGeometry(.72,18,12),shellMat);shell.frustumCulled=false;shell.renderOrder=13;shell.castShadow=shell.receiveShadow=false;
+          function take(pool){let best=pool[0];for(const it of pool){if(!it.active)return it;if(it.life<best.life)best=it}return best}
+          function paint(mat,core,mid,edge){mat.uniforms.uColCore.value.setHex(core);mat.uniforms.uColMid.value.setHex(mid);if(mat.uniforms.uColEdge)mat.uniforms.uColEdge.value.setHex(edge)}
+          function spawnRibbon(x,y,z,dir,scale,tilt,roll,core,mid,edge,life){
+            const it=take(ribbons);it.active=true;it.life=it.max=life||.28;
+            it.mesh.visible=true;it.mesh.position.set(x,y+1.12,z);it.mesh.rotation.set(tilt||0,dir,roll||0);it.mesh.scale.setScalar(scale||1.8);
+            paint(it.mat,core,mid,edge);it.mat.uniforms.uProgress.value=0;return it;
+          }
+          function spawnRing(x,y,z,rx,ry,rz,scale,core,mid,edge,life,grow){
+            const it=take(rings);it.active=true;it.life=it.max=life||.42;it.grow=grow||1.8;
+            it.mesh.visible=true;it.mesh.position.set(x,y,z);it.mesh.rotation.set(rx,ry,rz);it.mesh.scale.setScalar(scale||.6);
+            paint(it.mat,core,mid,edge);return it;
+          }
+          function spawnSphere(x,y,z,core,mid,edge,r0,r1,life){
+            const it=take(spheres);it.active=true;it.life=it.max=life||.46;it.r0=r0;it.r1=r1;
+            it.mesh.visible=true;it.mesh.position.set(x,y,z);it.mesh.scale.setScalar(r0);
+            paint(it.mat,core,mid,edge);return it;
+          }
+          function spawnCrack(x,y,z,radius,color){
+            const it=take(cracks);it.active=true;it.life=it.max=.70;it.radius=radius||2.4;
+            const pal=color==='jade'?[0xeaffff,0x34d399,0x065f46]:color==='cyan'?[0xe0ffff,0x22d3ee,0x0e7490]:[0xfff7ed,0xf59e0b,0xb91c1c];
+            it.mesh.visible=true;it.mesh.position.set(x,(y||0)+.06,z);it.mesh.scale.setScalar(it.radius);
+            paint(it.mat,pal[0],pal[1],pal[2]);
+          }
+          function burstSparks(x,y,z,n,hex,spd,up){
+            for(let i=0;i<n;i++){
+              const k=sparkHead++%SPARK_N,a=i*TAU/n+(i%3)*.17,s=spd*(.65+(i%5)*.12);
+              sparkPos[k*3]=x;sparkPos[k*3+1]=y;sparkPos[k*3+2]=z;
+              sparkVel[k*3]=sin(a)*s;sparkVel[k*3+1]=(up||1.6)+((i%4)*.35);sparkVel[k*3+2]=cos(a)*s;
+              sparkLife[k]=sparkMax[k]=.28+(i%5)*.04;sparkScale[k]=.045+(i%3)*.018;
+              sparkC.setHex(hex);sparkCol[k*3]=sparkC.r*1.35;sparkCol[k*3+1]=sparkC.g*1.35;sparkCol[k*3+2]=sparkC.b*1.35;
+            }
+          }
+          function spawnHitSlash(x,y,z,dir,big,focusHit){
+            const it=take(hitSlashes);it.active=true;it.life=it.max=big||focusHit?.28:.2;
+            it.mesh.visible=true;it.mesh.position.set(x,y,z);it.mesh.rotation.set(.2,dir,.7);it.mesh.scale.setScalar(big||focusHit?1.65:1);
+            paint(it.mat,0xffffff,focusHit?0x7dd3fc:0x7de8c8,0);
+          }
+          function spawnSlash(evt){
+            const w=evt.weapon|0,dir=evt.dir||0,x=evt.x,y=evt.y||0,z=evt.z,life=max(.22,evt.duration||.3);
+            const gold=evt.boosted||evt.focus;
+            if(w===0){
+              const tilt=evt.combo===2?.55:evt.combo===3?-.72:evt.index===3?-.18:0;
+              const roll=evt.combo===2?.35:evt.combo===3?-.55:0;
+              spawnRibbon(x,y,z,dir,gold?2.15:1.85,tilt,roll,gold?0xfff4c2:0xe0ffff,gold?0x7dd3fc:0x38bdf8,0x0369a1,life);
+              if(evt.combo===4||evt.index===3){
+                spawnRibbon(x,y,z,dir+PI,2.05,-tilt,-roll,0xe0ffff,0x38bdf8,0x0369a1,life+.04);
+                burstSparks(x,y+1.2,z,18,0x7dd3fc,3.4,1.8);
+              }
+            }else if(w===1){
+              const cone=take(cones);cone.active=true;cone.life=cone.max=life;
+              cone.mesh.visible=true;cone.mesh.position.set(x+sin(dir)*1.15,y+1.18,z+cos(dir)*1.15);
+              cone.mesh.rotation.set(PI/2,dir,0);cone.mesh.scale.set(1,1.15,1);
+              paint(cone.mat,gold?0xfff4c2:0xfef08a,0x22d3ee,0x0e7490);
+              for(let i=0;i<3;i++)spawnRing(x+sin(dir)*(.7+i*.55),y+1.15,z+cos(dir)*(.7+i*.55),PI/2,dir,0,.45+i*.12,0xfef08a,0x22d3ee,0x0e7490,.38,1.55);
+              const thrust=['thrust','rush','returnThrust','vault'].includes(evt.motion);
+              if(!thrust)spawnRibbon(x,y,z,dir,1.55,.12,0,0xfef08a,0x22d3ee,0x0e7490,life*.85);
+            }else if(w===2){
+              spawnRibbon(x,y,z,dir,gold?3.25:2.85, -.08, .12,0xfff7ed,0xf59e0b,0xb91c1c,life+.06);
+              spawnRibbon(x,y-.15,z,dir,2.55,.85,0,0xfff7ed,0xf59e0b,0x7f1d1d,life);
+              burstSparks(x+sin(dir)*1.1,y+.4,z+cos(dir)*1.1,16,0xf59e0b,3.1,2.2);
+            }else{
+              spawnRibbon(x,y,z,dir,1.72,.42,.55,0xf5d0fe,0xa855f7,0x4c1d95,life);
+              spawnRibbon(x,y,z,dir,-1.72,-.42,-.55,0xe0ffff,0x22d3ee,0x0e7490,life);
+              burstSparks(x,y+1.18,z,14,0xc084fc,4.2,1.4);
+            }
+          }
+          function spawn(evt){
+            if(!evt||!evt.kind)return;
+            if(evt.kind==='slash')spawnSlash(evt);
+            else if(evt.kind==='groundSlam'){
+              spawnCrack(evt.x,evt.y,evt.z,evt.radius||2.4,evt.color);
+              spawnRing(evt.x,(evt.y||0)+.08,evt.z,-PI/2,0,0,.5,0xfff7ed,evt.color==='jade'?0x34d399:evt.color==='cyan'?0x22d3ee:0xf59e0b,0xb91c1c,.55,2.4);
+              burstSparks(evt.x,(evt.y||0)+.2,evt.z,22,evt.color==='jade'?0x34d399:evt.color==='cyan'?0x22d3ee:0xf59e0b,3.6,3.4);
+            }else if(evt.kind==='focusBurst'){
+              spawnSphere(evt.x,(evt.y||0)+1.15,evt.z,0xe0ffff,0x38bdf8,0x1d4ed8,.35,evt.tier>1?2.6:1.9,.38);
+              spawnRing(evt.x,(evt.y||0)+1.05,evt.z,-PI/2,0,0,.55,0xe0ffff,0x38bdf8,0x1d4ed8,.4,2.1);
+              burstSparks(evt.x,(evt.y||0)+.8,evt.z,16,0x7dd3fc,2.8,3.2);
+            }else if(evt.kind==='parryFlash'){
+              spawnRibbon(evt.x,(evt.y||0)+.12,evt.z+0,evt.dir||0,1.15,.15,.78,0xfda4af,0xff2e4c,0x881337,.32);
+              spawnRibbon(evt.x,(evt.y||0)+.12,evt.z,evt.dir||0,1.15,-.15,-.78,0xfda4af,0xff2e4c,0x881337,.32);
+            }else if(evt.kind==='counterBurst'){
+              spawnSphere(evt.x,evt.y||1.25,evt.z,0xfff4c2,0xff6b4a,0x881337,.4,4.2,.5);
+              spawnRing(evt.x,(evt.y||1.25)-.1,evt.z,-.4,evt.dir||0,.2,.7,0xfff4c2,0xff6b4a,0x881337,.48,2.6);
+              spawnRibbon(evt.x,(evt.y||1.25)-1.12,evt.z,evt.dir||0,1.35,.1,.8,0xfff4c2,0xff6b4a,0x881337,.34);
+              spawnRibbon(evt.x,(evt.y||1.25)-1.12,evt.z,evt.dir||0,1.35,-.1,-.8,0xfff4c2,0xff2e4c,0x881337,.34);
+              burstSparks(evt.x,evt.y||1.25,evt.z,28,0xffe08a,5.2,2.4);
+            }else if(evt.kind==='parryBurst'){
+              spawnRing(evt.x,evt.y||1.25,evt.z,0,evt.dir||0,0,.4,0xffffff,0x88ffff,0x0e7490,.32,2.2);
+              spawnHitSlash(evt.x,evt.y||1.25,evt.z,evt.dir||0,true,true);
+              burstSparks(evt.x,evt.y||1.25,evt.z,16,0xe0ffff,4.4,1.8);
+            }else if(evt.kind==='hit'){
+              spawnHitSlash(evt.x,evt.y||1.22,evt.z,evt.dir||0,evt.big,evt.focus);
+              burstSparks(evt.x,evt.y||1.22,evt.z,evt.big||evt.focus?14:8,[0x7de8c8,0x9ad7ff,0xffd27a,0xd87bff][evt.weapon|0]||0xffe08a,evt.big?4.6:3.2,1.5);
+            }else if(evt.kind==='dodge'){
+              burstSparks(evt.x,(evt.y||0)+.7,evt.z,10,0x7de8c8,2.6,.8);
+            }
+          }
+          let lastVfxId=0;
+          function consume(){
+            if(!vfxQueue)return;
+            for(let i=0;i<vfxQueue.length;i++){
+              const evt=vfxQueue[i];
+              if(!evt||evt.id<=lastVfxId)continue;
+              lastVfxId=evt.id;spawn(evt);
+            }
+          }
+          function stepPool(pool,dt,fn){
+            let n=0;
+            for(const it of pool){
+              if(!it.active){it.mesh.visible=false;continue}
+              it.life-=dt;
+              if(it.life<=0){it.active=false;it.mesh.visible=false;continue}
+              n++;it.mesh.visible=true;
+              const u=1-it.life/it.max;
+              if(it.mat.uniforms.uProgress)it.mat.uniforms.uProgress.value=u;
+              if(it.mat.uniforms.uTime)it.mat.uniforms.uTime.value=time;
+              if(fn)fn(it,u);
+            }
+            return n;
+          }
+          const api={
+            update(dt,model){
+              root.visible=!model;
+              if(model)return;
+              consume();
+              const charging=!model&&((heldHeavy&&charge>.12)||(p&&p.focusTier>=1));
+              focus.visible=!!charging;
+              if(charging&&p){
+                const tier=p.focusTier||1, pulse=1+.08*sin(time*(8+tier*3));
+                focus.position.set(p.x,(p.y||0)+1.05,p.z);
+                focusRings[0].mesh.visible=focusRings[1].mesh.visible=true;
+                focusRings[0].mesh.rotation.set(.7+time*(1.6+tier),time*(2.2+tier), .3);
+                focusRings[1].mesh.rotation.set(-.55-time*(1.4+tier),-time*(2.6+tier),-.25);
+                focusRings[0].mesh.scale.setScalar((.72+.12*tier)*pulse);
+                focusRings[1].mesh.scale.setScalar((.58+.1*tier)*pulse);
+                paint(focusRings[0].mat,0xe0ffff,0x38bdf8,0x1d4ed8);
+                paint(focusRings[1].mat,0xe0ffff,0x38bdf8,0x1d4ed8);
+                focusRings[0].mat.uniforms.uProgress.value=focusRings[1].mat.uniforms.uProgress.value=.15;
+                shell.scale.setScalar((.9+.12*tier)*pulse);
+                shellMat.uniforms.uTime.value=time;shellMat.uniforms.uTier.value=tier;
+              }
+              api._ribbons=stepPool(ribbons,dt);
+              api._cones=stepPool(cones,dt,it=>{it.mesh.rotateY(dt*8)});
+              api._rings=stepPool(rings,dt,(it,u)=>{it.mesh.scale.setScalar((it.mesh.scale.x||.6)+dt*(it.grow||1.6))});
+              api._cracks=stepPool(cracks,dt);
+              api._spheres=stepPool(spheres,dt,(it,u)=>{it.mesh.scale.setScalar(it.r0+(it.r1-it.r0)*u)});
+              api._hits=stepPool(hitSlashes,dt);
+              let live=0;
+              for(let i=0;i<SPARK_N;i++){
+                if(sparkLife[i]<=0){dummyV.scale.setScalar(0);dummyV.updateMatrix();sparks.setMatrixAt(i,dummyV.matrix);continue}
+                sparkLife[i]-=dt;live++;
+                sparkVel[i*3+1]-=9.5*dt;
+                sparkVel[i*3]*=1-1.8*dt;sparkVel[i*3+1]*=1-1.2*dt;sparkVel[i*3+2]*=1-1.8*dt;
+                sparkPos[i*3]+=sparkVel[i*3]*dt;sparkPos[i*3+1]+=sparkVel[i*3+1]*dt;sparkPos[i*3+2]+=sparkVel[i*3+2]*dt;
+                dummyV.position.set(sparkPos[i*3],sparkPos[i*3+1],sparkPos[i*3+2]);
+                dir.set(sparkVel[i*3],sparkVel[i*3+1],sparkVel[i*3+2]);
+                if(dir.lengthSq()>1e-6){sparkQ.setFromUnitVectors(up,dir.normalize());dummyV.quaternion.copy(sparkQ)}
+                const fade=max(0,sparkLife[i]/sparkMax[i]);
+                dummyV.scale.set(sparkScale[i]*fade,sparkScale[i]*2.4*fade,sparkScale[i]*fade);
+                dummyV.updateMatrix();sparks.setMatrixAt(i,dummyV.matrix);
+                sparks.setColorAt(i,sparkC.setRGB(sparkCol[i*3]*fade,sparkCol[i*3+1]*fade,sparkCol[i*3+2]*fade));
+              }
+              sparks.instanceMatrix.needsUpdate=true;
+              if(sparks.instanceColor)sparks.instanceColor.needsUpdate=true;
+              api._sparks=live;
+            },
+            counts(){return {ribbons:api._ribbons||0,cones:api._cones||0,rings:api._rings||0,cracks:api._cracks||0,spheres:api._spheres||0,sparks:api._sparks||0,hitSlash:api._hits||0}},
+            resetCursor(){lastVfxId=0},
+            hide(){root.visible=false}
+          };
+          return api;
+        }
         this.init=()=>{
           renderer=new T.WebGLRenderer({canvas:glCanvasEl,antialias:true,alpha:false,
             powerPreference:'high-performance',stencil:false});
@@ -14763,6 +15282,7 @@ void main(){
           props();
           effects=effectLayer(false);
           smoke=effectLayer(true);
+          try{combatVfx=createCombatVfx();window.__combatVfxActive=true}catch(err){combatVfx=null;window.__combatVfxActive=false;console.warn('Combat VFX unavailable',err)}
           this.active=window.__threeActive=window.__glActive=true;
           stats.engine='three';
           stats.fallbackReason=null;
@@ -14777,7 +15297,9 @@ void main(){
             project(x,y,z){
               const v=new T.Vector3(x,y,z).project(camera);
               return [(1+v.x)*W/2,(1-v.y)*H/2];
-            }
+            },
+            getCombatVfxCounts:()=>combatVfx?combatVfx.counts():{ribbons:0,cones:0,rings:0,cracks:0,spheres:0,sparks:0,hitSlash:0},
+            emitVfx:evt=>{if(typeof pushVfx==='function')pushVfx(evt)}
           };
         };
         this.resize=(gw,gh)=>{
@@ -14803,6 +15325,7 @@ void main(){
           if(!model) for(const l of lamps) contact(l.x,0,l.z,1.52,1.22);
           contacts.instanceMatrix.needsUpdate=true;
           buildVfxBuffer(model,lamps);
+          if(combatVfx){try{combatVfx.update(clamp(time-lastTime,0,.1),model)}catch(err){window.__combatVfxErr=String(err&&err.message||err);window.__combatVfxActive=false;combatVfx.hide?.();combatVfx=null;console.warn('Combat VFX frame failed',err)}}
           if(!model){
             cullScenery();
             actors(clamp(time-lastTime,0,.1));
@@ -14825,6 +15348,9 @@ void main(){
         };
         this.fallback=reason=>{
           this.active=window.__threeActive=false;
+          window.__combatVfxActive=false;
+          combatVfx?.hide?.();
+          combatVfx=null;
           delete window.__threeDebug;
           if(renderer){
             renderer.resetState();
@@ -14864,6 +15390,7 @@ void main(){
       }
 
       window.__threeActive = false;
+      window.__combatVfxActive = false;
       window.__glActive = false;
       window.__glStats = {
         engine: '2d', modelsLoaded: 0, modelsTotal: 19,
@@ -15109,6 +15636,13 @@ void main(){
         $('hpText').textContent = '霜翎　' + p.hp + ' / 100';
         $('hp').style.width = p.hp + '%';
         $('qi').style.width = stamina + '%';
+        if($('stam')){
+          const sMax=p.stamMax||STAM_MAX, sVal=clamp(p.stam??sMax,0,sMax), sGhost=clamp(p.stamGhost??sVal,sVal,sMax);
+          $('stam').style.width=(100*sVal/sMax)+'%';
+          if($('stamGhost'))$('stamGhost').style.width=(100*sGhost/sMax)+'%';
+          if($('stamText'))$('stamText').textContent=Math.round(sVal);
+          if($('stamWrap'))$('stamWrap').className=(p.stamWarn>0?'warn ':'')+(sVal<DASH_STAM_COST?'low':'');
+        }
         let armored = !model && p.armorMax > 0;
         $('armorWrap').hidden = !armored;
         if (armored) {
@@ -15132,7 +15666,7 @@ void main(){
           : mode === 'ready'
             ? innerWidth < 760
               ? '按住斩或 J 打四段'
-              : '左键攻击　右键蓄力　Q/双键振刀　Shift闪避　E飞索　F交互　H打甲/回血　V奥义'
+              : '左键攻击　右键蓄力　Q/双键振刀　Shift闪避　E飞索　F交互　H打甲/回血　V奥义　B背包　M地图'
             : '';
         let treasure=raid&&!model&&lootZone;
         $('area').textContent=model?'霜翎  /  营地':treasure?lootZone.name+'  /  '+lootZone.tag:raid?'孤身入谷  /  搜打撤':'霜翎  /  演武';
@@ -15160,9 +15694,13 @@ if($('atkCmd'))$('atkCmd').onpointerdown=e=>{e.preventDefault();beginAttack(e)};
 if($('dodgeCmd'))$('dodgeCmd').onpointerdown=()=>act('d');
 if($('useCmd'))$('useCmd').onclick=()=>interact();
 if($('mapBtn'))$('mapBtn').onclick=()=>showMap();
+if($('bagBtn'))$('bagBtn').onclick=()=>toggleBag();
+if($('bagClose'))$('bagClose').onclick=()=>closeBag();
+if($('bagModal'))$('bagModal').onclick=e=>{if(e.target===$('bagModal'))closeBag()};
 if($('campSeason'))$('campSeason').onclick=()=>toggleSeasonPanel();
 if($('panelSeason'))$('panelSeason').onclick=()=>openSeasonPanel();
 if($('panelMap'))$('panelMap').onclick=()=>{resume();showMap()};
+if($('panelBag'))$('panelBag').onclick=()=>{resume();showBag()};
 $('armorBtn').onclick=useArmorPowder;
 $('ultCmd').onclick=()=>castUltimate();
 $('campCodex').onclick=()=>toggleCodex();
@@ -15196,7 +15734,7 @@ function closeMarket(){
 }
 function openMarket(){
  if(marketOpen)return;
- closeCodex();closeSeasonPanel();closeLoot();
+ closeCodex();closeSeasonPanel();closeLoot();closeBag();
  if(mode==='chart')closeMap();
  releaseMouseLook();clearInput();
  marketOpen=true;
@@ -15349,11 +15887,19 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=smartRecover;$('raid
         if(k==='KeyI'){e.preventDefault?.();toggleCodex();return}
         if(k==='KeyN'){e.preventDefault?.();toggleSeasonPanel();return}
         if(lootChest&&lootKey(k,e))return;
-        if(mode==='chart'){
-          if(['KeyM','Escape','KeyB'].includes(k))closeMap(chartRoute);
-          e.preventDefault();return;
+        if(bagOpen){
+          if(k==='Escape'||k==='KeyB'){e.preventDefault?.();closeBag()}
+          else if(k==='KeyM'){e.preventDefault?.();closeBag();showMap()}
+          else e.preventDefault?.();
+          return;
         }
-        if(k==='KeyM'||k==='KeyB'){showMap();return}
+        if(mode==='chart'){
+          if(k==='KeyM'||k==='Escape')closeMap(chartRoute);
+          else if(k==='KeyB'){closeMap();showBag()}
+          e.preventDefault?.();return;
+        }
+        if(k==='KeyB'){toggleBag();return}
+        if(k==='KeyM'){showMap();return}
         if(k==='KeyT'){training();return}
         const frozen=mode==='pause'||mode==='lost'||mode==='won';
         if(k==='KeyC'){if(!frozen){pitch=orbit=0;duelTarget=lock=aim=null}return}
@@ -15443,7 +15989,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=smartRecover;$('raid
         } else if (e.pointerType === 'mouse' && mode === 'run') aimAt(e);
       };
       screenEl.onpointerdown = e => {
-        if (lootChest||seasonOpen||codexOpen||marketOpen) return;
+        if (lootChest||seasonOpen||codexOpen||marketOpen||bagOpen) return;
         if (mode === 'model') {
           drag = e.clientX;
           dragPointer = e.pointerId;
@@ -15604,11 +16150,11 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=smartRecover;$('raid
       for(const k of ['wheel','resize'])window.addEventListener(k,()=>idleDirty=true);
       document.addEventListener('visibilitychange',()=>{
         combatStamp=null;budgetFrames=budgetSum=0;
-        if(document.hidden){clearInput();if(marketOpen)closeMarket();if(mode==='run')pause('pause')}
+        if(document.hidden){clearInput();if(marketOpen)closeMarket();if(bagOpen)closeBag();if(mode==='run')pause('pause')}
       });
       let last = 0, lastTick = 0, refresh = 16.7, idleMode = '';
       function loop(ms) {
-        if (lootChest || seasonOpen || codexOpen || marketOpen || mode !== 'run' && mode !== 'ready') releaseMouseLook();
+        if (lootChest || seasonOpen || codexOpen || marketOpen || bagOpen || mode !== 'run' && mode !== 'ready') releaseMouseLook();
         let gap = ms - lastTick;
         lastTick = ms;
         if (gap > 2 && gap < 60) refresh += (gap - refresh) * (gap < refresh ? 0.3 : 0.02);

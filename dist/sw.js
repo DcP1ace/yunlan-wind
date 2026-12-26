@@ -1,5 +1,5 @@
 // Cache this game's HTML, Three.js vendor bundle, and Blender GLB models on the local preview port.
-const name='yunlan-wind-preview-v7';
+const name='yunlan-wind-preview-v8';
 const page=new URL('./',self.location.href).href;
 const MODELS=[
   'hero','enemy_guard','enemy_heavy','boss_zhenshan','convoy_lead',

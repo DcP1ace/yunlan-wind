@@ -2047,7 +2047,7 @@ test('ultimate active buffs amplify damage 1.35x, grant 35% DR with poise, boost
   assert.ok(Math.abs(res.speedRatio-res.expectedSpeed)<1e-4,'speed ratio '+res.speedRatio);
 });
 
-test('keybindings stay conflict-free across KeyV ultimate, KeyO model view, KeyI codex, Escape and KeyB tactical map',()=>{
+test('keybindings stay conflict-free across KeyV ultimate, KeyO model view, KeyI codex, Escape, KeyB backpack and KeyM tactical map',()=>{
   const res=run(`
     interactiveLoot=true;start();enemies=[];paintMap=()=>{};
 
@@ -2063,10 +2063,13 @@ test('keybindings stay conflict-free across KeyV ultimate, KeyO model view, KeyI
     tap('KeyI');const iClose=[codexOpen,$('codexModal').hidden,mode];
     tap('KeyI');tap('Escape');const escCodex=[codexOpen,$('codexModal').hidden,mode];
 
-    tap('KeyB');const bOpen=[mode,codexOpen];
-    tap('KeyB');const bClose=[mode,codexOpen];
+    tap('KeyB');const bOpen=[bagOpen,$('bagModal').hidden,mode,codexOpen];
+    tap('KeyB');const bClose=[bagOpen,$('bagModal').hidden,mode,codexOpen];
 
-    return {vUncharged,vCharged,oEnter,oExit,iOpen,iClose,escCodex,bOpen,bClose};
+    tap('KeyM');const mOpen=[mode,bagOpen,codexOpen];
+    tap('KeyM');const mClose=[mode,bagOpen,codexOpen];
+
+    return {vUncharged,vCharged,oEnter,oExit,iOpen,iClose,escCodex,bOpen,bClose,mOpen,mClose};
   `);
   assert.deepEqual(res.vUncharged,['run',0]);
   assert.deepEqual(res.vCharged,['run',true,0]);
@@ -2075,8 +2078,10 @@ test('keybindings stay conflict-free across KeyV ultimate, KeyO model view, KeyI
   assert.deepEqual(res.iOpen,[true,false,'run']);
   assert.deepEqual(res.iClose,[false,true,'run']);
   assert.deepEqual(res.escCodex,[false,true,'run']);
-  assert.deepEqual(res.bOpen,['chart',false]);
-  assert.deepEqual(res.bClose,['run',false]);
+  assert.deepEqual(res.bOpen,[true,false,'run',false]);
+  assert.deepEqual(res.bClose,[false,true,'run',false]);
+  assert.deepEqual(res.mOpen,['chart',false,false]);
+  assert.deepEqual(res.mClose,['run',false,false]);
 });
 
 test('codex persists independently under CODEX_KEY, recovers from malformed data, and covers all 29 loot items',()=>{
@@ -3010,7 +3015,7 @@ test('rift souljade shortens grapple duration, deals 36 hit damage, breaks non-b
   assert.equal(res.postShredDmg,20);
 });
 
-test('KeyY and entry buttons toggle market, Escape closes only market, KeyB opens tactical map, and renderMarket/updateJadeHud run cleanly',()=>{
+test('KeyY and entry buttons toggle market, Escape closes only market, KeyM opens tactical map, KeyB opens backpack, and renderMarket/updateJadeHud run cleanly',()=>{
   const res=run(`
     depart();start();enemies=[];paintMap=()=>{};
 
@@ -3022,10 +3027,15 @@ test('KeyY and entry buttons toggle market, Escape closes only market, KeyB open
     tap('KeyY');tap('Escape');
     const escOnlyMarket=[marketOpen,$('marketModal').hidden,mode];
 
+    tap('KeyM');
+    const mOpen=[mode,marketOpen,bagOpen];
+    tap('KeyM');
+    const mClose=[mode,marketOpen,bagOpen];
+
     tap('KeyB');
-    const bOpen=[mode,marketOpen];
+    const bOpen=[bagOpen,$('bagModal').hidden,mode,marketOpen];
     tap('KeyB');
-    const bClose=[mode,marketOpen];
+    const bClose=[bagOpen,$('bagModal').hidden,mode,marketOpen];
 
     $('campMarket').onclick();
     const btnCamp=marketOpen;
@@ -3065,7 +3075,7 @@ test('KeyY and entry buttons toggle market, Escape closes only market, KeyB open
     const hudModelHidden=$('jadeHud').hidden;
 
     return {
-      yOpen,yClose,escOnlyMarket,bOpen,bClose,
+      yOpen,yClose,escOnlyMarket,mOpen,mClose,bOpen,bClose,
       btns:[btnCamp,btnClose,btnPanel,btnHudToggle],
       gearSummaryHasBank:gearSummary.includes('1500'),
       gearTabs,gearCards,jadeCards,
@@ -3075,8 +3085,10 @@ test('KeyY and entry buttons toggle market, Escape closes only market, KeyB open
   assert.deepEqual(res.yOpen,[true,false,'run']);
   assert.deepEqual(res.yClose,[false,true,'run']);
   assert.deepEqual(res.escOnlyMarket,[false,true,'run']);
-  assert.deepEqual(res.bOpen,['chart',false]);
-  assert.deepEqual(res.bClose,['run',false]);
+  assert.deepEqual(res.mOpen,['chart',false,false]);
+  assert.deepEqual(res.mClose,['run',false,false]);
+  assert.deepEqual(res.bOpen,[true,false,'run',false]);
+  assert.deepEqual(res.bClose,[false,true,'run',false]);
   assert.deepEqual(res.btns,[true,false,true,false]);
   assert.equal(res.gearSummaryHasBank,true);
   assert.deepEqual(res.gearTabs,['特勤整备','魂玉玄匣']);
@@ -5081,9 +5093,9 @@ test('PBR pipeline: three-bundle.min.js exists within size bounds and index.html
     'three-bundle.min.js script tag must precede the inline <script>');
 });
 
-test('PBR pipeline: service worker uses yunlan-wind-preview-v7 and precaches three-bundle.min.js plus all 19 models',()=>{
+test('PBR pipeline: service worker uses yunlan-wind-preview-v8 and precaches three-bundle.min.js plus all 19 models',()=>{
   const sw=readFileSync(resolve(__dirname,'../dist/sw.js'),'utf8');
-  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v7['"]/);
+  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v8['"]/);
   assert.ok(sw.includes('three-bundle.min.js'),'sw.js must list three-bundle.min.js');
   for(const model of PBR_MODELS){
     assert.match(sw,new RegExp(`['"]${model}['"]|${model}\\.glb`),`sw.js missing model ${model}`);
@@ -6404,4 +6416,363 @@ test('R6: combatLv upgrades 0..3 at 450/950/1650, persists with exact 8 hideout 
   assert.match(combatAndReport.wonHtml,/\+780 两/);
   assert.match(combatAndReport.wonHtml,/500 两/);
   assert.match(combatAndReport.wonHtml,/2400 两/);
+});
+
+// ================= R8 Regression Tests =================
+
+test('R8: dodge stamina (p.stam) deducts 34 per roll, rejects under 34 with stamWarn, waits 0.45s delay then regens at 46/s, and leaves legacy stamina intact',()=>{
+  const res=run(`
+    depart();start();enemies=[];equippedJades=[];
+    const init=[p.stam,stamina,p.stamDelay,p.stamWarn,DASH_STAM_COST,STAM_REGEN_DELAY,STAM_REGEN_RATE];
+
+    act('d');
+    const roll1=[p.stam,stamina,p.stamDelay,p.dash>0];
+
+    p.d=0;p.dash=0;
+    act('d');
+    const roll2=[p.stam,stamina,p.stamDelay,p.dash>0];
+
+    p.d=0;p.dash=0;message='';
+    act('d');
+    const roll3Rejected=[p.dash,p.stam,p.stamWarn,message,stamina];
+
+    // Delay window: 0.40s (< 0.45s STAM_REGEN_DELAY) must not regenerate p.stam early.
+    sim(0.40);
+    const duringDelay=[p.stam,p.stamDelay>0,p.stamWarn>0];
+
+    // 0.50s more: remaining ~0.05s delay expires, then ~0.45s regens at 46/s (~+20.7 -> ~52.7).
+    sim(0.50);
+    const afterRegen=[p.stam,p.stamDelay,p.stamWarn];
+
+    // act() while already in mode==='run' must NOT reset p.stam.
+    p.cd=0;p.slash=0;
+    const beforeRunAct=p.stam;
+    act('a');
+    const afterRunAct=p.stam;
+
+    // depart(), training(), and resetDrill() all reset p.stam=100, p.stamDelay=0, p.stamWarn=0.
+    p.stam=21;p.stamDelay=0.35;p.stamWarn=0.25;
+    depart();
+    const afterDepart=[p.stam,p.stamDelay,p.stamWarn,mode];
+    p.stam=33;p.stamDelay=0.2;p.stamWarn=0.2;
+    start();
+    const afterReadyStart=[p.stam,p.stamDelay,p.stamWarn,mode];
+
+    depart();
+    p.stam=18;p.stamDelay=0.4;p.stamWarn=0.3;
+    training();
+    const afterTraining=[p.stam,p.stamDelay,p.stamWarn,dojo];
+
+    p.stam=14;p.stamDelay=0.45;p.stamWarn=0.45;
+    resetDrill();
+    const afterResetDrill=[p.stam,p.stamDelay,p.stamWarn];
+
+    return {
+      init,roll1,roll2,roll3Rejected,duringDelay,afterRegen,
+      beforeRunAct,afterRunAct,
+      afterDepart,afterReadyStart,afterTraining,afterResetDrill
+    };
+  `);
+  assert.deepEqual(res.init,[100,100,0,0,34,0.45,46]);
+  assert.deepEqual(res.roll1,[66,76,0.45,true]);
+  assert.deepEqual(res.roll2,[32,52,0.45,true]);
+  assert.equal(res.roll3Rejected[0],0);
+  assert.equal(res.roll3Rejected[1],32);
+  assert.equal(res.roll3Rejected[2],0.45);
+  assert.ok(res.roll3Rejected[3].includes('精力不足'),'expected 精力不足 message, got: '+res.roll3Rejected[3]);
+  assert.equal(res.roll3Rejected[4],52);
+  assert.deepEqual(res.duringDelay,[32,true,true]);
+  assert.equal(res.afterRegen[1],0);
+  assert.equal(res.afterRegen[2],0);
+  assert.ok(Math.abs(res.afterRegen[0]-(32+0.45*46))<1.0,'expected ~52.7 after regen, got '+res.afterRegen[0]);
+  assert.equal(res.afterRunAct,res.beforeRunAct);
+  assert.deepEqual(res.afterDepart,[100,0,0,'ready']);
+  assert.deepEqual(res.afterReadyStart,[100,0,0,'run']);
+  assert.deepEqual(res.afterTraining,[100,0,0,true]);
+  assert.deepEqual(res.afterResetDrill,[100,0,0]);
+});
+
+test('R8: perfect counter refunds +45 p.stam and white parry refunds +30 p.stam, clearing stamDelay and stamWarn',()=>{
+  const res=run(`
+    depart();start();
+    const e=actor(p.x,p.z-1.8,0,600);
+    enemies=[e];
+
+    p.inv=0;ward=0;
+    p.stam=10;p.stamDelay=0.45;p.stamWarn=0.3;
+    triggerCounter(e);
+    const counterRefund=[p.stam,p.stamDelay,p.stamWarn];
+
+    p.inv=0;ward=0;
+    p.stam=80;p.stamDelay=0.45;p.stamWarn=0.3;
+    triggerCounter(e);
+    const counterClamp=[p.stam,p.stamDelay,p.stamWarn];
+
+    // Unified parry vs white attack refunds +30 and clears delay/warn.
+    p.inv=0;ward=0;
+    p.parryUnified=0.36;p.block=0.36;p.red=0.36;
+    p.stam=20;p.stamDelay=0.45;p.stamWarn=0.35;
+    hurt(e,18,false,false);
+    const unifiedParryRefund=[p.stam,p.stamDelay,p.stamWarn];
+
+    p.inv=0;ward=0;
+    p.parryUnified=0.36;p.block=0.36;p.red=0.36;
+    p.stam=85;p.stamDelay=0.3;p.stamWarn=0.2;
+    hurt(e,18,false,false);
+    const unifiedParryClamp=[p.stam,p.stamDelay,p.stamWarn];
+
+    // Regular block parry vs white attack refunds +30 and clears delay/warn.
+    p.inv=0;ward=0;
+    p.parryUnified=0;p.red=0;p.block=0.44;
+    p.stam=25;p.stamDelay=0.45;p.stamWarn=0.4;
+    hurt(e,18,false,false);
+    const blockParryRefund=[p.stam,p.stamDelay,p.stamWarn];
+
+    return {counterRefund,counterClamp,unifiedParryRefund,unifiedParryClamp,blockParryRefund};
+  `);
+  assert.deepEqual(res.counterRefund,[55,0,0]);
+  assert.deepEqual(res.counterClamp,[100,0,0]);
+  assert.deepEqual(res.unifiedParryRefund,[50,0,0]);
+  assert.deepEqual(res.unifiedParryClamp,[100,0,0]);
+  assert.deepEqual(res.blockParryRefund,[55,0,0]);
+});
+
+test('R8: vfxQueue records slash/groundSlam/focusBurst/parryFlash/counterBurst/parryBurst/hit/dodge across all 4 weapons, stays bounded <=64, and clears on reset',()=>{
+  const res=run(`
+    const stub2d=g=>Object.assign(g,{createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),fillRect(){},strokeRect(){},clearRect(){},putImageData(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},scale(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},rect(){},roundRect(){},quadraticCurveTo(){},bezierCurveTo(){},clip(){},fill(){},stroke(){},fillText(){},strokeText(){},setLineDash(){}});
+    const origCreate=document.createElement;
+    document.createElement=(...a)=>{const el=origCreate(...a);const g=stub2d({});el.getContext=()=>g;return el};
+    stub2d(ctx);stub2d(sky);
+    const mapCtx=stub2d({});$('map').getContext=()=>mapCtx;
+
+    training();
+    const weaponSlashes=[];
+    for(const w of [0,1,2,3]){
+      equip(w);endMotion(false);p.cd=0;p.slash=0;vfxQueue.length=0;
+      perform(0);
+      weaponSlashes.push(vfxQueue.some(v=>v.kind==='slash'&&v.weapon===w));
+    }
+
+    // Greatsword heavy/slam emits groundSlam.
+    equip(2);endMotion(false);p.cd=0;p.slash=0;vfxQueue.length=0;
+    perform(3);
+    const greatswordSlam=vfxQueue.some(v=>v.kind==='groundSlam')&&vfxQueue.some(v=>v.kind==='slash'&&v.weapon===2);
+
+    // Focus charge tiers 1 & 2 emit focusBurst.
+    equip(0);endMotion(false);p.cd=0;p.slash=0;p.dash=0;charge=0;p.focusTier=0;vfxQueue.length=0;
+    down('KeyK');sim(0.95);up('KeyK');
+    const focusTiers=vfxQueue.filter(v=>v.kind==='focusBurst').map(v=>v.tier);
+
+    // counterStance() & unifiedParry() emit parryFlash.
+    endMotion(false);enemies=[];p.zc=0;p.dash=0;pull=null;flight=null;pending=null;
+    vfxQueue.length=0;counterStance();
+    const counterFlash=vfxQueue.some(v=>v.kind==='parryFlash');
+    p.zc=0;vfxQueue.length=0;unifiedParry();
+    const unifiedFlash=vfxQueue.some(v=>v.kind==='parryFlash');
+
+    // triggerCounter -> counterBurst, white parry -> parryBurst, damage -> hit, dodge -> dodge.
+    const foe=actor(p.x,p.z-1.6,0,500);
+    enemies=[foe];
+    vfxQueue.length=0;triggerCounter(foe);
+    const hasCounterBurst=vfxQueue.some(v=>v.kind==='counterBurst');
+
+    p.inv=0;ward=0;p.parryUnified=0.36;p.block=0.36;p.red=0.36;
+    vfxQueue.length=0;hurt(foe,18,false,false);
+    const hasParryBurst=vfxQueue.some(v=>v.kind==='parryBurst');
+
+    vfxQueue.length=0;damage(foe,22,false);
+    const hasHit=vfxQueue.some(v=>v.kind==='hit');
+
+    p.d=0;p.dash=0;p.stam=100;stamina=100;
+    vfxQueue.length=0;act('d');
+    const hasDodge=vfxQueue.some(v=>v.kind==='dodge');
+
+    // Queue cap <= 64 when spamming 80 pushVfx calls.
+    vfxQueue.length=0;
+    for(let i=0;i<80;i++)pushVfx({kind:'hit',seqTag:i});
+    const capLen=vfxQueue.length;
+    const capWindow=[vfxQueue[0].seqTag,vfxQueue[vfxQueue.length-1].seqTag,vfxQueue[0].id<vfxQueue[63].id];
+
+    // resetDrill() and reset() clear vfxQueue.
+    resetDrill();
+    const lenAfterResetDrill=vfxQueue.length;
+    pushVfx({kind:'dodge'});
+    reset();
+    const lenAfterReset=vfxQueue.length;
+
+    // draw() HUD update & null-element stub DOM safety for $('stam') and $('bagModal').
+    resize();
+    depart();start();
+    p.stam=32;p.stamGhost=66;p.stamWarn=0.45;
+    draw();
+    const stamDom=[$('stam').style.width,$('stamGhost').style.width,$('stamText').textContent,$('stamWrap').className];
+
+    const origGet=document.getElementById;
+    const missing=new Set(['stam','stamGhost','stamText','stamWrap','bagModal']);
+    document.getElementById=id=>missing.has(id)?null:origGet(id);
+    let stubSafe=true;
+    try{draw();showBag();closeBag()}catch{stubSafe=false}
+    document.getElementById=origGet;
+
+    return {
+      weaponSlashes,greatswordSlam,focusTiers,
+      counterFlash,unifiedFlash,hasCounterBurst,hasParryBurst,hasHit,hasDodge,
+      capLen,capWindow,lenAfterResetDrill,lenAfterReset,
+      stamDom,stubSafe
+    };
+  `);
+  assert.deepEqual(res.weaponSlashes,[true,true,true,true]);
+  assert.equal(res.greatswordSlam,true);
+  assert.deepEqual(res.focusTiers,[1,2]);
+  assert.equal(res.counterFlash,true);
+  assert.equal(res.unifiedFlash,true);
+  assert.equal(res.hasCounterBurst,true);
+  assert.equal(res.hasParryBurst,true);
+  assert.equal(res.hasHit,true);
+  assert.equal(res.hasDodge,true);
+  assert.equal(res.capLen,64);
+  assert.deepEqual(res.capWindow,[16,79,true]);
+  assert.equal(res.lenAfterResetDrill,0);
+  assert.equal(res.lenAfterReset,0);
+  assert.deepEqual(res.stamDom,['32%','66%',32,'warn low']);
+  assert.equal(res.stubSafe,true);
+});
+
+test('R8: KeyB dedicated Backpack modal and KeyM Tactical Map modal toggle independently and switch cleanly',()=>{
+  const res=run(`
+    depart();start();enemies=[];paintMap=()=>{};
+    $('bagModal').hidden=true;$('atlas').hidden=true;
+
+    // Independent KeyB toggle in raid keeps mode==='run'.
+    tap('KeyB');
+    const bOpen=[bagOpen,$('bagModal').hidden,mode];
+    tap('KeyB');
+    const bClose=[bagOpen,$('bagModal').hidden,mode];
+
+    // Independent KeyM toggle in raid switches mode 'chart' <-> 'run'.
+    tap('KeyM');
+    const mOpen=[mode,$('atlas').hidden,bagOpen];
+    tap('KeyM');
+    const mClose=[mode,$('atlas').hidden,bagOpen];
+
+    // Switching KeyB -> KeyM, KeyM -> KeyB, and Escape closing whichever is open.
+    tap('KeyB');tap('KeyM');
+    const switchBtoM=[bagOpen,$('bagModal').hidden,mode,$('atlas').hidden];
+    tap('KeyB');
+    const switchMtoB=[bagOpen,$('bagModal').hidden,mode,$('atlas').hidden];
+    tap('Escape');
+    const escClosesBag=[bagOpen,$('bagModal').hidden,mode];
+    tap('KeyM');tap('Escape');
+    const escClosesMap=[mode,$('atlas').hidden,bagOpen];
+
+    // Render carried items with grid size tag, safe box grid, gear chips, jades, safe-transfer, and drop.
+    hideout.safeLv=1; // 2x2 (4 cells)
+    safeBox=[];
+    bag=[
+      {name:'青霜玉佩',price:140,rarity:1},
+      {name:'鎏金瑞兽盏',price:260,rarity:2}
+    ];
+    equippedJades=['phoenix'];
+    jadeBag=['swiftstep'];
+    showBag();
+
+    const cardsBefore=$('bagItems').children.map(card=>({
+      cls:card.className,
+      title:card.children[1].children[0].textContent,
+      sub:card.children[1].children[1].textContent
+    }));
+    const safeHeadBefore=$('bagSafeSection').children[0].children[0].textContent;
+    const safeCellsCount=$('bagSafeSection').children[0].children[1].children.length;
+    const gearChips=$('bagGearSection').children.map(c=>c.textContent);
+    const jadeHeaderBefore=$('bagJadesSection').children[0].textContent;
+
+    // Swap jade from bag into slot 1 inside #bagJadesSection.
+    const jadeSwapBtn=$('bagJadesSection').children[2].children[1];
+    jadeSwapBtn.onclick();
+    const swappedJade=equippedJades[0];
+
+    // Transfer '青霜玉佩' (2x1 · 2格, sorted second after rarity-2 '鎏金瑞兽盏') to safe box.
+    $('bagItems').children[1].children[2].children[0].onclick();
+    const afterSafeTransfer=[bag.map(x=>x.name),safeBox.map(x=>x.name),safeUsedCells(),$('bagItems').children.length];
+
+    // Drop remaining '鎏金瑞兽盏' from backpack.
+    $('bagItems').children[0].children[2].children[1].onclick();
+    const afterDrop=[bag.length,$('bagItems').children[0].className,message];
+    closeBag();
+
+    // Header & pause buttons: bagBtn, mapBtn, panelBag, panelMap, bagClose, plus view()/hurt() mutual exclusion.
+    const stub2d=g=>Object.assign(g,{fillRect(){},strokeRect(){},clearRect(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},scale(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},rect(){},roundRect(){},quadraticCurveTo(){},bezierCurveTo(){},clip(){},fill(){},stroke(){},fillText(){},strokeText(){},setLineDash(){},measureText:()=>({width:10}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})});
+    stub2d(ctx);miniMap=()=>{};
+    hud(false);
+    const headerBtnsVisible=[!$('bagBtn').hidden,!$('mapBtn').hidden];
+    $('bagBtn').onclick();const bagBtnOpen=bagOpen;
+    $('bagClose').onclick();const bagCloseBtn=!bagOpen;
+    $('mapBtn').onclick();const mapBtnOpen=mode==='chart';
+    $('mapBtn').onclick();const mapBtnClose=mode==='run';
+
+    pause('pause');
+    const pauseBtnsVisible=[!$('panelBag').hidden,!$('panelMap').hidden];
+    $('panelBag').onclick();
+    const panelBagAct=[mode,bagOpen,$('bagModal').hidden];
+    pause('pause');
+    const pauseClosesBag=!bagOpen;
+    $('panelMap').onclick();
+    const panelMapAct=[mode,bagOpen,$('atlas').hidden];
+    closeMap();
+
+    showBag();view();
+    const viewClosesBag=[mode,bagOpen];
+    view();
+    showBag();
+    const attacker=actor(p.x,p.z-1.5,0,100);
+    p.inv=0;ward=0;
+    hurt(attacker,10,false,false);
+    const hurtClosesBag=bagOpen;
+
+    return {
+      bOpen,bClose,mOpen,mClose,
+      switchBtoM,switchMtoB,escClosesBag,escClosesMap,
+      cardsBefore,safeHeadBefore,safeCellsCount,gearChips,jadeHeaderBefore,swappedJade,
+      afterSafeTransfer,afterDrop,
+      headerBtnsVisible,bagBtnOpen,bagCloseBtn,mapBtnOpen,mapBtnClose,
+      pauseBtnsVisible,panelBagAct,pauseClosesBag,panelMapAct,
+      viewClosesBag,hurtClosesBag
+    };
+  `);
+  assert.deepEqual(res.bOpen,[true,false,'run']);
+  assert.deepEqual(res.bClose,[false,true,'run']);
+  assert.deepEqual(res.mOpen,['chart',false,false]);
+  assert.deepEqual(res.mClose,['run',true,false]);
+  assert.deepEqual(res.switchBtoM,[false,true,'chart',false]);
+  assert.deepEqual(res.switchMtoB,[true,false,'run',true]);
+  assert.deepEqual(res.escClosesBag,[false,true,'run']);
+  assert.deepEqual(res.escClosesMap,['run',true,false]);
+
+  assert.equal(res.cardsBefore.length,2);
+  assert.match(res.cardsBefore[0].title,/鎏金瑞兽盏/);
+  assert.match(res.cardsBefore[0].sub,/2×2 · 4格/);
+  assert.match(res.cardsBefore[1].title,/青霜玉佩/);
+  assert.match(res.cardsBefore[1].sub,/2×1 · 2格/);
+  assert.match(res.safeHeadBefore,/0\/4 格（2×2）/);
+  assert.equal(res.safeCellsCount,4);
+  assert.equal(res.gearChips.length,7);
+  assert.ok(res.gearChips.some(t=>t.includes('金疮药')));
+  assert.match(res.jadeHeaderBefore,/魂玉/);
+  assert.equal(res.swappedJade,'swiftstep');
+  assert.deepEqual(res.afterSafeTransfer,[['鎏金瑞兽盏'],['青霜玉佩'],2,1]);
+  assert.equal(res.afterDrop[0],0);
+  assert.equal(res.afterDrop[1],'bagEmpty');
+  assert.match(res.afterDrop[2],/已丢弃 鎏金瑞兽盏/);
+
+  assert.deepEqual(res.headerBtnsVisible,[true,true]);
+  assert.equal(res.bagBtnOpen,true);
+  assert.equal(res.bagCloseBtn,true);
+  assert.equal(res.mapBtnOpen,true);
+  assert.equal(res.mapBtnClose,true);
+  assert.deepEqual(res.pauseBtnsVisible,[true,true]);
+  assert.deepEqual(res.panelBagAct,['run',true,false]);
+  assert.equal(res.pauseClosesBag,true);
+  assert.deepEqual(res.panelMapAct,['chart',false,false]);
+  assert.deepEqual(res.viewClosesBag,['model',false]);
+  assert.equal(res.hurtClosesBag,false);
 });
