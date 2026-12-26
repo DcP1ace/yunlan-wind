@@ -751,8 +751,9 @@ button{border-radius:1px;background:#091922a6}
       #lootCard[data-zone="1"]{border-color:#fbbf24cc;box-shadow:0 18px 52px #291c05b0,0 0 20px #fbbf242b}
       #lootCard[data-zone="2"]{border-color:#ef4444cc;box-shadow:0 18px 56px #3a0808b0,0 0 24px #ef444433}
       #lootCard.jackpot{position:relative;box-shadow:0 18px 56px #3a0808b0,0 0 38px #ef4444aa,inset 0 0 22px #fbbf2433;animation:jackpotGlow 1.6s ease-in-out infinite}
-      #lootCard.jackpot::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--jack,0deg),#fbbf24,#ef4444,#ffe7a8,#fbbf24);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jackpotFlow 2.4s linear infinite;pointer-events:none}
-      @keyframes jackpotFlow{to{transform:rotate(360deg)}}
+      @property --jack{syntax:"<angle>";inherits:false;initial-value:0deg}
+      #lootCard.jackpot::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from var(--jack,0deg),#fbbf24,#ef4444,#ffe7a8,#fbbf24);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jackpotFlow 2.4s linear infinite;pointer-events:none}
+      @keyframes jackpotFlow{to{--jack:360deg}}
       @keyframes jackpotGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
       .lootHead{display:flex;align-items:center;gap:12px;padding:8px 10px 12px;margin:-4px -4px 10px;border:1px solid #e8c27a66;border-bottom:1px solid #d5ae6a88;background:linear-gradient(120deg,#1a120ce8,#152430f2 42%,#1a1014e8);box-shadow:inset 0 0 0 1px #ffe7b222,0 8px 18px #0006}
       .lootHead div{flex:1;min-width:0}
@@ -819,14 +820,16 @@ button{border-radius:1px;background:#091922a6}
       #lootCard{width:min(580px,96vw)}
       #lootList{flex:1 1 auto;min-height:120px;overflow:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(122px,auto);grid-auto-flow:dense;gap:6px;padding:6px;border:1px solid #d5ae6a33;background:#050e15b0}
       .lootCell{flex-direction:column;align-items:stretch;justify-content:space-between;gap:3px;padding:7px 8px 7px 10px;min-width:0}
-      .lootCell.w2{grid-column:span 2}.lootCell.h2{grid-row:span 2}
+      .lootCell.w2{grid-column:span 2}.lootCell.w3{grid-column:span 3}
+      .lootCell.h2{grid-row:span 2}.lootCell.h3{grid-row:span 3}
       .lootCell .lootBadge{align-self:flex-start;font-size:11px;padding:1px 5px}
       .lootCell .lootName{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
       .lootCell.w2 .lootName,.lootCell.h2 .lootName{font-size:16px}
       .lootCell.w2.h2 .lootName{font-size:19px;font-family:KaiTi,serif}
       .lootCell .lootBar{margin-top:2px}
       .lootWide{grid-column:1/-1}
-      .lootDim{position:absolute;top:3px;right:5px;font:600 10px monospace;color:#cbd5e177;pointer-events:none}
+      .lootDim{position:absolute;top:7px;right:7px;z-index:1;padding:2px 5px;border-radius:4px;background:#080f18de;font:600 11px monospace;color:#e2d5ae;pointer-events:none;white-space:nowrap}
+      .lootCell:not(.w2):not(.w3) .lootDim{position:static;align-self:flex-start;padding:0;background:none}
       .lootBtns{display:flex;gap:4px}
       .lootBtns .lootTake{flex:1;min-width:0;padding:5px 4px;font-size:12px}
       .lootSafeBtn{flex-shrink:0;padding:5px 6px;font-size:12px;color:#fde68a;border-color:#fbbf2499;background:#2a1d08cc}
@@ -1137,12 +1140,18 @@ button{border-radius:1px;background:#091922a6}
         background:linear-gradient(180deg,#f0d59a,#c9924a)!important;color:#24180c!important;border-color:#ffe6b0!important}
       .safeBest:disabled{opacity:.45;filter:grayscale(.3)}
       .safeSlots{display:grid;grid-template-columns:1fr;gap:6px}
-      #safeSection .safeSlots{grid-template-columns:1fr 1fr}
+      #safeSection .safeSlots{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
       .safeSlot{
         min-width:0;min-height:36px;padding:6px 7px;border-radius:7px;box-sizing:border-box;
         display:flex;align-items:center;justify-content:space-between;gap:6px
       }
-      .safeSlot.filled>span,.safeName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .safeName{flex:1;min-width:0;overflow-wrap:anywhere}
+      .safeCells{flex:none;font-size:11px;line-height:1.4;padding:1px 4px;border-radius:4px;background:#060e16;color:#f0d59a}
+      .safeGrid{display:grid;gap:3px;justify-self:start}
+      .safeGrid i{width:10px;height:10px;border:1px solid #d7b56a66;border-radius:2px;background:#070d14}
+      .safeGrid i.filled{border-color:#f7dba2;background:linear-gradient(#f0d59a,#c9924a);box-shadow:0 0 5px #d7b56a55}
+      .lootSafeBtn[data-no-fit],.bagChip[data-no-fit]{opacity:.68;filter:saturate(.65)}
+      .lootSafeBtn[data-no-fit]:hover,.bagChip[data-no-fit]:hover{opacity:1;filter:none}
       .safeOut,.safeSlot button{flex-shrink:0;padding:4px 8px;font-size:11px;border-radius:999px}
       .safeNote{display:block;margin:8px 0 6px;font-size:11px;color:#9eb5bf;line-height:1.4}
       .bagChipRow{display:flex;flex-wrap:wrap;gap:5px}
@@ -1152,7 +1161,7 @@ button{border-radius:1px;background:#091922a6}
       /* Loot modal: wide 2-pane tactical container */
       #lootModal{padding:10px;background:radial-gradient(circle at 50% 42%,#0a121866,#04080ce6)}
       #lootCard{
-        width:min(900px,96vw);max-height:calc(100vh - 16px);overflow:hidden;display:flex;flex-direction:column;
+        width:min(900px,96vw);max-height:calc(100vh - 20px);overflow:hidden;display:flex;flex-direction:column;
         padding:10px;border-radius:12px;border:1px solid var(--ui-border-strong);
         background:linear-gradient(165deg,#101820f7,#0a1218fb);box-shadow:var(--ui-shadow);gap:6px
       }
@@ -1202,6 +1211,8 @@ button{border-radius:1px;background:#091922a6}
       .redPrice{font:700 14px Georgia,serif;color:#f0d59a}
 
       .lootBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,292px);gap:8px;flex:1 1 auto;min-height:0}
+      .lootBody,.lootBody *{touch-action:pan-y}
+      #lootList,#lootSafe{scrollbar-width:thin;scrollbar-color:#8f7446 #080f18}
       #lootList{
         min-height:0;overflow:auto;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:6px;padding:6px;
         border:1px solid #d7b56a33;border-radius:10px;background:#070d14c8;align-content:start
@@ -1224,9 +1235,9 @@ button{border-radius:1px;background:#091922a6}
       .lootCell .lootName,.lootCell .lootPrice,.lootCell .lootBtns,.lootCell .lootQueue,.lootCell .lootBar{flex-shrink:0}
       .lootCell .lootName{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
       .lootCell .lootPrice{font-size:12px;color:#f6dfac}
-      .lootCell.h2{min-height:330px}
+      .lootCell.w2.h2{min-height:284px}
       /* keep 1x1 art from inflating its grid row, so 2x2 cards sharing those rows stay compact */
-      .lootCell:not(.h2):not(.w2):not(.scan) .lootArt,.lootCell:not(.h2):not(.w2):not(.scan) .lootGhost{flex:1 1 64px;height:64px;max-height:96px}
+      .lootCell:not(.w3):not(.w2):not(.scan) .lootArt{flex:1 1 64px;height:64px;max-height:96px}
       .lootCell.w2.h2 .lootName{font-size:16px}
       .lootCell .lootBtns{display:flex;gap:5px}
       .lootBtns .lootTake,.lootSafeBtn,.lootCell .lootTake{
@@ -1264,23 +1275,32 @@ button{border-radius:1px;background:#091922a6}
       .lootFoot{gap:8px}
       .lootFoot button{border-radius:8px;padding:8px 12px}
       .safeHead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px}
+      .safeHead b{grid-column:1/-1}
       .safeBest{padding:4px 8px!important;font-size:11px!important}
-      .lootCell.h2:not(.w2){
-        display:grid;grid-template-columns:minmax(0,1fr);
-        grid-template-rows:auto minmax(0,1fr) auto auto auto;
-        justify-items:stretch;align-content:stretch;gap:3px
+      /* Three-column finds share a side-by-side layout, with room above the art for the seal. */
+      .lootCell.w3{min-height:206px;max-height:258px}
+      .lootCell.h3{min-height:300px;max-height:370px}
+      .lootCell.w3:not(.scan){
+        display:grid;grid-template-columns:minmax(0,1.25fr) minmax(112px,1fr);
+        grid-template-rows:minmax(12px,1fr) auto auto auto auto 1fr;gap:8px 12px;padding:12px;
+        background:radial-gradient(ellipse at 20% 45%,#49351999,transparent 75%),#121922
       }
-      .lootCell.h2:not(.w2) > .lootBadge{justify-self:start}
-      .lootCell.h2:not(.w2) > .lootArt,
-      .lootCell.h2:not(.w2) > .lootGhost,
-      .lootCell.h2:not(.w2) > .scanWrap,
-      .lootCell.h2:not(.w2) > .lootArt.painted{
-        grid-row:2;flex:none;width:min(100%,168px);height:auto;max-width:100%;max-height:100%;
-        aspect-ratio:1/1;object-fit:contain;object-position:center;
-        justify-self:center;align-self:center;margin:0;min-height:0
+      .lootCell.h3:not(.scan){
+        background:radial-gradient(ellipse at 24% 50%,#801d29aa,transparent 70%),linear-gradient(140deg,#22121c,#101720);
+        border-color:#ef444488
       }
-      .lootCell.h2:not(.w2) > .scanWrap{display:grid;place-items:center}
-      .lootCell.h2:not(.w2) .lootName{margin-top:0}
+      .lootCell.w3 .lootArt{grid-area:1/1/-1/2;height:100%;width:100%;min-width:0;contain:size;background:transparent}
+      .lootCell.w3 .lootBadge{grid-area:2/2;justify-self:start}
+      .lootCell.w3 .lootName{grid-area:3/2;font:700 18px/1.35 KaiTi,serif}
+      .lootCell.h3 .lootName{font-size:22px;color:#ffb3a7}
+      .lootCell.w3 .lootPrice{grid-area:4/2;font-size:16px;font-weight:700;margin:0}
+      .lootCell.w3 .lootBtns{grid-area:5/2;margin-top:6px}
+      .lootCell.w3 .lootBtns button{flex:1;padding:8px 3px}
+      .lootCell.h3 .redInspectBadge{position:absolute;top:9px;left:10px;margin:0;z-index:1}
+      .lootCell.scan{justify-content:center;gap:12px}
+      .lootCell.scan .lootQueue{margin:0}
+      .lootCell.scan > .lootGhost{flex:none;height:78px}
+      .lootCell.w3.scan > .lootGhost,.lootCell.w3 .scanWrap{height:112px;width:112px}
       #panel:not([hidden]){display:flex;flex-direction:column;align-items:center}
       #panel.raidReport:not([hidden]){align-items:stretch}
       #panel h2,#panel p{width:100%}
@@ -1306,8 +1326,13 @@ button{border-radius:1px;background:#091922a6}
       #panel #manual{margin-top:10px}
 
       @media(max-width:760px){
-        #lootCard{width:min(96vw,860px);padding:10px}
-        .lootBody{grid-template-columns:1fr}
+        #lootCard{width:100%;padding:10px}
+        .lootBody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,auto)}
+        .lootCell.w3{grid-column:span 2}
+        #lootSafe{max-height:24vh}
+        .lootCell.w3:not(.scan){padding:9px;column-gap:8px}
+        .lootCell.w3.h2:not(.scan){row-gap:5px}
+        .lootCell.w3.h2 .lootName{font-size:16px}
         #lootList{grid-template-columns:repeat(2,minmax(0,1fr))}
         .lootSupply.lootHalf{grid-column:span 1}
         .lootHead>.chestFrame{width:76px;height:76px;min-width:76px;max-width:76px}.chestArt{width:64px;height:64px;max-width:64px;max-height:64px}
@@ -1316,18 +1341,27 @@ button{border-radius:1px;background:#091922a6}
         #safeSection .safeSlots{grid-template-columns:1fr}
       }
       @media(max-width:520px){
-        #lootList{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .lootHead{gap:6px;padding:5px 7px}
+        #lootHead .chestFrame,#redBanner .redCrest,#redBanner .redLead{display:none}
+        #lootClose{padding:6px}
+        #lootStats{gap:3px}
+        #redBanner{gap:4px;padding:4px}
+        #lootSafe{max-height:20vh}
+      }
+      @media(max-height:520px){
+        #lootCard{overflow-y:auto}
+        .lootBody{min-height:310px}
       }
       @media(max-height:720px){
         #lootCard{padding:8px;gap:5px}
         .lootCell{min-height:150px}
-        .lootCell.h2{min-height:306px}
+        .lootCell.w2.h2{min-height:268px}
         .lootCell.w2:not(.h2):not(.scan){min-height:150px}
         .lootHead>.chestFrame{width:68px;height:68px;min-width:68px;max-width:68px}.chestArt{width:58px;height:58px;max-width:58px;max-height:58px}
-        .lootCell.h2:not(.w2) > .lootArt,.lootCell.h2:not(.w2) > .lootArt.painted{width:min(100%,148px);max-height:min(148px,100%)}
+        .lootCell.h3{min-height:280px}
         #lootTitle{font-size:18px}
       }
-      @media(max-width:1100px){
+      @media(min-width:761px) and (max-width:1100px){
         .lootBody{grid-template-columns:minmax(0,1fr) minmax(252px,270px)}
       }
       /* Ultimate · 踏风剑阵 */
@@ -3578,7 +3612,8 @@ const LEVER_SWITCH={x:-22,z:-11,name:'烽火机关台',lever:true};
 const LEVER_EXIT={x:-30,z:-22,name:'烽火暗闸',gate:true,kind:'lever'};
 const DROP_EXIT={x:32,z:28,name:'丢包密道',gate:true,kind:'drop'};
 const specialExits=[LEVER_EXIT,DROP_EXIT,LEVER_SWITCH];
-const LEVER_ARM=12,LEVER_OPEN=45,LEVER_CHANNEL=1.8,DROP_CHANNEL=1.5,SAFE_CAP=2;
+const LEVER_ARM=12,LEVER_OPEN=45,LEVER_CHANNEL=1.8,DROP_CHANNEL=1.5;
+const SAFE_CAP=2,SAFE_CELLS=[SAFE_CAP,4,6,9],SAFE_GRID=[[2,1],[2,2],[3,2],[3,3]];
 // The safe box survives death; lastExtract/dropped describe how the raid ended for the report.
 let safeBox=[],lever={phase:'idle',timer:0},lastExtract='normal',dropped=[],safeMsg='';
 let hudHaul=-1,hudSafe=-1,hudLever=null;
@@ -3600,7 +3635,7 @@ const SOULJADES=[
  {id:'bedrock',name:'磐石',short:'石',color:'#f5b942',hex:0xf5b942,price:550,tag:'霸体',desc:'蓝霸体受击减伤并反震，蓄力末段震开周身敌人。'},
  {id:'rift',name:'裂空',short:'裂',color:'#c084fc',hex:0xc084fc,price:600,tag:'飞索',desc:'飞索更快，命中破甲并令目标短暂易伤。'}
 ];
-const HIDE_SAFE_COST=[500,1100],HIDE_ARMOR_COST=[400,850,1400],HIDE_GRAPPLE_COST=[350,750,1250],HIDE_JADE_SLOT_COST=900;
+const HIDE_SAFE_COST=[600,1400,2800],HIDE_ARMOR_COST=[400,850,1400],HIDE_GRAPPLE_COST=[350,750,1250],HIDE_JADE_SLOT_COST=900;
 const GRAPPLE_CD_MULT=[1,.88,.76,.65],START_POWDERS=[2,3,3,4],ARMOR_BONUS_LV=[0,15,15,30];
 function hideoutBlank(){return {v:1,extractedTotal:0,safeLv:0,armorLv:0,grappleLv:0,jadeSlotLv:0,unlockedJades:[],loadoutJades:[]}}
 let hideout=hideoutBlank();
@@ -3609,7 +3644,9 @@ function jadeDef(id){for(const j of SOULJADES)if(j.id===id)return j;return null}
 function hasJade(id){return equippedJades.indexOf(id)>=0}
 function hideInt(v,hi){v=floor(+v);return Number.isFinite(v)?clamp(v,0,hi):0}
 function jadeSlotCap(){return min(MAX_JADE_SLOTS,BASE_JADE_SLOTS+(hideout.jadeSlotLv||0))}
-function safeCap(){return SAFE_CAP+(hideout.safeLv||0)}
+function safeCap(){return SAFE_CELLS[hideout.safeLv||0]}
+function safeGrid(){return SAFE_GRID[hideout.safeLv||0]}
+function safeUsedCells(){return safeBox.reduce((used,it)=>used+itemCells(it),0)}
 function spoolMax(){return SPOOL_MAX+(hideout.grappleLv||0)}
 function armorBonus(){return interactiveLoot?(ARMOR_BONUS_LV[hideout.armorLv||0]||0):0}
 function grappleCdMult(){return GRAPPLE_CD_MULT[hideout.grappleLv||0]||1}
@@ -3679,7 +3716,7 @@ function loadHideout(){
   }
   let d=hideoutBlank();
   d.extractedTotal=hideInt(raw.extractedTotal,1e9);
-  d.safeLv=hideInt(raw.safeLv,2);
+  d.safeLv=hideInt(raw.safeLv,3);
   d.armorLv=hideInt(raw.armorLv,3);
   d.grappleLv=hideInt(raw.grappleLv,3);
   d.jadeSlotLv=hideInt(raw.jadeSlotLv,1);
@@ -3798,7 +3835,7 @@ function syncCampGear(){
 }
 function buyHideout(kind){
  let lv=0,cost=0,max=0;
- if(kind==='safe'){lv=hideout.safeLv;max=2;cost=HIDE_SAFE_COST[lv]}
+ if(kind==='safe'){lv=hideout.safeLv;max=3;cost=HIDE_SAFE_COST[lv]}
  else if(kind==='armor'){lv=hideout.armorLv;max=3;cost=HIDE_ARMOR_COST[lv]}
  else if(kind==='grapple'){lv=hideout.grappleLv;max=3;cost=HIDE_GRAPPLE_COST[lv]}
  else if(kind==='jadeSlot'){lv=hideout.jadeSlotLv;max=1;cost=HIDE_JADE_SLOT_COST}
@@ -3893,16 +3930,11 @@ const CHEST_WEIGHTS=[
 const DROP_WEIGHTS=[[60,30,9,1,0],[45,38,14,3,0],[15,35,34,14,2],[0,0,25,50,25]];
 // Seconds of spinning search per rarity. The spawn chest never rolls red, so two golds still finish in 2s.
 const REVEAL_TIME=[.28,.36,.65,1,1.35];
-// Container footprints [cols, rows]; kept off item objects so swapped chest items keep their shape.
-const ITEM_SIZE={
- '檀木算盘':[2,1],
- '云锦缎匹':[2,1],'鎏银护腕':[1,2],'寒江钓雪图':[2,1],
- '鎏金瑞兽盏':[1,2],'紫电剑鞘':[1,2],'天蚕软甲片':[2,2],'踏风轻功残卷':[2,1],'凤鸣冰弦琴':[2,2],
- '玄铁重剑谱':[1,2],'金缕玉衣残片':[2,2],'龙渊古剑匣':[2,1],'天工机关核心':[2,2],
- '云岚传国玉玺':[2,2],'霜翎绝世剑典':[1,2],'血玉麒麟佩':[1,2],'太古凤羽令':[2,2],'赤霄天命图':[2,2]
-};
-const ONE_CELL=[1,1];
-function itemSize(it){return ITEM_SIZE[it?.name]||ONE_CELL}
+// White occupies one cell. Blue through red match the four safe grids.
+const ITEM_SIZE=[[1,1],...SAFE_GRID];
+function itemRarity(it){return it?.rarity??ART_RARITY.get(it?.name)??0}
+function itemSize(it){return ITEM_SIZE[itemRarity(it)]||ITEM_SIZE[0]}
+function itemCells(it){let [w,h]=itemSize(it);return w*h}
 // Loot artwork: hand-drawn SVG data URIs, built once per item name / armor tier / supply kind and reused by every overlay.
 // Each URI is its own SVG document, so gradient ids only need to be unique inside one drawing.
 const ART_GLOW=['#e5e7eb','#38bdf8','#c084fc','#fbbf24','#ef4444'],AO='#1a120c',artCache=new Map();
@@ -5692,7 +5724,7 @@ function bagChips(box,list,empty,onPick){
   s.className='bagChip r'+(a.rarity||0);
   s.textContent=RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两';
   s.appendChild(artImg(itemArtURI(a),'chipArt'));
-  if(onPick){s.title='点击存入安全箱';s.onclick=()=>onPick(a)}
+  if(onPick){markSafeFit(s,a,'点击存入安全箱');s.onclick=()=>onPick(a)}
   box.appendChild(s);
  }
 }
@@ -5756,23 +5788,57 @@ function stow(it){
  noteBountyLoot(obj,lootChest);
  return {gain:it.price-out.price,out};
 }
-// Safe box: two slots kept through death, banked with the bag on any extraction.
+// Safe contents survive death and all extraction types.
 function elt(tag,cls,text){
  let e=document.createElement(tag);e.className=cls;
  if(text!=null)e.textContent=text;
  return e;
 }
-function cheapestSafe(){
- let low=0;
- for(let k=1;k<safeBox.length;k++)if(safeBox[k].price<safeBox[low].price)low=k;
- return low;
+function safeFitError(it){
+ let cells=itemCells(it),max=safeCap(),free=max-safeUsedCells();
+ if(cells>max)return '该物品占 '+cells+' 格，需升级至 '+cells+' 格安全箱（按 Y 在特勤黑市扩容）';
+ if(cells>free)return '安全箱剩余 '+free+' 格不足（该物品占 '+cells+' 格）';
+ return '';
 }
-// Index of the bag item worth locking away, or -1 when the box already holds better.
+function markSafeFit(button,it,label){
+ let cells=itemCells(it),error=safeFitError(it);
+ if(!error){button.title=label;return}
+ button.dataset.noFit='1';
+ button.title=cells>safeCap()?'需'+cells+'格 · 按 Y 在特勤黑市扩容':error;
+}
+// Best value at each exact cell count. Visit safe items first to keep them on equal ties.
 function bestForSafe(){
- if(!bag.length)return -1;
- let hi=0;
- for(let k=1;k<bag.length;k++)if(bag[k].price>bag[hi].price)hi=k;
- return safeBox.length<safeCap()||bag[hi].price>safeBox[cheapestSafe()].price?hi:-1;
+ if(!bag.length)return null;
+ let max=safeCap(),items=safeBox.concat(bag),plans=Array(max+1);
+ plans[0]={value:0,picks:[]};
+ items.forEach((it,i)=>{
+  let cells=itemCells(it);
+  for(let n=max;n>=cells;n--){
+   let prev=plans[n-cells];
+   if(!prev)continue;
+   let value=prev.value+it.price;
+   if(!plans[n]||value>plans[n].value)plans[n]={value,picks:prev.picks.concat(i)};
+  }
+ });
+ // Ascending cell counts favor the smaller footprint for equal total value.
+ let best=plans.reduce((a,b)=>b.value>a.value?b:a);
+ let keep=new Set(best.picks),offset=safeBox.length;
+ if(items.length-keep.size>4+rank){
+  // No room for the displaced items. Keep the safe intact and fill gaps by price.
+  keep=new Set(safeBox.keys());
+  let free=max-safeUsedCells();
+  for(let i of [...bag.keys()].sort((a,b)=>bag[b].price-bag[a].price)){
+   let cells=itemCells(bag[i]);
+   if(cells<=free){keep.add(offset+i);free-=cells}
+  }
+ }
+ let incoming=bag.filter((_,i)=>keep.has(offset+i));
+ if(!incoming.length&&keep.size===offset)return null;
+ return {
+  incoming,
+  safe:items.filter((_,i)=>keep.has(i)),
+  bag:bag.filter((_,i)=>!keep.has(offset+i)).concat(safeBox.filter((_,i)=>!keep.has(i)))
+ };
 }
 function safeClink(){noteAt(0,740,1110,.09,.038,'triangle');noteAt(.055,1110,1480,.11,.042)}
 function invHint(text){
@@ -5783,32 +5849,26 @@ function refreshInv(){
  if(lootChest)renderLoot();
  if(mode==='chart')renderMapInventory();
 }
-// Chest -> safe box. A full box returns its cheapest item to the chest slot.
+// Direct transfers never displace other items.
 function takeToSafe(i){
  let c=lootChest,it=c?.items[i];
  if(!it||!it.shown||it.taken)return false;
- let obj={name:it.name,price:it.price,rarity:it.rarity||0},out=null;
- if(safeBox.length>=safeCap()){
-  let low=cheapestSafe();out=safeBox[low];
-  if(it.price<=out.price){lootHint('安全箱已满 · '+it.name+' 不及箱中最廉之物','');tone(220,180,.12,.03);return false}
-  safeBox[low]=obj;
-  c.items[i]={name:out.name,price:out.price,rarity:out.rarity||0,shown:true,taken:false};
- }else{safeBox.push(obj);it.taken=true}
+ let error=safeFitError(it);
+ if(error){lootHint(error,'');tone(220,180,.12,.03);return false}
+ let obj={name:it.name,price:it.price,rarity:itemRarity(it)};
+ safeBox.push(obj);it.taken=true;
  seasonGot(obj);seasonEvent('safe',obj);noteBountyLoot(obj,c);
  safeClink();
- lootHint('🔒 '+it.name+' 锁入安全箱'+(out?' · '+out.name+' 退回箱中':'')+' · 阵亡亦不丢失',it.rarity>=3?'r'+it.rarity:'');
+ lootHint('🔒 '+it.name+' 锁入安全箱 · 阵亡亦不丢失',it.rarity>=3?'r'+it.rarity:'');
  if(!settleChest(c))renderLoot();
  return true;
 }
 function bagToSafe(ref){
  let i=typeof ref==='number'?ref:bag.indexOf(ref),it=bag[i];
  if(!it)return false;
- if(safeBox.length<safeCap()){bag.splice(i,1);safeBox.push(it)}
- else{
-  let low=cheapestSafe();
-  if(it.price<=safeBox[low].price){invHint('安全箱已满 · '+it.name+' 不及箱中最廉之物');tone(220,180,.12,.03);refreshInv();return false}
-  bag[i]=safeBox[low];safeBox[low]=it;
- }
+ let error=safeFitError(it);
+ if(error){invHint(error);tone(220,180,.12,.03);refreshInv();return false}
+ bag.splice(i,1);safeBox.push(it);
  seasonEvent('safe',it);
  safeClink();invHint('🔒 '+it.name+' 存入安全箱');refreshInv();
  return true;
@@ -5822,26 +5882,36 @@ function safeToBag(i){
  return true;
 }
 function protectBest(){
- let i=bestForSafe();
- if(i>=0)return bagToSafe(i);
- invHint(bag.length?'安全箱已存最值钱的物品':'背包里没有物品');refreshInv();
- return false;
+ let plan=bestForSafe();
+ if(!plan){
+  invHint(bag.length?'当前容量下没有更合适的入箱组合':'背包里没有物品');refreshInv();
+  return false;
+ }
+ safeBox=plan.safe;bag=plan.bag;
+ for(let it of plan.incoming)seasonEvent('safe',it);
+ safeClink();invHint('🔒 已调整安全箱 · 保底 '+safeTotal()+' 两');refreshInv();
+ return true;
 }
 function safeDock(box,withBag){
  box.replaceChildren();
+ let [cols,rows]=safeGrid(),used=safeUsedCells(),max=safeCap();
  let head=elt('div','safeHead'),best=elt('button','safeBest','最贵入箱');
- head.appendChild(elt('b','','🔒 安全箱 '+safeBox.length+'/'+safeCap()+' · 保底 '+safeTotal()+' 两'));
- best.disabled=bestForSafe()<0;best.title='把背包中最值钱的物品锁入安全箱';best.onclick=protectBest;
+ head.appendChild(elt('b','','🔒 安全箱 '+used+'/'+max+' 格（'+cols+'×'+rows+'）· 保底 '+safeTotal()+' 两'));
+ let grid=elt('div','safeGrid');
+ grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
+ for(let i=0;i<max;i++)grid.appendChild(elt('i',i<used?'filled':''));
+ head.appendChild(grid);
+ best.disabled=!bestForSafe();best.title='按安全箱格数选取总价最高的组合';best.onclick=protectBest;
  head.appendChild(best);box.appendChild(head);
  let slots=elt('div','safeSlots');
- for(let i=0;i<safeCap();i++){
-  let a=safeBox[i],s=elt('div','safeSlot'+(a?' filled r'+(a.rarity||0):''));
-  if(a){
-   let out=elt('button','safeOut','移出');out.onclick=()=>safeToBag(i);
-   s.appendChild(artImg(itemArtURI(a),'chipArt'));s.appendChild(elt('span','safeName',RARITY[a.rarity||0].short+' · '+a.name+' '+a.price+'两'));s.appendChild(out);
-  }else s.textContent='空位 · 阵亡不掉落';
-  slots.appendChild(s);
- }
+ safeBox.forEach((a,i)=>{
+  let rarity=itemRarity(a),s=elt('div','safeSlot filled r'+rarity);
+  let out=elt('button','safeOut','移出');out.onclick=()=>safeToBag(i);
+  s.appendChild(artImg(itemArtURI(a),'chipArt'));
+  s.appendChild(elt('span','safeName',RARITY[rarity].short+' · '+a.name+' '+a.price+'两'));
+  s.appendChild(elt('small','safeCells',itemCells(a)+'格'));
+  s.appendChild(out);slots.appendChild(s);
+ });
  box.appendChild(slots);
  if(withBag){
   box.appendChild(elt('small','safeNote','「入箱」或 Shift+数字 直接锁入 · 点选背包物品转存'));
@@ -6081,23 +6151,23 @@ function renderLoot(){
  $('lootBagInfo').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两　'+rarityText(bag);
  $('lootTally').textContent=seen.length?'箱中 '+rarityText(seen):'';
  let list=$('lootList');list.replaceChildren();lootBar=null;lootPct=-1;
- // Footprints show before the search ends, so a hidden 2×2 already promises something big.
+ // Show the footprint throughout scanning and after reveal.
  c.items.forEach((it,i)=>{
-  let [w,h]=itemSize(it),row=elt('div','lootSlot lootCell'+(w>1?' w2':'')+(h>1?' h2':''));
-  row.appendChild(elt('span','lootDim',w+'×'+h));
+  let [w,h]=itemSize(it),row=elt('div','lootSlot lootCell'+(w>1?' w'+w:'')+(h>1?' h'+h:''));
+  row.appendChild(elt('span','lootDim',w+'×'+h+' · '+itemCells(it)+'格'));
   if(it.shown){
-   let r=RARITY[it.rarity],btns=elt('div','lootBtns');
+   let rarity=itemRarity(it),r=RARITY[rarity],btns=elt('div','lootBtns');
    let take=elt('button','lootTake',it.taken?'已取':(i<9?i+1+' 拾取':'拾取'));
-   row.className+=' r'+it.rarity+(it.taken?' taken':'')+(i===c.popIdx?' pop':'');
+   row.className+=' r'+rarity+(it.taken?' taken':'')+(i===c.popIdx?' pop':'');
    row.appendChild(elt('span','lootBadge',r.short+' · '+r.label));
-   if(it.rarity===4)row.appendChild(elt('span','redInspectBadge','绝世大红'));
+   if(rarity===4)row.appendChild(elt('span','redInspectBadge','绝世大红'));
    row.appendChild(artImg(itemArtURI(it),'lootArt'));
    row.appendChild(elt('div','lootName',it.name));
    row.appendChild(elt('div','lootPrice',it.price+' 两'));
    take.disabled=it.taken;take.onclick=()=>takeLoot(i);btns.appendChild(take);
    if(!it.taken){
-    let safe=elt('button','lootSafeBtn'+(it.rarity>=3?' hot':''),'入箱');
-    safe.title='存入安全箱'+(i<9?'（Shift+'+(i+1)+'）':'');safe.onclick=()=>takeToSafe(i);btns.appendChild(safe);
+    let safe=elt('button','lootSafeBtn'+(rarity>=3?' hot':''),'入箱');
+    markSafeFit(safe,it,'存入安全箱'+(i<9?'（Shift+'+(i+1)+'）':''));safe.onclick=()=>takeToSafe(i);btns.appendChild(safe);
    }
    row.appendChild(btns);
   }else if(i===c.reveal){
@@ -6284,7 +6354,7 @@ const SEASON_MISSIONS=[
   brief:'云岚有三处禁地：北面藏锋秘藏殿，西岭听雪秘阁，东洲芦洲宝库。那里的箱子不再是寻常木匣，守军也更狠。老朽要你亲自踏进去，并且把一件紫品或更好的东西拿到手里——入囊或锁进安全箱都算。只看见不算，摸过箱盖也不算。禁地的风，会把胆怯的人吹出来。',
   epi:'沈清辞展开一张旧图：紫气入囊，说明你已摸到云岚的骨。可骨上还有锁。下一幕，教你把真正值钱的东西藏进不会丢掉的地方。'},
  {title:'第四幕 · 绝境藏锋',reward:200,objs:['将 1 件蓝品及以上物资存入安全箱','并通过任意撤离点安全带出（含拉闸或丢包）'],
-  brief:'搜打撤最怕的不是遇敌，是功亏一篑。安全箱只有两格，阵亡也不掉。老朽要你把一件蓝品及以上的物资锁进去，再从任意撤离点离开——西渡口、北山门、雪关、芦洲码头均可，拉闸后的烽火暗闸、丢包密道也算。人可以空手，锋必须带出。',
+  brief:'搜打撤最怕的不是遇敌，是功亏一篑。安全箱起初有两格，锁进去的物资阵亡也不掉。老朽要你把一件蓝品及以上的物资锁进去，再从任意撤离点离开——西渡口、北山门、雪关、芦洲码头均可，拉闸后的烽火暗闸、丢包密道也算。人可以空手，锋必须带出。',
   epi:'沈清辞点头：藏得住，才走得远。安全箱里的东西，才是你在这谷里真正的家底。可谷心还有一位镇山将，他守着龙渊赤金宝匣。'},
  {title:'第五幕 · 镇山破阵',reward:280,objs:['击败主殿 Boss 镇山将','并开启其龙渊赤金宝匣'],
   brief:'藏锋殿深处，镇山将披金甲而立。他不是赏金榜上的普通守卫，是这座山自己立下的阵眼。击败他，再打开他身后那只龙渊赤金宝匣——秘藏殿里唯一的红匣。刀要硬，甲要厚，药要留。破了这阵，云岚的门才算真正向你打开。',
@@ -9378,7 +9448,7 @@ function actor(x, z, kind, hp) {
  $('restart').textContent=result?'返回营地':'放弃战利品回营';
  let list=bagHTML();
  $('headline').textContent=t==='won'?'撤离成功':t==='lost'?(clock>=deadline?'撤离超时':'身陨谷中'):'云岚谷 · 暂停';
- $('info').innerHTML=result?raidReport(t,list):'金点搜箱，携宝进入绿圈按 F 等 3 秒。<br>安全箱 2 格（搜刮页「入箱」/ Shift+数字 · 地图点选背包物品）：阵亡也能带回。<br>橙色机关拉闸开烽火暗闸 · 青色丢包密道 1.5 秒急撤（只保安全箱）。<br>E 飞索线轴（钩敌 / 屋顶 / 树冠，搜箱斩敌补充）· G 飞上屋檐 · 空格二跳 / 长按滑翔<br>X 锁敌 · K 轻点变招 / 长按蓝霸体 · 空中斩下劈<br>Z / 鼠标中键 振刀克蓝光 · 缴械后 F 处决 · 4 打甲（护甲先于气血受伤）<br>离开或受伤会中断，失败丢失本局物资。<br>连点或按住 J 打四式 · H 服药<br>WASD 移动 · J 连斩 · Q 招架 · Shift 闪避 · R 破军<br>左键点击锁定鼠标自由视角 · Esc 释放<br>右键拖动转向 · C 回正 · M 地图与背包<br>U 挑飞后按住 J 追击 · 上挑时空格追击<br>背包 '+list
+ $('info').innerHTML=result?raidReport(t,list):'金点搜箱，携宝进入绿圈按 F 等 3 秒。<br>安全箱 2 / 4 / 6 / 9 格（搜刮页「入箱」/ Shift+数字 · 地图点选背包物品）：阵亡也能带回。<br>橙色机关拉闸开烽火暗闸 · 青色丢包密道 1.5 秒急撤（只保安全箱）。<br>E 飞索线轴（钩敌 / 屋顶 / 树冠，搜箱斩敌补充）· G 飞上屋檐 · 空格二跳 / 长按滑翔<br>X 锁敌 · K 轻点变招 / 长按蓝霸体 · 空中斩下劈<br>Z / 鼠标中键 振刀克蓝光 · 缴械后 F 处决 · 4 打甲（护甲先于气血受伤）<br>离开或受伤会中断，失败丢失本局物资。<br>连点或按住 J 打四式 · H 服药<br>WASD 移动 · J 连斩 · Q 招架 · Shift 闪避 · R 破军<br>左键点击锁定鼠标自由视角 · Esc 释放<br>右键拖动转向 · C 回正 · M 地图与背包<br>U 挑飞后按住 J 追击 · 上挑时空格追击<br>背包 '+list
  }
       }
       function resume() {
@@ -14746,8 +14816,9 @@ function renderMarket(){
   b.textContent=label;b.disabled=!!off;b.onclick=fn;return b;
  };
  if(marketTab!=='jade'){
-  card('安全箱扩容','当前 '+safeCap()+' 格（基础 2）。阵亡仍保全箱物资。',[
-   btn(hideout.safeLv>=2?'已满级':'升级 · '+(HIDE_SAFE_COST[hideout.safeLv]||0)+' 两',()=>{buyHideout('safe');renderMarket()},hideout.safeLv>=2||bank<(HIDE_SAFE_COST[hideout.safeLv]||1e9))
+  let lv=hideout.safeLv,full=lv>=3,next=full?'已满级':'下一级 '+SAFE_CELLS[lv+1]+' 格';
+  card('安全箱扩容','当前 '+safeCap()+' 格（'+safeGrid().join('×')+'）· '+next+'。'+SAFE_CELLS.join(' → ')+' 格，阵亡仍保全箱物资。',[
+   btn(full?'已满级':'升级 · '+HIDE_SAFE_COST[lv]+' 两',()=>{buyHideout('safe');renderMarket()},full||bank<HIDE_SAFE_COST[lv])
   ]);
   card('开局护甲强化','仅搜刮界面开局生效。当前等级 '+hideout.armorLv+'。',[
    btn(hideout.armorLv>=3?'已满级':'升级 · '+(HIDE_ARMOR_COST[hideout.armorLv]||0)+' 两',()=>{buyHideout('armor');renderMarket()},hideout.armorLv>=3||bank<(HIDE_ARMOR_COST[hideout.armorLv]||1e9))

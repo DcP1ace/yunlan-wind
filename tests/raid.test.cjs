@@ -1177,7 +1177,7 @@ test('delta search reveal respects per-rarity timings, scans sequentially, repor
     const cls1=$('lootList').children[1].className;
     const redHidden1=$('redBanner').hidden;
 
-    // After 0.40s (>0.36 blue), white+blue shown; red (2x2) is now scanning.
+    // After 0.40s (>0.36 blue), white+blue shown; red (3x3) is now scanning.
     sim(.4);
     const shown2=c.items.map(i=>i.shown);
     const cls2=$('lootList').children[2].className;
@@ -1192,23 +1192,27 @@ test('delta search reveal respects per-rarity timings, scans sequentially, repor
     sim(.75);
     const shown3=c.items.map(i=>i.shown);
     const redBanner=[$('redBanner').hidden,$('redBanner').textContent];
+    c.items.push({name:'玄铁重剑谱',price:550,rarity:3,shown:false,taken:false});
+    renderLoot();
+    const goldCls=$('lootList').children[3].className;
     return {
       times:REVEAL_TIME,sizes,cls0,shown0,shown1,cls1,redHidden1,
-      shown2,cls2,redHidden2,shownMidRed,redHiddenMid,shown3,redBanner
+      shown2,cls2,redHidden2,shownMidRed,redHiddenMid,shown3,redBanner,goldCls
     };
   `);
   assert.deepEqual(res.times,[.28,.36,.65,1,1.35]);
-  assert.deepEqual(res.sizes,[[1,1],[2,1],[1,2],[2,2]]);
+  assert.deepEqual(res.sizes,[[1,1],[2,1],[3,2],[3,3]]);
   assert.match(res.cls0[0],/scan now/);
   assert.match(res.cls0[1],/w2.*scan/);
   assert.doesNotMatch(res.cls0[1],/\bnow\b/);
-  assert.match(res.cls0[2],/w2 h2 scan/);
+  assert.match(res.cls0[2],/w3 h3 scan/);
+  assert.match(res.goldCls,/w3 h2 scan/);
   assert.deepEqual(res.shown0,[false,false,false]);
   assert.deepEqual(res.shown1,[true,false,false]);
   assert.match(res.cls1,/w2 scan now/);
   assert.equal(res.redHidden1,true);
   assert.deepEqual(res.shown2,[true,true,false]);
-  assert.match(res.cls2,/w2 h2 scan now/);
+  assert.match(res.cls2,/w3 h3 scan now/);
   assert.equal(res.redHidden2,true);
   assert.deepEqual(res.shownMidRed,[true,true,false]);
   assert.equal(res.redHiddenMid,true);
@@ -1217,7 +1221,7 @@ test('delta search reveal respects per-rarity timings, scans sequentially, repor
   assert.match(res.redBanner[1],/大红出货.*云岚传国玉玺/);
 });
 
-test('safe box enforces 2-slot cap across chest and bag swaps, tracks haulTotal, and survives death or timeout',()=>{
+test('safe box enforces 2-cell default capacity across chest and bag transfers, tracks haulTotal, and survives death or timeout',()=>{
   const res=run(`
     interactiveLoot=true;enemies=[];
     interact();sim(.7);
@@ -1230,31 +1234,37 @@ test('safe box enforces 2-slot cap across chest and bag swaps, tracks haulTotal,
     ];
     c.meds=0;c.armor=0;c.reveal=4;
 
-    // Stow from chest directly into safe box, and take another item to bag.
+    // Default 2-cell safe box holds a 2-cell blue item; take white item to bag.
     const fromChest=takeToSafe(1);
     const toBag=takeLoot(0);
-    const haul1=[safeBox.length,safeTotal(),bag.length,total(),haulTotal()];
+    const haul1=[safeBox.length,safeUsedCells(),safeTotal(),bag.length,total(),haulTotal()];
 
-    // Fill 2nd safe slot from chest; 3rd cheaper item rejected, pricier item swaps cheapest back to chest.
-    const fill2=takeToSafe(2);
-    const rejectCheap=bagToSafe(0);
-    const swapFromChest=takeToSafe(3);
-    const afterChestSwap={
+    // Purple (4), gold (6), and remaining bag item (1 cell when 0 free) are rejected without swapping.
+    const rejectPurple=takeToSafe(2);
+    const rejectGold=takeToSafe(3);
+    const rejectOverflow=bagToSafe(0);
+    const afterReject={
       safePrices:safeBox.map(x=>x.price),
-      returnedToChest:{name:c.items[3].name,price:c.items[3].price,taken:c.items[3].taken}
+      purpleUntaken:!c.items[2].taken,
+      goldUntaken:!c.items[3].taken
     };
     closeLoot();
 
-    // Retrieve from safe to bag; refuse when bag is full.
+    // Retrieve from safe to bag; move white into safe, then refuse safeToBag when bag is full.
     const retrieveOk=safeToBag(0);
     const afterRetrieve=[safeBox.length,bag.length];
-    bag.push({name:'a',price:10,rarity:0},{name:'b',price:20,rarity:0});
+    const moveWhiteOk=bagToSafe(0);
+    bag.push({name:'a',price:10,rarity:0},{name:'b',price:20,rarity:0},{name:'c',price:30,rarity:0});
     const retrieveFull=safeToBag(0);
-    bag.pop();bag.pop();
+    bag.pop();bag.pop();bag.pop();
 
-    // protectBest moves the highest-value eligible bag item into safe box, then returns false when optimal.
-    bag=[{name:'素银簪',price:60,rarity:0},{name:'云岚传国玉玺',price:1200,rarity:4}];
-    safeBox=[{name:'鎏金瑞兽盏',price:260,rarity:2},{name:'玄铁重剑谱',price:550,rarity:3}];
+    // protectBest packs highest-value fitting items into the 2-cell safe box, ignoring too-large purple/red.
+    safeBox=[{name:'松烟墨',price:55,rarity:0}];
+    bag=[
+      {name:'素银簪',price:60,rarity:0},
+      {name:'青霜玉佩',price:140,rarity:1},
+      {name:'云岚传国玉玺',price:1200,rarity:4}
+    ];
     const pb1=protectBest();
     const pb2=protectBest();
     const afterPB=[safeBox.map(x=>x.price),bag.map(x=>x.price),total(),safeTotal(),haulTotal()];
@@ -1263,38 +1273,40 @@ test('safe box enforces 2-slot cap across chest and bag swaps, tracks haulTotal,
     pause('lost');
     const afterDeath=[mode,bank,earned];
     return {
-      cap:SAFE_CAP,fromChest,toBag,haul1,fill2,rejectCheap,swapFromChest,
-      afterChestSwap,retrieveOk,afterRetrieve,retrieveFull,pb1,pb2,afterPB,afterDeath
+      cap:safeCap(),fromChest,toBag,haul1,rejectPurple,rejectGold,rejectOverflow,
+      afterReject,retrieveOk,afterRetrieve,moveWhiteOk,retrieveFull,pb1,pb2,afterPB,afterDeath
     };
   `);
   assert.equal(res.cap,2);
   assert.equal(res.fromChest,true);
   assert.equal(res.toBag,true);
-  assert.deepEqual(res.haul1,[1,140,1,55,195]);
-  assert.equal(res.fill2,true);
-  assert.equal(res.rejectCheap,false);
-  assert.equal(res.swapFromChest,true);
-  assert.deepEqual(res.afterChestSwap,{
-    safePrices:[550,260],
-    returnedToChest:{name:'青霜玉佩',price:140,taken:false}
+  assert.deepEqual(res.haul1,[1,2,140,1,55,195]);
+  assert.equal(res.rejectPurple,false);
+  assert.equal(res.rejectGold,false);
+  assert.equal(res.rejectOverflow,false);
+  assert.deepEqual(res.afterReject,{
+    safePrices:[140],
+    purpleUntaken:true,
+    goldUntaken:true
   });
   assert.equal(res.retrieveOk,true);
-  assert.deepEqual(res.afterRetrieve,[1,2]);
+  assert.deepEqual(res.afterRetrieve,[0,2]);
+  assert.equal(res.moveWhiteOk,true);
   assert.equal(res.retrieveFull,false);
   assert.equal(res.pb1,true);
   assert.equal(res.pb2,false);
-  assert.deepEqual(res.afterPB,[[1200,550],[60,260],320,1750,2070]);
-  assert.deepEqual(res.afterDeath,['lost',1750,1750]);
+  assert.deepEqual(res.afterPB,[[140],[60,1200,55],1315,140,1455]);
+  assert.deepEqual(res.afterDeath,['lost',140,140]);
 
   // Timeout also banks safe box while losing regular bag.
   const timeoutRes=run(`
     start();enemies=[];
     bag=[{name:'松烟墨',price:70,rarity:0}];
-    safeBox=[{name:'血玉麒麟佩',price:1250,rarity:4}];
+    safeBox=[{name:'青霜玉佩',price:150,rarity:1}];
     clock=deadline-.02;sim(.05);
     return [mode,bank,earned,$('headline').textContent];
   `);
-  assert.deepEqual(timeoutRes,['lost',1250,1250,'撤离超时']);
+  assert.deepEqual(timeoutRes,['lost',150,150,'撤离超时']);
 });
 
 test('lever extraction arms patrols, opens for 1.8s channel, and closes on expiry',()=>{
@@ -2510,7 +2522,7 @@ test('hideout persists independently under HIDEOUT_KEY and recovers safely from 
     }
   });
   assert.deepEqual(sanitized,{
-    v:1,extractedTotal:0,safeLv:2,armorLv:0,grappleLv:2,jadeSlotLv:1,
+    v:1,extractedTotal:0,safeLv:3,armorLv:0,grappleLv:2,jadeSlotLv:1,
     unlockedJades:['phoenix','rift','swiftstep','bedrock'],
     loadoutJades:['phoenix','rift','swiftstep']
   });
@@ -2530,10 +2542,10 @@ test('buyHideout deducts exact bank costs, enforces limits, preserves base const
       buyHideout('safe'),buyHideout('armor'),buyHideout('grapple'),
       buyHideout('jadeSlot'),buyHideout('unknown'),bank
     ];
-    bank=10000;
+    bank=12000;
     const steps=[];
     const buy=k=>{const ok=buyHideout(k);steps.push([k,ok,bank])};
-    buy('safe');buy('safe');buy('safe');
+    buy('safe');buy('safe');buy('safe');buy('safe');
     buy('armor');buy('armor');buy('armor');buy('armor');
     buy('grapple');buy('grapple');buy('grapple');buy('grapple');
     buy('jadeSlot');buy('jadeSlot');
@@ -2549,24 +2561,24 @@ test('buyHideout deducts exact bank costs, enforces limits, preserves base const
   assert.deepEqual(res.afterConst,[2,6,2]);
   assert.deepEqual(res.poor,[false,false,false,false,false,300]);
   assert.deepEqual(res.steps,[
-    ['safe',true,9500],['safe',true,8400],['safe',false,8400],
-    ['armor',true,8000],['armor',true,7150],['armor',true,5750],['armor',false,5750],
-    ['grapple',true,5400],['grapple',true,4650],['grapple',true,3400],['grapple',false,3400],
-    ['jadeSlot',true,2500],['jadeSlot',false,2500]
+    ['safe',true,11400],['safe',true,10000],['safe',true,7200],['safe',false,7200],
+    ['armor',true,6800],['armor',true,5950],['armor',true,4550],['armor',false,4550],
+    ['grapple',true,4200],['grapple',true,3450],['grapple',true,2200],['grapple',false,2200],
+    ['jadeSlot',true,1300],['jadeSlot',false,1300]
   ]);
-  assert.deepEqual(res.levels,[2,3,3,1]);
-  assert.equal(res.bank,2500);
+  assert.deepEqual(res.levels,[3,3,3,1]);
+  assert.equal(res.bank,1300);
 
   const persisted=JSON.parse(storage['luoxia-hideout-1']);
-  assert.deepEqual([persisted.safeLv,persisted.armorLv,persisted.grappleLv,persisted.jadeSlotLv],[2,3,3,1]);
+  assert.deepEqual([persisted.safeLv,persisted.armorLv,persisted.grappleLv,persisted.jadeSlotLv],[3,3,3,1]);
   const reloaded=run(`return [bank,hideout.safeLv,hideout.armorLv,hideout.grappleLv,hideout.jadeSlotLv]`,{storage});
-  assert.deepEqual(reloaded,[2500,2,3,3,1]);
+  assert.deepEqual(reloaded,[1300,3,3,3,1]);
 });
 
 test('hideout upgrades apply on depart for safeCap, grapple spools/cooldown, and interactiveLoot armor',()=>{
   const res=run(`
     const safeCaps=[],spoolCaps=[],cdMults=[],hookCds=[];
-    for(let lv=0;lv<=2;lv++){hideout.safeLv=lv;safeCaps.push(safeCap())}
+    for(let lv=0;lv<=3;lv++){hideout.safeLv=lv;safeCaps.push(safeCap())}
     for(let lv=0;lv<=3;lv++){
       hideout.grappleLv=lv;
       depart();
@@ -2591,7 +2603,7 @@ test('hideout upgrades apply on depart for safeCap, grapple spools/cooldown, and
     }
     return {safeCaps,spoolCaps,cdMults,hookCds,bareWhenNonInteractive,interactiveArmor};
   `);
-  assert.deepEqual(res.safeCaps,[2,3,4]);
+  assert.deepEqual(res.safeCaps,[2,4,6,9]);
   assert.deepEqual(res.spoolCaps,[[6,6],[7,7],[8,8],[9,9]]);
   assert.deepEqual(res.cdMults,[1,.88,.76,.65]);
   assert.deepEqual(res.hookCds,[1.55,+(1.55*.88).toFixed(6),+(1.55*.76).toFixed(6),+(1.55*.65).toFixed(6)]);
@@ -3232,6 +3244,7 @@ test('R2: airdrop chest metadata, high-value populateChest guarantees, and autoL
 
     // Interactive openLoot + takeToSafe + takeAll + codex recording compatibility.
     interactiveLoot=true;
+    hideout.safeLv=3;
     depart();start();enemies=[];
     bag=[];safeBox=[];equippedJades=[];jadeBag=[];
     codex=codexBlank();lastNewCodex=[];
@@ -5068,9 +5081,9 @@ test('PBR pipeline: three-bundle.min.js exists within size bounds and index.html
     'three-bundle.min.js script tag must precede the inline <script>');
 });
 
-test('PBR pipeline: service worker uses yunlan-wind-preview-v4 and precaches three-bundle.min.js plus all 19 models',()=>{
+test('PBR pipeline: service worker uses yunlan-wind-preview-v5 and precaches three-bundle.min.js plus all 19 models',()=>{
   const sw=readFileSync(resolve(__dirname,'../dist/sw.js'),'utf8');
-  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v4['"]/);
+  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v5['"]/);
   assert.ok(sw.includes('three-bundle.min.js'),'sw.js must list three-bundle.min.js');
   for(const model of PBR_MODELS){
     assert.match(sw,new RegExp(`['"]${model}['"]|${model}\\.glb`),`sw.js missing model ${model}`);
@@ -5116,4 +5129,412 @@ test('PBR pipeline: headless Node VM keeps __threeActive and __glActive false wi
     fallbackReason:'no-webgl2',
     engine:'2d'
   });
+});
+
+// ================= Delta Grid & Safe Box Regression Tests =================
+
+test('grid cells: all 5 rarity tiers report exact itemSize and itemCells footprints for every item in LOOT_ITEMS',()=>{
+  const res=run(`
+    const tiers=LOOT_ITEMS.map((pool,rarity)=>pool.map(([name,base])=>({
+      name,
+      rarity,
+      sizeByRarity:itemSize({name,price:base,rarity}),
+      sizeByName:itemSize({name}),
+      cellsByRarity:itemCells({name,price:base,rarity}),
+      cellsByName:itemCells({name})
+    })));
+    interactiveLoot=true;enemies=[];
+    interact();sim(.7);
+    const c=lootChest;
+    c.items=LOOT_ITEMS.map((pool,rarity)=>({name:pool[0][0],price:pool[0][1],rarity,shown:true,taken:false}));
+    c.meds=0;c.armor=0;c.reveal=5;
+    renderLoot();
+    const domSlots=$('lootList').children.map(el=>({
+      cls:el.className,
+      dim:el.children[0].textContent
+    }));
+    return {tiers,domSlots};
+  `);
+  const expectedSizes=[[1,1],[2,1],[2,2],[3,2],[3,3]];
+  const expectedCells=[1,2,4,6,9];
+  const expectedDims=['1×1 · 1格','2×1 · 2格','2×2 · 4格','3×2 · 6格','3×3 · 9格'];
+  assert.equal(res.tiers.length,5);
+  for(let r=0;r<5;r++){
+    assert.ok(res.tiers[r].length>0,`tier ${r} must be non-empty`);
+    for(const item of res.tiers[r]){
+      assert.deepEqual(item.sizeByRarity,expectedSizes[r],`${item.name} sizeByRarity`);
+      assert.deepEqual(item.sizeByName,expectedSizes[r],`${item.name} sizeByName`);
+      assert.equal(item.cellsByRarity,expectedCells[r],`${item.name} cellsByRarity`);
+      assert.equal(item.cellsByName,expectedCells[r],`${item.name} cellsByName`);
+    }
+    assert.equal(res.domSlots[r].dim,expectedDims[r]);
+  }
+  assert.doesNotMatch(res.domSlots[0].cls,/\bw\d|\bh\d/);
+  assert.match(res.domSlots[1].cls,/\bw2\b/);
+  assert.doesNotMatch(res.domSlots[1].cls,/\bh\d/);
+  assert.match(res.domSlots[2].cls,/\bw2 h2\b/);
+  assert.match(res.domSlots[3].cls,/\bw3 h2\b/);
+  assert.match(res.domSlots[4].cls,/\bw3 h3\b/);
+});
+
+test('safe box tiers: safeLv 0..3 yield capacities 2/4/6/9, grids 2x1/2x2/3x2/3x3, and preserve legacy saves while clamping corrupt safeLv',()=>{
+  const tiers=run(`
+    const levels=[];
+    for(let lv=0;lv<=3;lv++){
+      hideout.safeLv=lv;
+      safeBox=[];
+      safeDock($('safeSection'),false);
+      const head=$('safeSection').children[0];
+      const grid=head.children[1];
+      levels.push({
+        lv,
+        cap:safeCap(),
+        grid:safeGrid(),
+        headerText:head.children[0].textContent,
+        colsStyle:grid.style.gridTemplateColumns,
+        cellNodes:grid.children.length
+      });
+    }
+    return {safeCapConst:SAFE_CAP,safeCells:SAFE_CELLS,safeGrids:SAFE_GRID,levels};
+  `);
+  assert.equal(tiers.safeCapConst,2);
+  assert.deepEqual(tiers.safeCells,[2,4,6,9]);
+  assert.deepEqual(tiers.safeGrids,[[2,1],[2,2],[3,2],[3,3]]);
+  const expected=[
+    {lv:0,cap:2,grid:[2,1],dim:'2×1',cols:'repeat(2,1fr)'},
+    {lv:1,cap:4,grid:[2,2],dim:'2×2',cols:'repeat(2,1fr)'},
+    {lv:2,cap:6,grid:[3,2],dim:'3×2',cols:'repeat(3,1fr)'},
+    {lv:3,cap:9,grid:[3,3],dim:'3×3',cols:'repeat(3,1fr)'}
+  ];
+  for(let i=0;i<4;i++){
+    assert.equal(tiers.levels[i].lv,expected[i].lv);
+    assert.equal(tiers.levels[i].cap,expected[i].cap);
+    assert.deepEqual(tiers.levels[i].grid,expected[i].grid);
+    assert.ok(tiers.levels[i].headerText.includes(`0/${expected[i].cap} 格（${expected[i].dim}）`));
+    assert.equal(tiers.levels[i].colsStyle,expected[i].cols);
+    assert.equal(tiers.levels[i].cellNodes,expected[i].cap);
+  }
+
+  for(const [savedLv,expectedLv,expectedCap] of [[0,0,2],[1,1,4],[2,2,6],[3,3,9],[9,3,9],[-2,0,2]]){
+    const loaded=run(`return [hideout.safeLv,safeCap(),safeGrid()]`,{
+      storage:{'luoxia-hideout-1':JSON.stringify({v:1,safeLv:savedLv})}
+    });
+    assert.deepEqual(loaded,[expectedLv,expectedCap,expected[expectedLv].grid]);
+  }
+});
+
+test('safe box downward compatibility packs valid cell combinations across 2/4/6/9-cell tiers',()=>{
+  const res=run(`
+    const mk=(name,price,rarity)=>({name,price,rarity});
+    const w1=()=>mk('松烟墨',55,0),w2=()=>mk('素银簪',60,0),w3=()=>mk('青瓷茶盏',65,0);
+    const b1=()=>mk('青霜玉佩',140,1),b2=()=>mk('百炼玄铁锭',150,1);
+    const p1=()=>mk('鎏金瑞兽盏',260,2);
+    const g1=()=>mk('玄铁重剑谱',550,3);
+    const r1=()=>mk('云岚传国玉玺',1200,4);
+
+    // 2-cell safe box (safeLv 0)
+    hideout.safeLv=0;
+    safeBox=[];bag=[p1(),g1(),r1()];
+    const lv0Rejects=[bagToSafe(0),bagToSafe(1),bagToSafe(2),safeUsedCells()];
+    safeBox=[];bag=[b1(),w1()];
+    const lv0OneBlue=[bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+    safeBox=[];bag=[w1(),w2(),w3()];
+    const lv0TwoWhites=[bagToSafe(0),bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+
+    // 4-cell safe box (safeLv 1)
+    hideout.safeLv=1;
+    safeBox=[];bag=[g1(),r1()];
+    const lv1Rejects=[bagToSafe(0),bagToSafe(1),safeUsedCells()];
+    safeBox=[];bag=[p1(),w1()];
+    const lv1OnePurple=[bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+    safeBox=[];bag=[b1(),b2(),w1()];
+    const lv1TwoBlues=[bagToSafe(0),bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+
+    // 6-cell safe box (safeLv 2)
+    hideout.safeLv=2;
+    safeBox=[];bag=[r1()];
+    const lv2RejectRed=[bagToSafe(0),safeUsedCells()];
+    safeBox=[];bag=[g1(),w1()];
+    const lv2OneGold=[bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+    safeBox=[];bag=[p1(),b1(),w1()];
+    const lv2PurpleBlue=[bagToSafe(0),bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+
+    // 9-cell safe box (safeLv 3)
+    hideout.safeLv=3;
+    safeBox=[];bag=[r1(),w1()];
+    const lv3OneRed=[bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+    safeBox=[];bag=[g1(),b1(),w1(),w2()];
+    const lv3Combo=[bagToSafe(0),bagToSafe(0),bagToSafe(0),safeUsedCells(),bagToSafe(0),safeBox.length];
+
+    return {
+      lv0Rejects,lv0OneBlue,lv0TwoWhites,
+      lv1Rejects,lv1OnePurple,lv1TwoBlues,
+      lv2RejectRed,lv2OneGold,lv2PurpleBlue,
+      lv3OneRed,lv3Combo
+    };
+  `);
+  assert.deepEqual(res.lv0Rejects,[false,false,false,0]);
+  assert.deepEqual(res.lv0OneBlue,[true,2,false,1]);
+  assert.deepEqual(res.lv0TwoWhites,[true,true,2,false,2]);
+  assert.deepEqual(res.lv1Rejects,[false,false,0]);
+  assert.deepEqual(res.lv1OnePurple,[true,4,false,1]);
+  assert.deepEqual(res.lv1TwoBlues,[true,true,4,false,2]);
+  assert.deepEqual(res.lv2RejectRed,[false,0]);
+  assert.deepEqual(res.lv2OneGold,[true,6,false,1]);
+  assert.deepEqual(res.lv2PurpleBlue,[true,true,6,false,2]);
+  assert.deepEqual(res.lv3OneRed,[true,9,false,1]);
+  assert.deepEqual(res.lv3Combo,[true,true,true,9,false,3]);
+});
+
+test('safe box rejection messages distinguish too-large items from insufficient remaining space without swapping',()=>{
+  const res=run(`
+    interactiveLoot=true;enemies=[];
+    interact();sim(.7);
+    const c=lootChest;
+    c.items=[
+      {name:'松烟墨',price:55,rarity:0,shown:true,taken:false},
+      {name:'青霜玉佩',price:140,rarity:1,shown:true,taken:false},
+      {name:'鎏金瑞兽盏',price:260,rarity:2,shown:true,taken:false},
+      {name:'玄铁重剑谱',price:550,rarity:3,shown:true,taken:false},
+      {name:'云岚传国玉玺',price:1200,rarity:4,shown:true,taken:false}
+    ];
+    c.meds=0;c.armor=0;c.reveal=5;
+
+    // 1. Item cells > capacity on default 2-cell safe box (chest & bag).
+    hideout.safeLv=0;safeBox=[];bag=[];
+    const chestReject4=[takeToSafe(2),$('lootHint').textContent];
+    const chestReject6=[takeToSafe(3),$('lootHint').textContent];
+    const chestReject9=[takeToSafe(4),$('lootHint').textContent];
+
+    // 2. Insufficient remaining space: 1 cell used in 2-cell box, 2-cell blue rejected (never swaps white 55).
+    const tookWhite=takeToSafe(0);
+    const chestNoSpace=[takeToSafe(1),$('lootHint').textContent,safeBox.map(x=>x.name),c.items[1].taken];
+    closeLoot();
+
+    bag=[
+      {name:'青霜玉佩',price:140,rarity:1},
+      {name:'玄铁重剑谱',price:550,rarity:3},
+      {name:'云岚传国玉玺',price:1200,rarity:4}
+    ];
+    const bagNoSpace=[bagToSafe(0),safeMsg,safeBox.map(x=>x.name)];
+    const bagTooLarge6=[bagToSafe(1),safeMsg];
+    const bagTooLarge9=[bagToSafe(2),safeMsg];
+
+    // 3. 6-cell safe box with 4-cell purple inside rejects 6-cell gold with remaining-space message and rejects 9-cell red with upgrade message.
+    hideout.safeLv=2;
+    safeBox=[{name:'鎏金瑞兽盏',price:260,rarity:2}];
+    bag=[{name:'玄铁重剑谱',price:550,rarity:3},{name:'云岚传国玉玺',price:1200,rarity:4}];
+    const lv2GoldSpace=[bagToSafe(0),safeMsg,safeBox.map(x=>x.name)];
+    const lv2RedCap=[bagToSafe(1),safeMsg,safeBox.map(x=>x.name)];
+
+    return {
+      chestReject4,chestReject6,chestReject9,
+      tookWhite,chestNoSpace,
+      bagNoSpace,bagTooLarge6,bagTooLarge9,
+      lv2GoldSpace,lv2RedCap
+    };
+  `);
+  assert.equal(res.chestReject4[0],false);
+  assert.match(res.chestReject4[1],/该物品占 4 格，需升级至 4 格安全箱/);
+  assert.equal(res.chestReject6[0],false);
+  assert.match(res.chestReject6[1],/该物品占 6 格，需升级至 6 格安全箱/);
+  assert.equal(res.chestReject9[0],false);
+  assert.match(res.chestReject9[1],/该物品占 9 格，需升级至 9 格安全箱/);
+
+  assert.equal(res.tookWhite,true);
+  assert.equal(res.chestNoSpace[0],false);
+  assert.match(res.chestNoSpace[1],/安全箱剩余/);
+  assert.deepEqual(res.chestNoSpace[2],['松烟墨']);
+  assert.equal(res.chestNoSpace[3],false);
+
+  assert.equal(res.bagNoSpace[0],false);
+  assert.match(res.bagNoSpace[1],/安全箱剩余/);
+  assert.deepEqual(res.bagNoSpace[2],['松烟墨']);
+  assert.equal(res.bagTooLarge6[0],false);
+  assert.match(res.bagTooLarge6[1],/该物品占 6 格，需升级至 6 格安全箱/);
+  assert.equal(res.bagTooLarge9[0],false);
+  assert.match(res.bagTooLarge9[1],/该物品占 9 格，需升级至 9 格安全箱/);
+
+  assert.equal(res.lv2GoldSpace[0],false);
+  assert.match(res.lv2GoldSpace[1],/安全箱剩余/);
+  assert.deepEqual(res.lv2GoldSpace[2],['鎏金瑞兽盏']);
+  assert.equal(res.lv2RedCap[0],false);
+  assert.match(res.lv2RedCap[1],/该物品占 9 格，需升级至 9 格安全箱/);
+  assert.deepEqual(res.lv2RedCap[2],['鎏金瑞兽盏']);
+});
+
+test('protectBest (最贵入箱) packs the highest-value combination fitting 9-cell and 6-cell capacities',()=>{
+  const res=run(`
+    // Scenario 1: 9-cell box with red 1200, gold 700, blue 140, white 55 chooses red (1200 > 700+140+55=895).
+    hideout.safeLv=3;
+    safeBox=[];
+    bag=[
+      {name:'云岚传国玉玺',price:1200,rarity:4},
+      {name:'天工机关核心',price:700,rarity:3},
+      {name:'青霜玉佩',price:140,rarity:1},
+      {name:'松烟墨',price:55,rarity:0}
+    ];
+    const pb9FromBag=protectBest();
+    const pb9Repeat=protectBest();
+    const case9A={
+      ok:pb9FromBag,repeat:pb9Repeat,
+      safe:safeBox.map(x=>[x.name,x.price]),
+      used:safeUsedCells(),safeVal:safeTotal(),bagVal:total()
+    };
+
+    // Even when gold+blue+white (9 cells = 895) already occupy safeBox, clicking 最贵入箱 swaps to red 1200.
+    safeBox=[
+      {name:'天工机关核心',price:700,rarity:3},
+      {name:'青霜玉佩',price:140,rarity:1},
+      {name:'松烟墨',price:55,rarity:0}
+    ];
+    bag=[{name:'云岚传国玉玺',price:1200,rarity:4}];
+    safeDock($('safeSection'),false);
+    const bestBtn=$('safeSection').children[0].children[2];
+    const btnLabel=bestBtn.textContent;
+    const btnEnabledBefore=!bestBtn.disabled;
+    bestBtn.onclick();
+    safeDock($('safeSection'),false);
+    const btnDisabledAfter=$('safeSection').children[0].children[2].disabled;
+    const case9B={
+      btnLabel,btnEnabledBefore,btnDisabledAfter,
+      safe:safeBox.map(x=>[x.name,x.price]),
+      bagPrices:bag.map(x=>x.price).sort((a,b)=>b-a)
+    };
+
+    // Scenario 2: 6-cell box with gold 500, purple 400, blue 200 chooses purple+blue (600 > 500).
+    hideout.safeLv=2;
+    safeBox=[];
+    bag=[
+      {name:'镇山虎符印',price:500,rarity:3},
+      {name:'凤鸣冰弦琴',price:400,rarity:2},
+      {name:'寒江钓雪图',price:200,rarity:1}
+    ];
+    const pb6FromBag=protectBest();
+    const pb6Repeat=protectBest();
+    const case6A={
+      ok:pb6FromBag,repeat:pb6Repeat,
+      safe:safeBox.map(x=>[x.name,x.price]),
+      bag:bag.map(x=>[x.name,x.price]),
+      used:safeUsedCells(),safeVal:safeTotal()
+    };
+
+    // Also replaces pre-existing gold 500 in safeBox with purple 400 + blue 200 from bag.
+    safeBox=[{name:'镇山虎符印',price:500,rarity:3}];
+    bag=[
+      {name:'凤鸣冰弦琴',price:400,rarity:2},
+      {name:'寒江钓雪图',price:200,rarity:1}
+    ];
+    const pb6Swap=protectBest();
+    const case6B={
+      ok:pb6Swap,
+      safePrices:safeBox.map(x=>x.price),
+      bagPrices:bag.map(x=>x.price),
+      safeVal:safeTotal()
+    };
+
+    return {case9A,case9B,case6A,case6B};
+  `);
+  assert.deepEqual(res.case9A,{
+    ok:true,repeat:false,
+    safe:[['云岚传国玉玺',1200]],
+    used:9,safeVal:1200,bagVal:895
+  });
+  assert.deepEqual(res.case9B,{
+    btnLabel:'最贵入箱',
+    btnEnabledBefore:true,
+    btnDisabledAfter:true,
+    safe:[['云岚传国玉玺',1200]],
+    bagPrices:[700,140,55]
+  });
+  assert.deepEqual(res.case6A,{
+    ok:true,repeat:false,
+    safe:[['凤鸣冰弦琴',400],['寒江钓雪图',200]],
+    bag:[['镇山虎符印',500]],
+    used:6,safeVal:600
+  });
+  assert.deepEqual(res.case6B,{
+    ok:true,
+    safePrices:[400,200],
+    bagPrices:[500],
+    safeVal:600
+  });
+});
+
+test('hideout black market upgrades safeLv 0->1->2->3 at 600/1400/2800, persists luoxia-hideout-1, and rejects fourth upgrade',()=>{
+  const storage={};
+  const res=run(`
+    bank=6000;
+    marketTab='gear';
+    openMarket();
+    const safeCard=()=>$('marketBody').children[0];
+    const safeBtn=()=>safeCard().children[2].children[0];
+    const snap=()=>({
+      lv:hideout.safeLv,
+      cap:safeCap(),
+      grid:safeGrid(),
+      bank,
+      btnText:safeBtn().textContent,
+      btnDisabled:safeBtn().disabled,
+      persistedLv:JSON.parse(localStorage.getItem(HIDEOUT_KEY)||'{}').safeLv
+    });
+
+    const initial={
+      costs:[...HIDE_SAFE_COST],
+      lv:hideout.safeLv,
+      cap:safeCap(),
+      grid:safeGrid(),
+      title:safeCard().children[0].textContent,
+      desc:safeCard().children[1].textContent,
+      btnText:safeBtn().textContent,
+      btnDisabled:safeBtn().disabled
+    };
+
+    safeBtn().onclick();
+    const step1=snap();
+
+    safeBtn().onclick();
+    const step2=snap();
+
+    safeBtn().onclick();
+    const step3=snap();
+
+    const fourthDirect=buyHideout('safe');
+    const afterFourth=snap();
+
+    return {initial,step1,step2,step3,fourthDirect,afterFourth};
+  `,{storage});
+
+  assert.deepEqual(res.initial.costs,[600,1400,2800]);
+  assert.equal(res.initial.lv,0);
+  assert.equal(res.initial.cap,2);
+  assert.deepEqual(res.initial.grid,[2,1]);
+  assert.equal(res.initial.title,'安全箱扩容');
+  assert.match(res.initial.desc,/2 → 4 → 6 → 9 格/);
+  assert.equal(res.initial.btnText,'升级 · 600 两');
+  assert.equal(res.initial.btnDisabled,false);
+
+  assert.deepEqual(res.step1,{
+    lv:1,cap:4,grid:[2,2],bank:5400,
+    btnText:'升级 · 1400 两',btnDisabled:false,persistedLv:1
+  });
+  assert.deepEqual(res.step2,{
+    lv:2,cap:6,grid:[3,2],bank:4000,
+    btnText:'升级 · 2800 两',btnDisabled:false,persistedLv:2
+  });
+  assert.deepEqual(res.step3,{
+    lv:3,cap:9,grid:[3,3],bank:1200,
+    btnText:'已满级',btnDisabled:true,persistedLv:3
+  });
+  assert.equal(res.fourthDirect,false);
+  assert.deepEqual(res.afterFourth,{
+    lv:3,cap:9,grid:[3,3],bank:1200,
+    btnText:'已满级',btnDisabled:true,persistedLv:3
+  });
+
+  assert.equal(Object.hasOwn(storage,'luoxia-hideout-1'),true);
+  assert.equal(JSON.parse(storage['luoxia-hideout-1']).safeLv,3);
+
+  const reloaded=run(`return {lv:hideout.safeLv,cap:safeCap(),grid:safeGrid(),bank,fourthAgain:buyHideout('safe')}`,{storage});
+  assert.deepEqual(reloaded,{lv:3,cap:9,grid:[3,3],bank:1200,fourthAgain:false});
 });
