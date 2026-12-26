@@ -3078,3 +3078,836 @@ test('KeyY and entry buttons toggle market, Escape closes only market, KeyB open
   ]);
   assert.equal(res.hudModelHidden,true);
 });
+
+// ================= R2 Regression Tests =================
+
+test('R2: airdrop auto-triggers at AIRDROP_TIME, spawnAirdrop(0/1/2) places chest/guards, zoneBanner updates, and clearHunt/depart reset',()=>{
+  const res=run(`
+    const stub2d=g=>Object.assign(g,{
+      fillRect(){},strokeRect(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},scale(){},
+      beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},rect(){},fill(){},stroke(){},
+      fillText(){},strokeText(){},setLineDash(){}
+    });
+    stub2d(ctx);relief={};
+    const mapCtx=stub2d({});$('map').getContext=()=>mapCtx;
+
+    // Auto-trigger boundary around AIRDROP_TIME (45s) in raid mode.
+    depart();start();enemies=[];convoyDone=true;
+    clock=AIRDROP_TIME-0.5;
+    sim(0.2);
+    const before45={airdrop,airdropDone};
+    sim(0.5);
+    const after45={hasAirdrop:!!airdrop,airdropDone,isAirdropChest:!!airdrop?.chest?.airdrop};
+
+    // clearHunt() resets all R2 event states cleanly.
+    convoy={lead:{hp:10}};convoyDone=true;convoyKills=2;
+    chargeFollow={m:0,left:0.5};starFX.push({kind:'counterStar',x:0,z:0,life:0.3,maxLife:0.4});
+    clearHunt();
+    const afterClear={
+      airdrop,airdropDone,convoy,convoyDone,convoyKills,zoneBannerDur,
+      chargeFollow,starFXLen:starFX.length
+    };
+
+    // Deterministic spawnAirdrop(0/1/2) lands in each high-value zone with 2 airdropGuard elites.
+    const spots=[];
+    for(let idx=0;idx<3;idx++){
+      depart();start();enemies=[];
+      const ad=spawnAirdrop(idx);
+      const b=$('zoneBanner');
+      spots.push({
+        idx,
+        spotName:ad.spot.name,
+        expectedName:AIRDROP_SPOTS[idx].name,
+        posMatch:ad.chest.x===ad.spot.x&&ad.chest.z===ad.spot.z,
+        zoneId:ad.chest.zone?.id,
+        expectedZoneId:ad.spot.zoneId,
+        chestAtEnd:chests.at(-1)===ad.chest,
+        guardCount:ad.guards.length,
+        guardsFlagged:ad.guards.every(g=>g.airdropGuard===true&&enemies.includes(g)),
+        bannerHasName:b.textContent.includes(ad.spot.name),
+        bannerTier:b.dataset.tier,
+        bannerDur:zoneBannerDur,
+        bannerTime:zoneBanner
+      });
+    }
+
+    // zoneBanner opacity stays within [0, 1] across start, mid-display, fade-out, and hides at 0.
+    depart();start();enemies=[];
+    spawnAirdrop(0);
+    hud(false);
+    const opStart={hidden:$('zoneBanner').hidden,opacity:+$('zoneBanner').style.opacity};
+    zoneBanner=2.0;hud(false);
+    const opMid={hidden:$('zoneBanner').hidden,opacity:+$('zoneBanner').style.opacity};
+    zoneBanner=0.25;hud(false);
+    const opFade={hidden:$('zoneBanner').hidden,opacity:+$('zoneBanner').style.opacity};
+    zoneBanner=0;hud(false);
+    const opEnd={hidden:$('zoneBanner').hidden};
+
+    // depart() resets airdrop and airdropDone; training() dojo blocks spawnAirdrop.
+    depart();
+    const afterDepart={airdrop,airdropDone};
+    training();
+    const dojoAirdrop=spawnAirdrop(0);
+
+    return {airdropTime:AIRDROP_TIME,before45,after45,afterClear,spots,opStart,opMid,opFade,opEnd,afterDepart,dojoAirdrop};
+  `);
+  assert.equal(res.airdropTime,45);
+  assert.deepEqual(res.before45,{airdrop:null,airdropDone:false});
+  assert.deepEqual(res.after45,{hasAirdrop:true,airdropDone:true,isAirdropChest:true});
+  assert.deepEqual(res.afterClear,{
+    airdrop:null,airdropDone:false,convoy:null,convoyDone:false,convoyKills:0,
+    zoneBannerDur:2.8,chargeFollow:null,starFXLen:0
+  });
+  assert.equal(res.spots.length,3);
+  for(const s of res.spots){
+    assert.equal(s.spotName,s.expectedName);
+    assert.equal(s.posMatch,true);
+    assert.equal(s.zoneId,s.expectedZoneId);
+    assert.equal(s.chestAtEnd,true);
+    assert.equal(s.guardCount,2);
+    assert.equal(s.guardsFlagged,true);
+    assert.equal(s.bannerHasName,true);
+    assert.equal(s.bannerTier,'airdrop');
+    assert.equal(s.bannerDur,3.8);
+    assert.equal(s.bannerTime,3.8);
+  }
+  assert.equal(res.opStart.hidden,false);
+  assert.ok(res.opStart.opacity>=0&&res.opStart.opacity<=1);
+  assert.equal(res.opMid.hidden,false);
+  assert.equal(res.opMid.opacity,1);
+  assert.equal(res.opFade.hidden,false);
+  assert.equal(res.opFade.opacity,0.5);
+  assert.equal(res.opEnd.hidden,true);
+  assert.deepEqual(res.afterDepart,{airdrop:null,airdropDone:false});
+  assert.equal(res.dojoAirdrop,null);
+});
+
+test('R2: airdrop chest metadata, high-value populateChest guarantees, and autoLoot/interactiveLoot/safeBox/codex compatibility',()=>{
+  const res=run(`
+    const allLootNames=LOOT_ITEMS.flat().map(x=>x[0]);
+    const nameSet=new Set(allLootNames);
+    depart();start();enemies=[];
+    const ad=spawnAirdrop(0);
+    const c=ad.chest;
+    const meta={
+      grade:chestGrade(c),
+      name:chestName(c),
+      artKind:chestArtKind(c),
+      label:useLabel(c),
+      lootPoolCount:allLootNames.length
+    };
+
+    // Repeated populateChest checks on airdrop chest.
+    const rolls=[];
+    for(let k=0;k<12;k++){
+      populateChest(c);
+      rolls.push({
+        len:c.items.length,
+        r0:c.items[0].rarity,
+        r1:c.items[1].rarity,
+        r2:c.items[2].rarity,
+        r3:c.items[3].rarity,
+        meds:c.meds,
+        spools:c.spools,
+        plates:c.plates,
+        armor:c.armor,
+        hasValidJade:!!c.jade&&SOULJADES.some(j=>j.id===c.jade),
+        allKnown:c.items.every(it=>nameSet.has(it.name))
+      });
+    }
+
+    // Headless autoLoot compatibility.
+    interactiveLoot=false;
+    bag=[];safeBox=[];equippedJades=[];jadeBag=[];
+    const cAuto=spawnAirdrop(1).chest;
+    populateChest(cAuto);
+    autoLoot(cAuto);
+    const afterAuto={
+      bagLen:bag.length,
+      bagNameValid:nameSet.has(bag[0]?.name),
+      jadeEquipped:equippedJades.length,
+      used:cAuto.used,
+      chestJadeLeft:cAuto.jade
+    };
+
+    // Interactive openLoot + takeToSafe + takeAll + codex recording compatibility.
+    interactiveLoot=true;
+    depart();start();enemies=[];
+    bag=[];safeBox=[];equippedJades=[];jadeBag=[];
+    codex=codexBlank();lastNewCodex=[];
+    const cInt=spawnAirdrop(2).chest;
+    populateChest(cInt);
+    cInt.items[0].shown=true;
+    openLoot(cInt);
+    const tookSafe=takeToSafe(0);
+    takeAll();
+    const haulItems=bag.concat(safeBox);
+    recordCodex(haulItems,haulTotal());
+    const stats=codexStats();
+    const afterInteractive={
+      tookSafe,
+      safeLen:safeBox.length,
+      safeRarity:safeBox[0]?.rarity,
+      bagLen:bag.length,
+      armorTier:p.armorTier,
+      jadeObtained:equippedJades.length+jadeBag.length,
+      allInCodex:haulItems.every(it=>codex.items[it.name]?.count>=1),
+      redUnlocked:stats.redUnlocked,
+      unlocked:stats.unlocked
+    };
+
+    return {meta,rolls,afterAuto,afterInteractive};
+  `);
+  assert.equal(res.meta.grade,4);
+  assert.equal(res.meta.name,'天降秘匣');
+  assert.equal(res.meta.artKind,'dragon');
+  assert.ok(res.meta.label.includes('启封天降秘匣'));
+  assert.ok(res.meta.label.includes('1.2'));
+  assert.equal(res.meta.lootPoolCount,29);
+  for(const r of res.rolls){
+    assert.equal(r.len,4);
+    assert.equal(r.r0,4);
+    assert.ok(r.r1>=3,'r1 '+r.r1);
+    assert.ok(r.r2>=2,'r2 '+r.r2);
+    assert.ok(r.r3>=2,'r3 '+r.r3);
+    assert.equal(r.meds,1);
+    assert.equal(r.spools,2);
+    assert.equal(r.plates,2);
+    assert.equal(r.armor,4);
+    assert.equal(r.hasValidJade,true);
+    assert.equal(r.allKnown,true);
+  }
+  assert.deepEqual(res.afterAuto,{
+    bagLen:1,bagNameValid:true,jadeEquipped:1,used:true,chestJadeLeft:null
+  });
+  assert.equal(res.afterInteractive.tookSafe,true);
+  assert.equal(res.afterInteractive.safeLen,1);
+  assert.equal(res.afterInteractive.safeRarity,4);
+  assert.equal(res.afterInteractive.bagLen,3);
+  assert.equal(res.afterInteractive.armorTier,4);
+  assert.ok(res.afterInteractive.jadeObtained>=1);
+  assert.equal(res.afterInteractive.allInCodex,true);
+  assert.ok(res.afterInteractive.redUnlocked>=1);
+  assert.ok(res.afterInteractive.unlocked>=1);
+});
+
+test('R2: miniMap and paintMap render airdrop and convoy markers under minimal Canvas stub contract',()=>{
+  const res=run(`
+    depart();start();relief={};tacticalBase={};yaw=0.7;route=null;seals=[];
+    const ad=spawnAirdrop(0);
+    const cv=spawnConvoy(0);
+
+    const makeMinimalMiniStub=()=>{
+      const rots=[],fills=[],strokes=[];
+      let arcs=0;
+      const g={
+        save(){},restore(){},fillRect(){},translate(){},drawImage(){},beginPath(){},
+        arc(){arcs++},stroke(){strokes.push(this.strokeStyle)},moveTo(){},lineTo(){},
+        closePath(){},setLineDash(){},rect(){},fillText(){},
+        rotate(a){rots.push(a)},fill(){fills.push(this.fillStyle)}
+      };
+      return {g,rots,fills,strokes,getArcs:()=>arcs};
+    };
+
+    // 1) With full chests list intact: first and last rotate remain -yaw.
+    const m1=makeMinimalMiniStub();
+    miniMap(m1.g);
+
+    // 2) With chests cleared (keeping airdrop.chest and convoy.lead active): zero extra rotates from R2 markers.
+    chests=[];
+    const m2=makeMinimalMiniStub();
+    miniMap(m2.g);
+
+    // 3) paintMap(m, true) & paintMap(m, false) with rich stub and live convoy + airdrop.
+    const makeMapStub=()=>{
+      const texts=[],fills=[],strokes=[];
+      let arcs=0;
+      const m={
+        canvas:{width:640,height:640},
+        save(){},restore(){},scale(){},translate(){},rotate(){},drawImage(){},
+        fillRect(){fills.push(this.fillStyle)},strokeRect(){},
+        beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){arcs++},clip(){},
+        setLineDash(){},fill(){fills.push(this.fillStyle)},stroke(){strokes.push(this.strokeStyle)},
+        fillText(t){texts.push(String(t))},strokeText(){}
+      };
+      return {m,texts,fills,strokes,getArcs:()=>arcs};
+    };
+
+    const bigLive=makeMapStub();
+    paintMap(bigLive.m,true);
+    const smallLive=makeMapStub();
+    paintMap(smallLive.m,false);
+
+    // 4) Defeat convoy lead -> drops 押镖密匣; paintMap(m, true) switches label to 押镖密匣.
+    damage(cv.lead,999);
+    const bigAfterKill=makeMapStub();
+    paintMap(bigAfterKill.m,true);
+
+    // 5) Bare minimal paintMap stub (only save/restore/fillRect) must not throw.
+    const bare={save(){},restore(){},fillRect(){}};
+    paintMap(bare,true);
+    paintMap(bare,false);
+
+    return {
+      m1Rots:[m1.rots[0],m1.rots.at(-1)],
+      m2Rots:m2.rots,
+      m2HasAirdrop:m2.fills.includes('#ff5a36')&&m2.fills.includes('#fde047')&&m2.strokes.includes('#ff5a36'),
+      m2HasConvoy:m2.fills.includes('#fbbf24')&&m2.strokes.includes('#fbbf2488')&&m2.strokes.includes('#fff7cc'),
+      m2Arcs:m2.getArcs(),
+      bigLiveHasAirdrop:bigLive.texts.some(t=>t.includes('天降秘匣')&&t.includes('藏锋秘藏殿')),
+      bigLiveHasConvoy:bigLive.texts.includes('秘宝镖队'),
+      smallLiveHasMarkers:smallLive.fills.includes('#ff5a36')&&smallLive.fills.includes('#fbbf24')&&smallLive.getArcs()>0,
+      bigAfterHasChest:bigAfterKill.texts.includes('押镖密匣'),
+      bigAfterNoConvoy:bigAfterKill.texts.includes('秘宝镖队')
+    };
+  `);
+  assert.deepEqual(res.m1Rots,[-0.7,-0.7]);
+  assert.deepEqual(res.m2Rots,[-0.7,-0.7]);
+  assert.equal(res.m2HasAirdrop,true);
+  assert.equal(res.m2HasConvoy,true);
+  assert.ok(res.m2Arcs>0);
+  assert.equal(res.bigLiveHasAirdrop,true);
+  assert.equal(res.bigLiveHasConvoy,true);
+  assert.equal(res.smallLiveHasMarkers,true);
+  assert.equal(res.bigAfterHasChest,true);
+  assert.equal(res.bigAfterNoConvoy,false);
+});
+
+test('R2: convoy auto-triggers at CONVOY_TIME, spawnConvoy(0) preserves enemies[0..11], patrols waypoints, and escorts follow lead',()=>{
+  const res=run(`
+    // Auto-trigger at CONVOY_TIME (18s).
+    depart();start();enemies=[];airdropDone=true;
+    clock=CONVOY_TIME-0.5;
+    sim(0.2);
+    const before18={convoy,convoyDone};
+    sim(0.5);
+    const after18={hasConvoy:!!convoy,convoyDone,leadFlag:!!convoy?.lead?.convoyLead};
+
+    // spawnConvoy(0) appends at end of enemies without disturbing enemies[0..11].
+    depart();start();airdropDone=true;
+    const orig12=enemies.slice(0,12);
+    const prevLen=enemies.length;
+    const cv=spawnConvoy(0);
+    const preserved12=orig12.every((e,i)=>enemies[i]===e);
+    const bossIndexOk=enemies[11].boss===true;
+    const appendedOk=enemies.length===prevLen+3&&enemies[prevLen]===cv.lead&&
+      enemies[prevLen+1]===cv.escorts[0]&&enemies[prevLen+2]===cv.escorts[1];
+    const rolesOk=cv.lead.convoyLead===true&&cv.lead.convoyRole==='lead'&&
+      cv.escorts.length===2&&cv.escorts.every(e=>e.convoyRole==='escort'&&e.convoyLead===false);
+
+    // Patrol along CONVOY_WAYPOINTS when player is far away; escorts' home follows lead.
+    p.x=-45;p.z=45;
+    const startPos={x:cv.lead.x,z:cv.lead.z};
+    const startWp=cv.lead.convoyWp;
+    sim(1.0);
+    const movedDist=dist(cv.lead,startPos);
+    const patrolling=cv.lead.convoyPatrol===true;
+    const escortsTrackHome=cv.escorts.every(e=>
+      Math.abs(e.home.x-(cv.lead.x+e.escortOff[0]))<1e-6&&
+      Math.abs(e.home.z-(cv.lead.z+e.escortOff[1]))<1e-6
+    );
+
+    // Continue patrolling until lead reaches waypoint 1 and switches to waypoint 2.
+    let switched=false;
+    for(let i=0;i<30;i++){
+      sim(0.5);
+      if(cv.lead.convoyWp!==startWp){switched=true;break}
+    }
+    const nextWp=cv.lead.convoyWp;
+
+    return {
+      convoyTime:CONVOY_TIME,before18,after18,preserved12,bossIndexOk,appendedOk,rolesOk,
+      startWp,movedDist,patrolling,escortsTrackHome,switched,nextWp
+    };
+  `);
+  assert.equal(res.convoyTime,18);
+  assert.deepEqual(res.before18,{convoy:null,convoyDone:false});
+  assert.deepEqual(res.after18,{hasConvoy:true,convoyDone:true,leadFlag:true});
+  assert.equal(res.preserved12,true);
+  assert.equal(res.bossIndexOk,true);
+  assert.equal(res.appendedOk,true);
+  assert.equal(res.rolesOk,true);
+  assert.equal(res.startWp,1);
+  assert.ok(res.movedDist>1.5,'movedDist '+res.movedDist);
+  assert.equal(res.patrolling,true);
+  assert.equal(res.escortsTrackHome,true);
+  assert.equal(res.switched,true);
+  assert.equal(res.nextWp,2);
+});
+
+test('R2: pullLever isolates convoy/airdrop guards, and killing convoy lead drops 押镖密匣 with CONVOY_BOUNTY',()=>{
+  const res=run(`
+    const nameSet=new Set(LOOT_ITEMS.flat().map(x=>x[0]));
+    depart();start();
+    const ad=spawnAirdrop(0);
+    const cv=spawnConvoy(0);
+
+    // Move all default enemies far away except enemies[0] (regular non-boss guard).
+    for(let i=1;i<enemies.length;i++){
+      const e=enemies[i];
+      if(!e.convoyRole&&!e.airdropGuard){e.x=-90;e.z=-90;e.home={x:-90,z:-90}}
+    }
+    const normalGuard=enemies[0];
+    const placeNearSwitch=(e,ox,oz)=>{e.x=LEVER_SWITCH.x+ox;e.z=LEVER_SWITCH.z+oz;e.home={x:e.x,z:e.z}};
+    placeNearSwitch(cv.lead,1,0);
+    placeNearSwitch(cv.escorts[0],2,0);
+    placeNearSwitch(ad.guards[0],0,2);
+    placeNearSwitch(normalGuard,-2,0);
+
+    const snap=e=>({x:e.home.x,z:e.home.z});
+    const leadHome0=snap(cv.lead),escHome0=snap(cv.escorts[0]),adHome0=snap(ad.guards[0]);
+    pullLever();
+    const isolation={
+      leadUnchanged:cv.lead.home.x===leadHome0.x&&cv.lead.home.z===leadHome0.z,
+      escortUnchanged:cv.escorts[0].home.x===escHome0.x&&cv.escorts[0].home.z===escHome0.z,
+      airdropGuardUnchanged:ad.guards[0].home.x===adHome0.x&&ad.guards[0].home.z===adHome0.z,
+      normalPulledToExit:dist(normalGuard.home,LEVER_EXIT)<6
+    };
+
+    // Defeat convoy lead -> drops 押镖密匣 at lead's position + adds CONVOY_BOUNTY (260).
+    kills=0;convoyKills=0;
+    const chestsBefore=chests.length;
+    const prizeBefore=prize();
+    const leadPos={x:cv.lead.x,z:cv.lead.z};
+    damage(cv.lead,999);
+    const cc=chests.at(-1);
+    const prizeDelta=prize()-prizeBefore;
+
+    // Repeated dropConvoyChest is idempotent.
+    dropConvoyChest(cv.lead);
+    const idempotent=chests.length===chestsBefore+1&&convoyKills===1;
+
+    const chestMeta={
+      appended:chests.length===chestsBefore+1,
+      atLeadPos:cc.x===cv.lead.x&&cc.z===cv.lead.z&&dist(cc,leadPos)<1.2,
+      convoyChest:cc.convoyChest===true,
+      grade:chestGrade(cc),
+      name:chestName(cc),
+      artKind:chestArtKind(cc),
+      linkedToConvoy:cv.chest===cc&&cv.alive===false,
+      convoyKills,
+      prizeDelta
+    };
+
+    const rolls=[];
+    for(let k=0;k<10;k++){
+      populateChest(cc);
+      rolls.push({
+        len:cc.items.length,
+        r0:cc.items[0].rarity,
+        r1:cc.items[1].rarity,
+        r2:cc.items[2].rarity,
+        meds:cc.meds,
+        spools:cc.spools,
+        plates:cc.plates,
+        armorOk:cc.armor===3||cc.armor===4,
+        allKnown:cc.items.every(it=>nameSet.has(it.name))
+      });
+    }
+
+    return {bounty:CONVOY_BOUNTY,isolation,chestMeta,idempotent,rolls};
+  `);
+  assert.equal(res.bounty,260);
+  assert.deepEqual(res.isolation,{
+    leadUnchanged:true,escortUnchanged:true,airdropGuardUnchanged:true,normalPulledToExit:true
+  });
+  assert.deepEqual(res.chestMeta,{
+    appended:true,atLeadPos:true,convoyChest:true,grade:3,name:'押镖密匣',
+    artKind:'gilded',linkedToConvoy:true,convoyKills:1,prizeDelta:260
+  });
+  assert.equal(res.idempotent,true);
+  for(const r of res.rolls){
+    assert.equal(r.len,3);
+    assert.ok(r.r0>=3,'r0 '+r.r0);
+    assert.ok(r.r1>=2,'r1 '+r.r1);
+    assert.ok(r.r2>=2,'r2 '+r.r2);
+    assert.equal(r.meds,1);
+    assert.equal(r.spools,2);
+    assert.equal(r.plates,1);
+    assert.equal(r.armorOk,true);
+    assert.equal(r.allKnown,true);
+  }
+});
+
+test('R2: hitstop clamps to [0.04, 0.09], takes max without accumulating, and advanceCombat drains freeze safely',()=>{
+  const res=run(`
+    start();enemies=[];
+    freeze=0;kick=0;
+    hitstop(0.02,0.05);
+    const lowClamp=[freeze,kick];
+    hitstop(0.06,0.12);
+    const midSet=[freeze,kick];
+    hitstop(0.05,0.08);
+    const maxNoAccum=[freeze,kick];
+    hitstop(0.5,0.2);
+    const highClamp=[freeze,kick];
+    hitstop(0.08,0.5);
+    const kickClamp=[freeze,kick];
+    hitstop(0,0);hitstop(-1,-1);hitstop(NaN,NaN);
+    const invalidSafe=[freeze,kick];
+
+    // advanceCombat drains freeze=0.08 before advancing clock, without stalling.
+    combatStamp=null;advanceCombat(0);
+    freeze=0.08;tempo=0;const c0=clock;
+    advanceCombat(50);
+    const midFreeze=[+freeze.toFixed(6),+(clock-c0).toFixed(6)];
+    advanceCombat(120);
+    const afterFreeze=[+freeze.toFixed(6),+(clock-c0).toFixed(6)];
+
+    // External freeze=0.1 keeps existing semantics intact.
+    combatStamp=null;advanceCombat(0);
+    freeze=0.1;tempo=0;const c1=clock;
+    advanceCombat(100);
+    const extMid=[+freeze.toFixed(6),+(clock-c1).toFixed(6)];
+    advanceCombat(200);
+    const extAfter=[+freeze.toFixed(6),+(clock-c1).toFixed(6)];
+
+    // Safety clamps for runaway / NaN freeze values inside advanceCombat.
+    combatStamp=null;advanceCombat(0);
+    freeze=5;tempo=0;const c2=clock;
+    advanceCombat(300);
+    const runawaySafe=[+freeze.toFixed(6),+(clock-c2).toFixed(6)];
+
+    combatStamp=null;advanceCombat(0);
+    freeze=NaN;tempo=0;const c3=clock;
+    advanceCombat(50);
+    const nanSafe=[+freeze.toFixed(6),+(clock-c3).toFixed(6)];
+
+    return {lowClamp,midSet,maxNoAccum,highClamp,kickClamp,invalidSafe,midFreeze,afterFreeze,extMid,extAfter,runawaySafe,nanSafe};
+  `);
+  assert.deepEqual(res.lowClamp,[0.04,0.05]);
+  assert.deepEqual(res.midSet,[0.06,0.12]);
+  assert.deepEqual(res.maxNoAccum,[0.06,0.12]);
+  assert.deepEqual(res.highClamp,[0.09,0.2]);
+  assert.deepEqual(res.kickClamp,[0.09,0.24]);
+  assert.deepEqual(res.invalidSafe,[0.09,0.24]);
+  assert.ok(Math.abs(res.midFreeze[0]-0.03)<1e-3,'midFreeze '+res.midFreeze);
+  assert.equal(res.midFreeze[1],0);
+  assert.equal(res.afterFreeze[0],0);
+  assert.ok(Math.abs(res.afterFreeze[1]-0.04)<1e-3,'afterFreeze '+res.afterFreeze);
+  assert.equal(res.extMid[0],0);
+  assert.equal(res.extMid[1],0);
+  assert.equal(res.extAfter[0],0);
+  assert.ok(Math.abs(res.extAfter[1]-0.1)<1e-3,'extAfter '+res.extAfter);
+  assert.equal(res.runawaySafe[0],0);
+  assert.ok(Math.abs(res.runawaySafe[1]-0.05)<1e-3,'runawaySafe '+res.runawaySafe);
+  assert.equal(res.nanSafe[0],0);
+  assert.ok(Math.abs(res.nanSafe[1]-0.05)<1e-3,'nanSafe '+res.nanSafe);
+});
+
+test('R2: blue focus hit, red counter, and finisher strike trigger hitstop freeze in [0.04, 0.09] and kick',()=>{
+  const res=run(`
+    depart();start();equip(0);
+    p.x=0;p.z=19;p.dir=PI;
+    const e=actor(0,17,0,400);e.home={x:0,z:17};e.cool=10;
+    enemies=[e];
+
+    // 1) Blue focus charged hit via real charge input.
+    down('KeyK');sim(0.75);
+    freeze=0;kick=0;
+    up('KeyK');
+    let focusFreeze=0,focusKick=0;
+    for(let i=0;i<180;i++){
+      tick(1/120);
+      if(e.hp<400){focusFreeze=freeze;focusKick=kick;break}
+    }
+
+    // 2) Red counter success.
+    freeze=0;kick=0;e.hp=400;
+    triggerCounter(e);
+    const counterHitstop=[freeze,kick];
+
+    // 3) Finisher non-last and final hit.
+    freeze=0;kick=0;e.hp=400;
+    finisherStrike({target:e,art:finisherArts[0]},0);
+    const finMid=[freeze,kick];
+
+    freeze=0;kick=0;e.hp=400;
+    finisherStrike({target:e,art:finisherArts[0]},1);
+    const finFinal=[freeze,kick];
+
+    // 4) pause('won') clears freeze, kick, and chargeFollow cleanly.
+    chargeFollow={m:0,left:0.5};
+    pause('won');
+    const afterResult=[freeze,kick,chargeFollow];
+
+    return {focusFreeze,focusKick,counterHitstop,finMid,finFinal,afterResult};
+  `);
+  assert.ok(res.focusFreeze>=0.04&&res.focusFreeze<=0.09,'focusFreeze '+res.focusFreeze);
+  assert.ok(res.focusKick>=0.12,'focusKick '+res.focusKick);
+  assert.equal(res.counterHitstop[0],0.09);
+  assert.ok(res.counterHitstop[1]>=0.18);
+  assert.ok(res.finMid[0]>=0.05&&res.finMid[0]<=0.09,'finMid '+res.finMid[0]);
+  assert.ok(res.finMid[1]>=0.11);
+  assert.ok(res.finFinal[0]>=0.088&&res.finFinal[0]<=0.09,'finFinal '+res.finFinal[0]);
+  assert.ok(res.finFinal[1]>=0.2);
+  assert.deepEqual(res.afterResult,[0,0,null]);
+});
+
+test('R2: arts keeps 18 entries, followupArts has 3 finite moves, and all three weapons trigger charged followup on KeyJ and expire cleanly',()=>{
+  const res=run(`
+    const artsCount=arts.flat().length;
+    const followCount=followupArts.length;
+    const followNames=followupArts.map(a=>a.name);
+    const posesFinite=followupArts.every(a=>Array.from({length:21},(_,i)=>{
+      const pose=strokePose(a,i/20);
+      return [...pose.grip,...pose.left,...pose.axis,pose.twist,pose.hop,pose.lean];
+    }).flat().every(Number.isFinite));
+
+    const weapons=[];
+    for(let m=0;m<3;m++){
+      depart();start();equip(m);equippedJades=[];forge=0;ultTime=0;swiftTimer=0;
+      p.x=0;p.z=19;p.dir=PI;
+      const e=actor(0,17.2,0,500);e.home={x:0,z:17.2};e.cool=10;
+      enemies=[e];
+
+      // Release blue focus charge and wait until recovery ends while chargeFollow is open.
+      down('KeyK');sim(0.75);up('KeyK');
+      for(let i=0;i<240&&(pending||p.cd>0);i++)tick(1/120);
+      const readyBefore=canChargeFollowup()&&chargeFollow?.m===m&&chargeFollow?.left>0;
+      techniqueHUD(true,false);
+      const hudHasName=$('nextArt').textContent.includes('派生就绪')&&$('nextArt').textContent.includes(followupArts[m].name);
+
+      // Position enemy right ahead with active focus windup to test hit, rage, and aftershock poise break.
+      e.x=p.x+sin(p.dir)*2.0;e.z=p.z+cos(p.dir)*2.0;e.home={x:e.x,z:e.z};
+      e.hp=500;e.focus=true;e.wind=1.0;e.stun=0;
+      rage=0;
+      tap('KeyJ');
+      const castFollowup=!!motionCast?.followup;
+      const castName=motionCast?.art?.name;
+      const invOnCast=p.inv;
+      sim(followupArts[m].duration+0.08);
+      const dmgDealt=500-e.hp;
+      const rageGain=rage;
+      const followConsumed=chargeFollow===null;
+      const focusBroken=!e.focus&&e.wind===0;
+
+      // Window expiry test: charge again, let 0.68s window expire, KeyJ returns to normal light attack.
+      e.x=p.x+sin(p.dir)*2.0;e.z=p.z+cos(p.dir)*2.0;e.home={x:e.x,z:e.z};e.hp=500;
+      down('KeyK');sim(0.75);up('KeyK');
+      for(let i=0;i<240&&(pending||p.cd>0);i++)tick(1/120);
+      sim(0.8);
+      const expired=!canChargeFollowup()&&chargeFollow===null;
+      tap('KeyJ');
+      const normalAfterExpiry={name:motionCast?.art?.name,expected:arts[m][0].name,isFollowup:!!motionCast?.followup};
+
+      weapons.push({m,readyBefore,hudHasName,castFollowup,castName,invOnCast,dmgDealt,rageGain,followConsumed,focusBroken,expired,normalAfterExpiry});
+    }
+
+    return {artsCount,followCount,followNames,posesFinite,weapons};
+  `);
+  assert.equal(res.artsCount,18);
+  assert.equal(res.followCount,3);
+  assert.deepEqual(res.followNames,['追月拔刀斩','回马贯虹','裂地余震']);
+  assert.equal(res.posesFinite,true);
+  const expectedNames=['追月拔刀斩','回马贯虹','裂地余震'];
+  const expectedRages=[10,20,10];
+  res.weapons.forEach((w,m)=>{
+    assert.equal(w.readyBefore,true);
+    assert.equal(w.hudHasName,true);
+    assert.equal(w.castFollowup,true);
+    assert.equal(w.castName,expectedNames[m]);
+    assert.ok(w.dmgDealt>0,'dmgDealt '+w.dmgDealt);
+    assert.equal(w.rageGain,expectedRages[m]);
+    assert.equal(w.followConsumed,true);
+    if(m===0)assert.ok(w.invOnCast>=0.22);
+    if(m===2)assert.equal(w.focusBroken,true);
+    assert.equal(w.expired,true);
+    assert.equal(w.normalAfterExpiry.name,w.normalAfterExpiry.expected);
+    assert.equal(w.normalAfterExpiry.isFollowup,false);
+  });
+});
+
+test('R2: charged followup integrates with phoenix and bedrock souljades and clears on weapon switch',()=>{
+  const res=run(`
+    depart();start();equip(1);forge=0;ultTime=0;swiftTimer=0;
+    p.x=0;p.z=19;p.y=0;p.dir=PI;
+    enemies=[];
+
+    // 1) Phoenix fires one piercing wave on hit 0 of followup, never twice on multi-hit followup.
+    const castSpear={art:followupArts[1],dir:PI,level:0.8,origin:{x:p.x,z:p.z},step:0,boosted:false,focus:false,followup:true};
+    equippedJades=[];jadeWaves=[];
+    strike(castSpear,0);
+    const noPhoenixWaves=jadeWaves.length;
+
+    equippedJades=['phoenix'];jadeWaves=[];
+    strike(castSpear,0);
+    const afterHit0={len:jadeWaves.length,dmg:jadeWaves[0]?.dmg};
+    strike(castSpear,1);
+    const afterHit1=jadeWaves.length;
+
+    // 2) Bedrock extends followup reach by 1.15x (weapon 0: 3.85 -> 4.4275; enemy at 4.1m misses without, hits with bedrock).
+    equip(0);p.x=0;p.z=19;p.dir=PI;
+    const farEnemy=actor(0,14.9,0,200);farEnemy.home={x:0,z:14.9};farEnemy.cool=10;
+    enemies=[farEnemy];
+    const castBlade={art:followupArts[0],dir:PI,level:0.8,origin:{x:p.x,z:p.z},step:0,boosted:false,focus:false,followup:true};
+
+    equippedJades=[];rage=0;
+    strike(castBlade,0);
+    const withoutBedrock={hp:farEnemy.hp,rage};
+
+    equippedJades=['bedrock'];rage=0;
+    strike(castBlade,0);
+    const withBedrock={hp:farEnemy.hp,rage};
+
+    // 3) Switching weapon clears chargeFollow.
+    chargeFollow={m:0,left:0.5,maxLeft:0.68,level:0.8,landed:true};
+    equip(2);
+    const clearedOnSwitch=chargeFollow===null;
+
+    return {noPhoenixWaves,afterHit0,afterHit1,withoutBedrock,withBedrock,clearedOnSwitch};
+  `);
+  assert.equal(res.noPhoenixWaves,0);
+  assert.deepEqual(res.afterHit0,{len:1,dmg:Math.round(24+14*0.45)});
+  assert.equal(res.afterHit1,1);
+  assert.deepEqual(res.withoutBedrock,{hp:200,rage:0});
+  assert.ok(res.withBedrock.hp<200);
+  assert.equal(res.withBedrock.rage,10);
+  assert.equal(res.clearedOnSwitch,true);
+});
+
+test('R2: counterStar and execSlash starFX, radial fx bursts, and audio calls stay safe without AudioContext',()=>{
+  const res=run(`
+    depart();start();
+    p.x=0;p.z=19;p.dir=PI;
+    const e=actor(0,17,0,400);e.home={x:0,z:17};e.cool=10;
+    enemies=[e];
+
+    // Direct audio calls without AudioContext must not throw.
+    const noAudioCtx=!window.AudioContext&&!window.webkitAudioContext;
+    counterClang();
+    finisherClang(false);
+    finisherClang(true);
+    airdropHorn();
+
+    // triggerCounter pushes counterStar starFX and 14 gold/red radial fx particles.
+    starFX=[];fx=[];
+    triggerCounter(e);
+    const counterStar=starFX.find(s=>s.kind==='counterStar');
+    const radialFxCount=fx.filter(f=>f.c===0xff3b30||f.c===0xffe484).length;
+
+    // finisherStrike pushes non-final and final execSlash starFX + final golden-red ripple.
+    starFX=[];ripples=[];e.hp=400;
+    finisherStrike({target:e,art:finisherArts[0]},0);
+    const midExec=starFX[0];
+    const ripplesAfterMid=ripples.length;
+
+    finisherStrike({target:e,art:finisherArts[0]},1);
+    const finalExec=starFX[1];
+    const finalRipple=ripples.at(-1);
+
+    // starFX expires cleanly over simulation time.
+    sim(0.6);
+    const starLeftAfterSim=starFX.length;
+
+    return {
+      noAudioCtx,
+      counterStar:{
+        kind:counterStar?.kind,final:counterStar?.final,scale:counterStar?.scale,
+        x:counterStar?.x,z:counterStar?.z,life:counterStar?.life
+      },
+      radialFxCount,
+      midExec:{kind:midExec?.kind,final:midExec?.final,scale:midExec?.scale},
+      ripplesAfterMid,
+      finalExec:{kind:finalExec?.kind,final:finalExec?.final,scale:finalExec?.scale},
+      finalRipple:{motion:finalRipple?.motion,max:finalRipple?.max},
+      starLeftAfterSim
+    };
+  `);
+  assert.equal(res.noAudioCtx,true);
+  assert.deepEqual(res.counterStar,{kind:'counterStar',final:true,scale:2.35,x:0,z:18,life:0.42});
+  assert.ok(res.radialFxCount>=14,'radialFxCount '+res.radialFxCount);
+  assert.deepEqual(res.midExec,{kind:'execSlash',final:false,scale:1.65});
+  assert.equal(res.ripplesAfterMid,0);
+  assert.deepEqual(res.finalExec,{kind:'execSlash',final:true,scale:2.85});
+  assert.deepEqual(res.finalRipple,{motion:'counter',max:3.6});
+  assert.equal(res.starLeftAfterSim,0);
+});
+
+test('R2: software flowFX, trail, and waveFX render safely with active airdrop, convoy, starFX, and followup',()=>{
+  const res=run(`
+    depart();start();
+    spawnAirdrop(0);
+    spawnConvoy(0);
+    starFX=[
+      {kind:'counterStar',x:p.x,y:1.3,z:p.z-1.5,dir:p.dir,life:0.3,maxLife:0.42,scale:2.35,final:true},
+      {kind:'execSlash',x:p.x+1,y:1.3,z:p.z-2,dir:p.dir,life:0.2,maxLife:0.32,scale:1.65,final:false},
+      {kind:'execSlash',x:p.x-1,y:1.3,z:p.z-2,dir:p.dir,life:0.4,maxLife:0.54,scale:2.85,final:true}
+    ];
+    ripples.push({x:p.x,z:p.z-1.5,y:0.08,life:0.2,max:4.25,m:2,dir:p.dir,motion:'aftershock',tint:[0xfff4c2,0xff8c2b,0xffd27a,0xd5481d]});
+
+    cx=p.x;cy=3;cz=p.z+6;si=0;co=1;st=0;ct=1;
+    Z=new Float32Array(W*H);buf=new Uint32Array(W*H);
+
+    let renderedWeapons=0;
+    for(let m=0;m<3;m++){
+      weapon=m;
+      motionCast={art:followupArts[m],dir:p.dir,elapsed:followupArts[m].duration*0.5,followup:true,level:0.8};
+      p.slash=0.25;p.duration=followupArts[m].duration;
+      trail(motionCast);
+      flowFX();
+      renderedWeapons++;
+    }
+    return {renderedWeapons,starCount:starFX.length};
+  `);
+  assert.equal(res.renderedWeapons,3);
+  assert.equal(res.starCount,3);
+});
+
+test('R2: WebGL2 buildDynamicFrameData stays finite and non-empty with active airdrop, convoy, starFX, and followup',()=>{
+  const res=run(`
+    depart();start();
+    spawnAirdrop(0);
+    const cv=spawnConvoy(0);
+    starFX=[
+      {kind:'counterStar',x:p.x,y:1.3,z:p.z-1.5,dir:p.dir,life:0.3,maxLife:0.42,scale:2.35,final:true},
+      {kind:'execSlash',x:p.x+1,y:1.3,z:p.z-2,dir:p.dir,life:0.2,maxLife:0.32,scale:1.65,final:false},
+      {kind:'execSlash',x:p.x-1,y:1.3,z:p.z-2,dir:p.dir,life:0.4,maxLife:0.54,scale:2.85,final:true}
+    ];
+
+    const frames=[];
+    for(let m=0;m<3;m++){
+      weapon=m;
+      motionCast={art:followupArts[m],dir:p.dir,elapsed:followupArts[m].duration*0.5,followup:true,level:0.8};
+      p.slash=0.25;p.duration=followupArts[m].duration;
+      const dyn=window.__glTest.buildDynamicFrameData(false);
+      frames.push({
+        m,
+        solidFinite:window.__glTest.checkFinite(dyn.solidVerts),
+        doubleFinite:window.__glTest.checkFinite(dyn.doubleVerts),
+        vfxFinite:window.__glTest.checkFinite(dyn.vfxVerts),
+        solidCount:dyn.solidCount,
+        doubleCount:dyn.doubleCount,
+        vfxCount:dyn.vfxCount
+      });
+    }
+
+    // Also test after convoy lead is killed and 押镖密匣 is on the ground.
+    damage(cv.lead,999);
+    const postKill=window.__glTest.buildDynamicFrameData(false);
+    return {
+      frames,
+      postKill:{
+        solidFinite:window.__glTest.checkFinite(postKill.solidVerts),
+        doubleFinite:window.__glTest.checkFinite(postKill.doubleVerts),
+        vfxFinite:window.__glTest.checkFinite(postKill.vfxVerts),
+        solidCount:postKill.solidCount,
+        vfxCount:postKill.vfxCount
+      }
+    };
+  `);
+  assert.equal(res.frames.length,3);
+  for(const f of res.frames){
+    assert.equal(f.solidFinite,true);
+    assert.equal(f.doubleFinite,true);
+    assert.equal(f.vfxFinite,true);
+    assert.ok(f.solidCount>0,'solidCount '+f.solidCount);
+    assert.ok(f.doubleCount>0,'doubleCount '+f.doubleCount);
+    assert.ok(f.vfxCount>0,'vfxCount '+f.vfxCount);
+  }
+  assert.equal(res.postKill.solidFinite,true);
+  assert.equal(res.postKill.doubleFinite,true);
+  assert.equal(res.postKill.vfxFinite,true);
+  assert.ok(res.postKill.solidCount>0);
+  assert.ok(res.postKill.vfxCount>0);
+});
