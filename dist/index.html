@@ -1537,6 +1537,67 @@ button{border-radius:1px;background:#091922a6}
         #moveGuide{bottom:168px!important}
         #cmd button{font-size:11px;padding:6px 8px!important}
       }
+      
+      /* R7: slightly tighter header / banner so armor + soul jade rows stay visible */
+      #lootCard{padding:8px;gap:5px}
+      .lootHead{padding:5px 10px}
+      .lootHead>.chestFrame{width:62px;height:62px;min-width:62px;max-width:62px}
+      .lootHead>.chestFrame .chestArt{width:54px;height:54px;max-width:54px;max-height:54px}
+      #redBanner{padding:3px 10px}
+      /* R7: compact loot cards — item art shrunk, row spans collapsed so cards size to content */
+      #lootList{gap:5px;padding:5px;grid-auto-rows:auto}
+      #lootList .lootCell.h2,#lootList .lootCell.h3{grid-row:span 1}
+      #lootList .lootCell{min-height:0;padding:5px 6px;gap:2px}
+      #lootList .lootCell .lootArt,#lootList .lootCell .lootGhost{flex:0 0 auto}
+      #lootList .lootCell .lootBtns button{padding:4px 5px;font-size:12px;line-height:1.3}
+      /* 1×1 white */
+      #lootList .lootCell:not(.w2):not(.w3):not(.scan){min-height:124px}
+      #lootList .lootCell:not(.w2):not(.w3):not(.scan) .lootArt{flex:0 0 46px;height:46px;max-height:46px}
+      #lootList .lootCell:not(.w2):not(.w3) .lootName{font-size:12px}
+      /* 2×1 blue (horizontal) */
+      #lootList .lootCell.w2:not(.h2):not(.scan){min-height:100px;padding:5px 6px}
+      #lootList .lootCell.w2:not(.h2) .lootArt{height:52px;max-height:52px;align-self:center}
+      /* 2×2 purple → compact horizontal layout */
+      #lootList .lootCell.w2.h2:not(.scan){
+        display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:6px;row-gap:2px;
+        min-height:150px;padding:6px 7px
+      }
+      #lootList .lootCell.w2.h2:not(.scan) .lootBadge{grid-area:1/1;justify-self:start}
+      #lootList .lootCell.w2.h2:not(.scan) .lootName{grid-area:2/1;align-self:start;font-size:14px}
+      #lootList .lootCell.w2.h2:not(.scan) .lootPrice{grid-area:4/1;align-self:end}
+      #lootList .lootCell.w2.h2:not(.scan) .lootBtns{grid-area:5/1}
+      #lootList .lootCell.w2.h2:not(.scan) .lootArt{
+        grid-area:1/2/6/3;width:100%;height:82px;max-height:82px;min-height:0;align-self:center;object-fit:contain;margin:0
+      }
+      #lootList .lootCell.w2.h2 .lootDim{top:5px;right:6px}
+      /* 3×2 gold & 3×3 red (horizontal) */
+      #lootList .lootCell.w3{min-height:0;max-height:none}
+      #lootList .lootCell.w3:not(.scan){padding:7px 9px;gap:2px 10px;grid-template-columns:minmax(0,1.1fr) minmax(120px,1fr)}
+      #lootList .lootCell.w3.h2:not(.scan){min-height:128px}
+      #lootList .lootCell.h3:not(.scan){min-height:156px}
+      #lootList .lootCell.w3.h2 .lootArt{height:84px;max-height:84px;align-self:center}
+      #lootList .lootCell.h3 .lootArt{height:114px;max-height:114px;align-self:center}
+      #lootList .lootCell.w3 .lootName{font-size:16px;line-height:1.3}
+      #lootList .lootCell.h3 .lootName{font-size:19px}
+      #lootList .lootCell.w3 .lootPrice{font-size:14px}
+      #lootList .lootCell.w3 .lootBtns{margin-top:3px}
+      #lootList .lootCell.w3 .lootBtns button{padding:5px 4px}
+      #lootList .lootCell.h3 .redInspectBadge{top:6px;left:8px}
+      /* scanning placeholders */
+      #lootList .lootCell.scan{min-height:96px;gap:6px}
+      #lootList .lootCell.scan > .lootGhost{height:52px}
+      #lootList .lootCell.w3.scan > .lootGhost,#lootList .lootCell.w3 .scanWrap{height:72px;width:72px}
+      /* overflow:hidden lets grid rows shrink below content; keep supply/jade rows at their natural height */
+      #lootList > .lootSupply{min-height:50px!important;height:50px;max-height:54px}
+      #lootList > .lootJade{flex:none;min-height:46px;height:auto;padding:6px 10px;gap:8px}
+      #lootList > .lootJade .lootTake{margin-left:auto;padding:5px 10px;border-radius:999px;font-size:12px}
+      #lootList > .lootJade .lootMeta{display:flex;flex-direction:column;gap:1px}
+      #lootList > .lootJade .lootStat{font-size:11px;color:#c5d2d8}
+      #lootList .lootSupply .lootIcon{width:36px;height:36px}
+      @media(max-width:760px){
+        #lootList .lootCell.w2.h2:not(.scan){grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+      }
       </style>
     <script src="./assets/vendor/three-bundle.min.js"></script>
   </head>

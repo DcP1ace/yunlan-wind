@@ -5081,9 +5081,9 @@ test('PBR pipeline: three-bundle.min.js exists within size bounds and index.html
     'three-bundle.min.js script tag must precede the inline <script>');
 });
 
-test('PBR pipeline: service worker uses yunlan-wind-preview-v5 and precaches three-bundle.min.js plus all 19 models',()=>{
+test('PBR pipeline: service worker uses yunlan-wind-preview-v7 and precaches three-bundle.min.js plus all 19 models',()=>{
   const sw=readFileSync(resolve(__dirname,'../dist/sw.js'),'utf8');
-  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v5['"]/);
+  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v7['"]/);
   assert.ok(sw.includes('three-bundle.min.js'),'sw.js must list three-bundle.min.js');
   for(const model of PBR_MODELS){
     assert.match(sw,new RegExp(`['"]${model}['"]|${model}\\.glb`),`sw.js missing model ${model}`);
@@ -5537,4 +5537,871 @@ test('hideout black market upgrades safeLv 0->1->2->3 at 600/1400/2800, persists
 
   const reloaded=run(`return {lv:hideout.safeLv,cap:safeCap(),grid:safeGrid(),bank,fourthAgain:buyHideout('safe')}`,{storage});
   assert.deepEqual(reloaded,{lv:3,cap:9,grid:[3,3],bank:1200,fourthAgain:false});
+});
+
+// ================= R6 4-Pillar Gameplay Overhaul Regression Tests =================
+
+test('R6: actBuf (~0.16s) drains cleanly across dodge/parry cooldowns and early dash, and expires without stale casts',()=>{
+  const res=run(`
+    start();enemies=[];
+
+    // 1. Cooldown <= 0.16s buffers and drains into dodge, parry, and unifiedParry.
+    p.dash=0;p.d=0.10;stamina=100;actBuf=null;
+    act('d');
+    const bufD=[actBuf?.key,actBuf?.left,p.dash];
+    sim(0.12);
+    const firedD=[actBuf,p.dash>0,p.d>0.3];
+
+    p.dash=0;p.q=0.10;p.block=0;actBuf=null;
+    act('q');
+    const bufQ=[actBuf?.key,actBuf?.left,p.block];
+    sim(0.12);
+    const firedQ=[actBuf,p.block>0];
+
+    p.dash=0;p.zc=0.10;p.red=0;actBuf=null;
+    act('z');
+    const bufZ=[actBuf?.key,actBuf?.left,p.red];
+    sim(0.12);
+    const firedZ=[actBuf,p.red>0,p.parryUnified];
+
+    p.dash=0;p.zc=0.10;p.parryUnified=p.red=p.block=0;actBuf=null;
+    act('u_parry');
+    const bufU=[actBuf?.key,actBuf?.left,p.parryUnified];
+    sim(0.12);
+    const firedU=[actBuf,p.parryUnified>0,p.red>0,p.block>0];
+
+    // 2. Early dash (p.dash > 0.085) buffers combat input and triggers upon crossing late-dash threshold (<= 0.085).
+    p.d=p.zc=p.q=p.dash=p.parryUnified=p.red=p.block=0;stamina=100;actBuf=null;
+    tap('ShiftLeft');sim(0.09);
+    act('u_parry');
+    const earlyDashBuf=[actBuf?.key,actBuf?.left,p.dash>0.085,p.parryUnified];
+    sim(0.07);
+    const lateDashDrained=[actBuf,p.dash,p.parryUnified>0,p.red>0,p.block>0];
+
+    // 3. Cooldown > 0.16s is ignored, and an unready buffer expires cleanly after ~0.16s without firing later.
+    p.dash=0;p.d=0.35;actBuf=null;
+    act('d');
+    const ignoredFarCd=actBuf;
+    actBuf={key:'d',left:0.16};p.d=0.45;p.dash=0;stamina=100;
+    sim(0.18);
+    const expiredClean=[actBuf,p.dash];
+    sim(0.32);
+    const noStaleFire=[actBuf,p.dash];
+
+    return {bufD,firedD,bufQ,firedQ,bufZ,firedZ,bufU,firedU,earlyDashBuf,lateDashDrained,ignoredFarCd,expiredClean,noStaleFire};
+  `);
+  assert.deepEqual(res.bufD,['d',0.16,0]);
+  assert.deepEqual(res.firedD,[null,true,true]);
+  assert.deepEqual(res.bufQ,['q',0.16,0]);
+  assert.deepEqual(res.firedQ,[null,true]);
+  assert.deepEqual(res.bufZ,['z',0.16,0]);
+  assert.deepEqual(res.firedZ,[null,true,0]);
+  assert.deepEqual(res.bufU,['u_parry',0.16,0]);
+  assert.deepEqual(res.firedU,[null,true,true,true]);
+  assert.deepEqual(res.earlyDashBuf,['u_parry',0.16,true,0]);
+  assert.deepEqual(res.lateDashDrained,[null,0,true,true,true]);
+  assert.equal(res.ignoredFarCd,null);
+  assert.deepEqual(res.expiredClean,[null,0]);
+  assert.deepEqual(res.noStaleFire,[null,0]);
+});
+
+test('R6: late-dash cancels into parry/unifiedParry, attack recovery cancels into dodge/charge, and finisher guard holds',()=>{
+  const res=run(`
+    start();enemies=[];
+    // 1. Late-dash (p.dash <= 0.085) immediately cancels into parry and unifiedParry.
+    tap('ShiftLeft');sim(0.16);
+    const dashBeforeQ=p.dash;
+    act('q');
+    const lateToParry=[dashBeforeQ>0&&dashBeforeQ<=0.085,p.dash,p.block,actBuf];
+
+    interactiveLoot=true;
+    p.d=p.q=p.zc=p.dash=p.block=p.red=p.parryUnified=0;stamina=100;
+    tap('ShiftLeft');sim(0.16);
+    const dashBeforeU=p.dash;
+    tap('KeyQ');
+    const lateToUnified=[dashBeforeU>0&&dashBeforeU<=0.085,p.dash,p.parryUnified,p.red,p.block,actBuf];
+    interactiveLoot=false;
+
+    // 2. Attack recovery allows charge cancel (both buffered from active frames and direct) and dodge cancel.
+    depart();training();
+    tap('KeyJ');sim(0.10);
+    down('KeyK');
+    const activeNoCancel=[!!pending,!!pending?.recovery,p.cd>0,heavyInput,heldHeavy];
+    sim(0.12);
+    const autoRecCharge=[pending,p.cd,heldHeavy,charge>0];
+    up('KeyK');
+
+    resetDrill();
+    tap('KeyJ');sim(0.22);
+    const inRecCharge=[!!pending?.recovery,p.cd>0];
+    pressHeavy();
+    const directRecCharge=[pending,p.cd,heldHeavy,charge>0];
+    releaseCharge();
+
+    resetDrill();
+    tap('KeyJ');sim(0.22);
+    const inRecDodge=[!!pending?.recovery,p.cd>0];
+    tap('ShiftLeft');
+    const recDodge=[pending,p.dash,p.inv];
+
+    // 3. Finisher invulnerability guard rejects dodge/parry/counter/charge cancels and incoming hits across startup and recovery.
+    depart();start();
+    const e=enemies[0];enemies=[e];
+    e.x=p.x;e.z=p.z-2;e.hp=500;e.exec=2.5;
+    executeFinisher(e);
+    sim(0.05);
+    act('d');act('q');act('z');act('u_parry');
+    unifiedParry();counterStance();pressHeavy();
+    hurt(e,60,true,true);
+    const finGuard=[
+      !!pending?.finisher,p.inv>0,p.dash,p.block,p.red,p.parryUnified,
+      heldHeavy,actBuf,p.hp,hurtFlash
+    ];
+    sim(pending.art.duration*0.80); // enters cast.recovery while p.inv > 0 still holds
+    act('d');act('u_parry');pressHeavy();
+    const finRecGuard=[
+      !!pending?.finisher,!!pending?.recovery,p.inv>0,
+      p.dash,p.parryUnified,heldHeavy,actBuf
+    ];
+
+    return {
+      lateToParry,lateToUnified,
+      activeNoCancel,autoRecCharge,inRecCharge,directRecCharge,inRecDodge,recDodge,
+      finGuard,finRecGuard
+    };
+  `);
+  assert.deepEqual(res.lateToParry,[true,0,0.44,null]);
+  assert.deepEqual(res.lateToUnified,[true,0,0.36,0.36,0.36,null]);
+  assert.deepEqual(res.activeNoCancel,[true,false,true,true,false]);
+  assert.deepEqual(res.autoRecCharge,[null,0,true,true]);
+  assert.deepEqual(res.inRecCharge,[true,true]);
+  assert.deepEqual(res.directRecCharge,[null,0,true,true]);
+  assert.deepEqual(res.inRecDodge,[true,true]);
+  assert.deepEqual(res.recDodge,[null,0.228,0.31]);
+  assert.deepEqual(res.finGuard,[true,true,0,0,0,0,false,null,100,0]);
+  assert.deepEqual(res.finRecGuard,[true,true,true,0,0,false,null]);
+});
+
+test('R6: unifiedParry disarms blue focus and perfect-parries normal attacks while unblockables hit through',()=>{
+  const res=run(`
+    // 1a. Active enemy blue focus windup within 0.36s is immediately disarmed by unifiedParry().
+    depart();start();
+    let e=enemies[0];enemies=[e];
+    e.kind=0;e.hp=250;e.x=p.x;e.z=p.z-2;e.focus=true;e.wind=0.25;
+    p.hp=100;p.inv=0;freeze=0;hurtFlash=0;combatCallouts=[];
+    unifiedParry();
+    const blueWind={
+      disarmed:e.disarmed,exec:e.exec,stun:e.stun>=3.2,
+      focus:e.focus,wind:e.wind,freeze,hp:p.hp,hurtFlash,
+      callout:combatCallouts.some(c=>c.text==='完美振刀')
+    };
+
+    // 1b. Incoming blue focus strike landing during p.parryUnified window also triggers triggerCounter().
+    depart();start();
+    e=enemies[0];enemies=[e];
+    e.kind=0;e.hp=250;e.x=p.x;e.z=p.z-2;e.focus=false;e.wind=0;
+    p.hp=100;p.inv=0;freeze=0;hurtFlash=0;combatCallouts=[];
+    unifiedParry();
+    hurt(e,30,false,true);
+    const blueHit={
+      disarmed:e.disarmed,exec:e.exec,stun:e.stun>=3.2,
+      freeze,hp:p.hp,hurtFlash,
+      callout:combatCallouts.some(c=>c.text==='完美振刀')
+    };
+
+    // 2. Normal white attack is perfect-parried with 0 HP loss, posture damage, stun, hurtFlash===0, and '完美招架'.
+    depart();start();
+    e=enemies[0];enemies=[e];
+    e.kind=0;e.hp=250;e.posture=0;e.stun=0;e.x=p.x;e.z=p.z-2;
+    p.hp=100;p.inv=0;freeze=0;hurtFlash=0;combatCallouts=[];
+    unifiedParry();
+    hurt(e,22,false,false);
+    const whiteHit={
+      hp:p.hp,enemyHp:e.hp,posture:e.posture,stun:e.stun,
+      hurtFlash,freeze,
+      cleared:p.parryUnified===0&&p.block===0&&p.red===0,
+      callout:combatCallouts.some(c=>c.text==='完美招架')
+    };
+
+    // 3. Unblockables (both normal and blue-focus unblockables) break straight through unifiedParry().
+    depart();start();
+    e=enemies[0];enemies=[e];
+    e.x=p.x;e.z=p.z-2;p.hp=100;p.inv=0;hurtFlash=0;
+    unifiedParry();
+    const armed=p.parryUnified>0&&p.block>0&&p.red>0;
+    hurt(e,28,true,false);
+    const unblockable={armed,hp:p.hp,hurtFlash};
+
+    p.inv=0;p.zc=0;hurtFlash=0;
+    unifiedParry();
+    hurt(e,30,true,true);
+    const unblockableBlue={hp:p.hp,disarmed:e.disarmed,hurtFlash};
+
+    return {blueWind,blueHit,whiteHit,unblockable,unblockableBlue};
+  `);
+  assert.deepEqual(res.blueWind,{
+    disarmed:3.2,exec:3.2,stun:true,
+    focus:false,wind:0,freeze:0.09,hp:100,hurtFlash:0,callout:true
+  });
+  assert.deepEqual(res.blueHit,{
+    disarmed:3.2,exec:3.2,stun:true,
+    freeze:0.09,hp:100,hurtFlash:0,callout:true
+  });
+  assert.deepEqual(res.whiteHit,{
+    hp:100,enemyHp:216,posture:69,stun:1.5,
+    hurtFlash:0,freeze:0.065,cleared:true,callout:true
+  });
+  assert.deepEqual(res.unblockable,{armed:true,hp:72,hurtFlash:0.22});
+  assert.deepEqual(res.unblockableBlue,{hp:42,disarmed:0,hurtFlash:0.22});
+});
+
+test('R6: middle-mouse, LMB+RMB chord, and interactive KeyQ trigger unifiedParry while headless KeyQ is broken by blue focus',()=>{
+  const res=run(`
+    // 1. Middle-mouse (button 1): unifiedParry in interactive browser mode, counterStance in legacy headless mode.
+    depart();start();enemies=[];
+    interactiveLoot=true;
+    screenEl.onpointerdown({pointerType:'mouse',button:1,pointerId:3,preventDefault(){}});
+    const midInteractive=[p.parryUnified,p.red,p.block];
+
+    depart();start();enemies=[];
+    interactiveLoot=false;
+    screenEl.onpointerdown({pointerType:'mouse',button:1,pointerId:3,preventDefault(){}});
+    const midHeadless=[p.parryUnified,p.red,p.block];
+
+    // 2. LMB+RMB chord in both press orders cancels attack/charge state and invokes unifiedParry.
+    depart();start();enemies=[];
+    interactiveLoot=true;
+    document.pointerLockElement=screenEl;
+    screenEl.onpointerdown({pointerType:'mouse',button:0,pointerId:1,buttons:1,clientX:0,clientY:0,currentTarget:screenEl});
+    const lmbDown=held&&attackPointers.size===1;
+    screenEl.onpointerdown({pointerType:'mouse',button:2,pointerId:2,buttons:3,clientX:0,clientY:0,currentTarget:screenEl,preventDefault(){}});
+    const chordLmbRmb=[lmbDown,held,attackPointers.size,rmbHeavyId,p.parryUnified,p.red,p.block];
+
+    p.zc=p.cd=p.parryUnified=p.red=p.block=0;stamina=100;
+    screenEl.onpointerdown({pointerType:'mouse',button:2,pointerId:2,buttons:2,clientX:0,clientY:0,currentTarget:screenEl,preventDefault(){}});
+    const rmbDown=rmbHeavyId===2&&heldHeavy&&heavyInput;
+    screenEl.onpointerdown({pointerType:'mouse',button:0,pointerId:1,buttons:3,clientX:0,clientY:0,currentTarget:screenEl,preventDefault(){}});
+    const chordRmbLmb=[rmbDown,rmbHeavyId,heldHeavy,heavyInput,charge,p.parryUnified];
+    document.pointerLockElement=null;
+
+    // 3. Interactive browser KeyQ disarms blue focus AND parries white swings; legacy headless KeyQ is broken by blue focus.
+    interactiveLoot=true;
+    depart();start();
+    let e=enemies[0];enemies=[e];
+    e.kind=0;e.hp=250;e.x=p.x;e.z=p.z-2;p.hp=100;p.inv=0;hurtFlash=0;
+    tap('KeyQ');
+    sim(0.25); // still inside 0.36s unifiedParry window (verifies parryUnified does not double-drain)
+    const browserQArm=[p.parryUnified>0.1,p.red>0.1,p.block>0.1];
+    hurt(e,24,false,true);
+    const browserQBlue=[e.disarmed,e.exec,p.hp,hurtFlash];
+
+    // Browser KeyQ also perfect-parries normal white swings without HP loss or hurtFlash.
+    depart();start();
+    e=enemies[0];enemies=[e];
+    e.kind=0;e.hp=250;e.posture=0;e.x=p.x;e.z=p.z-2;p.hp=100;p.inv=0;hurtFlash=0;combatCallouts=[];
+    tap('KeyQ');
+    hurt(e,20,false,false);
+    const browserQWhite=[p.hp,e.stun,e.posture,hurtFlash,combatCallouts.some(c=>c.text==='完美招架')];
+
+    // Browser KeyQ near end of p.zc cooldown also routes through act('u_parry') into actBuf.
+    p.zc=0.10;p.dash=0;actBuf=null;
+    tap('KeyQ');
+    const browserQBuf=actBuf?.key;
+
+    interactiveLoot=false;
+    depart();start();
+    e=enemies[0];enemies=[e];
+    e.kind=0;e.hp=250;e.x=p.x;e.z=p.z-2;p.hp=100;p.inv=0;hurtFlash=0;
+    tap('KeyQ');
+    const legacyQArm=[interactiveLoot,p.parryUnified,p.red,p.block];
+    hurt(e,24,false,true);
+    const legacyQBlue=[p.block,e.disarmed,p.hp,hurtFlash];
+
+    return {midInteractive,midHeadless,chordLmbRmb,chordRmbLmb,browserQArm,browserQBlue,browserQWhite,browserQBuf,legacyQArm,legacyQBlue};
+  `);
+  assert.deepEqual(res.midInteractive,[0.36,0.36,0.36]);
+  assert.deepEqual(res.midHeadless,[0,0.36,0]);
+  assert.deepEqual(res.chordLmbRmb,[true,false,0,null,0.36,0.36,0.36]);
+  assert.deepEqual(res.chordRmbLmb,[true,null,false,false,0,0.36]);
+  assert.deepEqual(res.browserQArm,[true,true,true]);
+  assert.deepEqual(res.browserQBlue,[3.2,3.2,100,0]);
+  assert.deepEqual(res.browserQWhite,[100,1.5,69,0,true]);
+  assert.equal(res.browserQBuf,'u_parry');
+  assert.deepEqual(res.legacyQArm,[false,0,0,0.44]);
+  assert.deepEqual(res.legacyQBlue,[0,0,76,0.22]);
+});
+
+test('R6: smartRecover (KeyH) repairs armor first, falls back to medicine, returns false without waste, and keeps Digit4 independent',()=>{
+  const res=run(`
+    depart();
+    const inCamp=smartRecover();
+    start();enemies=[];
+    equipArmor(2); // 75 max armor
+
+    // 1. Armor < armorMax && armorPowders > 0 repairs armor first even when HP < 100 && meds > 0.
+    p.armor=20;armorPowders=2;p.hp=60;meds=2;
+    const first=smartRecover();
+    const busyWhileRepairing=[!!armorJob,armorJob?.left,meds,p.hp,smartRecover()];
+    sim(POWDER_TIME+0.05);
+    const afterFirstArmor=[armorJob,p.armor,armorPowders,p.hp,meds];
+
+    // KeyH repairs remaining armor gap (70 -> 75).
+    tap('KeyH');
+    sim(POWDER_TIME+0.05);
+    const afterSecondArmor=[p.armor,armorPowders,p.hp,meds];
+
+    // 2a. With armor full (75/75) and powders in stock, smartRecover drinks medicine.
+    armorPowders=1;
+    const healWhenArmorFull=smartRecover();
+    const afterHealFullArmor=[p.hp,meds,armorPowders,armorJob];
+
+    // 2b. With armor damaged (30/75) but 0 armorPowders, KeyH falls back to medicine.
+    p.armor=30;armorPowders=0;p.hp=50;meds=1;
+    tap('KeyH');
+    const afterHealNoPowder=[p.hp,meds,p.armor,armorJob];
+
+    // 2c. Unarmored (armorMax === 0) ignores powders, heals via #med onclick, and returns false at 100 HP.
+    equipArmor(0);armorPowders=2;p.hp=62;meds=1;
+    $('med').onclick();
+    const unarmoredMedBtn=[p.hp,meds,armorPowders,armorJob,smartRecover()];
+    equipArmor(2);
+
+    // 3. Returns false gracefully without wasting resources when full or out of supplies.
+    p.armor=75;p.hp=100;armorPowders=2;meds=2;
+    const fullFalse=[smartRecover(),armorPowders,meds,p.armor,p.hp];
+    p.armor=25;p.hp=45;armorPowders=0;meds=0;
+    const emptyFalse=[smartRecover(),armorPowders,meds,p.armor,p.hp,armorJob];
+
+    // 4. Digit4 independently triggers armor powder repair and never drinks medicine.
+    p.armor=25;armorPowders=1;p.hp=55;meds=2;
+    tap('Digit4');
+    const d4Started=!!armorJob;
+    sim(POWDER_TIME+0.05);
+    const d4Repaired=[p.armor,armorPowders,p.hp,meds];
+    armorPowders=1;
+    tap('Digit4');
+    const d4FullArmorNoHeal=[!!armorJob,armorPowders,p.hp,meds];
+
+    return {
+      inCamp,first,busyWhileRepairing,afterFirstArmor,afterSecondArmor,
+      healWhenArmorFull,afterHealFullArmor,afterHealNoPowder,unarmoredMedBtn,
+      fullFalse,emptyFalse,d4Started,d4Repaired,d4FullArmorNoHeal
+    };
+  `);
+  assert.equal(res.inCamp,false);
+  assert.equal(res.first,'armor');
+  assert.deepEqual(res.busyWhileRepairing,[true,1.6,2,60,false]);
+  assert.deepEqual(res.afterFirstArmor,[null,70,1,60,2]);
+  assert.deepEqual(res.afterSecondArmor,[75,0,60,2]);
+  assert.equal(res.healWhenArmorFull,'heal');
+  assert.deepEqual(res.afterHealFullArmor,[98,1,1,null]);
+  assert.deepEqual(res.afterHealNoPowder,[88,0,30,null]);
+  assert.deepEqual(res.unarmoredMedBtn,[100,0,2,null,false]);
+  assert.deepEqual(res.fullFalse,[false,2,2,75,100]);
+  assert.deepEqual(res.emptyFalse,[false,0,0,25,45,null]);
+  assert.equal(res.d4Started,true);
+  assert.deepEqual(res.d4Repaired,[75,0,55,2]);
+  assert.deepEqual(res.d4FullArmorNoHeal,[false,1,55,2]);
+});
+
+test('R6: pointer-lock RMB charges/releases heavy, live combat keeps orbitBias 0, !mouseLooking findTarget stays deterministic, and finishable reaches 4.0m during dash',()=>{
+  const res=run(`
+    // 1. Pointer-lock RMB calls pressHeavy()/releaseCharge() without setting lookParry.
+    training();
+    document.pointerLockElement=screenEl;
+    screenEl.onpointerdown({pointerType:'mouse',button:2,pointerId:11,buttons:2,clientX:0,clientY:0,preventDefault(){}});
+    const tapDown=[rmbHeavyId,lookParry,cameraDrag,heavyInput,heldHeavy];
+    sim(0.05);
+    release({type:'pointerup',pointerId:11,button:2});
+    const tapRelease=[rmbHeavyId,heavyInput,heldHeavy,banner?.name];
+
+    sim(0.7);
+    screenEl.onpointerdown({pointerType:'mouse',button:2,pointerId:12,buttons:2,clientX:0,clientY:0,preventDefault(){}});
+    sim(0.8);
+    const chargeHold=[p.focusTier,lookParry,heldHeavy];
+    release({type:'pointerup',pointerId:12,button:2});
+    const chargeRelease=[rmbHeavyId,banner?.name];
+
+    sim(0.85);
+    const hitsBeforeCancel=practiceHits;
+    screenEl.onpointerdown({pointerType:'mouse',button:2,pointerId:13,buttons:2,clientX:0,clientY:0,preventDefault(){}});
+    sim(0.18);
+    release({type:'pointercancel',pointerId:13,button:2});
+    const cancelRmb=[rmbHeavyId,practiceHits===hitsBeforeCancel];
+    document.pointerLockElement=null;
+    clearInput();
+
+    // 2. Live combat never yanks orbitBias (stays 0 and decays to 0), whereas dojo keeps framing bias.
+    depart();start();
+    const ce=enemies[0];enemies=[ce];
+    ce.x=p.x+1.4;ce.z=p.z-1.4;ce.home={x:ce.x,z:ce.z};
+    orbit=0.35;orbitBias=0;duelTarget=ce;lastHit=clock;
+    sim(0.5);
+    const liveOrbitBias=orbitBias;
+    orbitBias=0.6;duelTarget=ce;lastHit=clock;
+    sim(0.8);
+    const liveBiasDecayed=orbitBias;
+    depart();training();sim(0.25);
+    const dojoOrbitBias=orbitBias;
+
+    // 3. !mouseLooking() findTarget stays deterministic along p.dir / aim / lock regardless of orbit or WASD; mouseLooking() aims along camera/WASD.
+    document.pointerLockElement=null;
+    depart();start();
+    const front=actor(p.x,p.z-2.4,0,100),back=actor(p.x,p.z+2.5,0,100);
+    enemies=[front,back];
+    p.dir=PI;aim=null;lock=null;orbit=0;keys.KeyS=1;
+    const byDir=findTarget(4)===front;
+    aim={a:0};
+    const byAim=findTarget(4)===back;
+    aim=null;lock=back;
+    const byLock=findTarget(4)===back;
+    lock=null;
+    document.pointerLockElement=screenEl;
+    orbit=PI;keys.KeyS=0;p.dir=PI; // camera looks toward +z (orbit+PI = 2*PI -> +z), where 'back' stands
+    const byMouseLook=findTarget(4)===back;
+    document.pointerLockElement=null;
+
+    // 4. finishable() reaches 4.0m and works during active dash.
+    depart();start();
+    const v=actor(p.x,p.z-3.95,0,220);
+    v.exec=2.5;enemies=[v];
+    const reach395=finishable()===v;
+    v.z=p.z-4.05;
+    const out405=finishable()===null;
+    tap('ShiftLeft');
+    v.x=p.x;v.z=p.z-3.95;
+    const finishDuringDash=[p.dash>0,finishable()===v];
+    tap('KeyF');
+    const executedFromDash=[p.dash,!!pending?.finisher,banner?.name];
+
+    return {
+      tapDown,tapRelease,chargeHold,chargeRelease,cancelRmb,
+      liveOrbitBias,liveBiasDecayed,dojoOrbitBias,
+      byDir,byAim,byLock,byMouseLook,
+      reach395,out405,finishDuringDash,executedFromDash
+    };
+  `);
+  assert.deepEqual(res.tapDown,[11,null,null,true,true]);
+  assert.deepEqual(res.tapRelease,[null,false,false,'折柳']);
+  assert.deepEqual(res.chargeHold,[2,null,true]);
+  assert.deepEqual(res.chargeRelease,[null,'一线天']);
+  assert.deepEqual(res.cancelRmb,[null,true]);
+  assert.equal(res.liveOrbitBias,0);
+  assert.ok(res.liveBiasDecayed<0.01,'live orbitBias should decay to ~0, got '+res.liveBiasDecayed);
+  assert.ok(res.dojoOrbitBias>0.3,'dojo orbitBias should remain positive, got '+res.dojoOrbitBias);
+  assert.equal(res.byDir,true);
+  assert.equal(res.byAim,true);
+  assert.equal(res.byLock,true);
+  assert.equal(res.byMouseLook,true);
+  assert.equal(res.reach395,true);
+  assert.equal(res.out405,true);
+  assert.deepEqual(res.finishDuringDash,[true,true]);
+  assert.deepEqual(res.executedFromDash,[0,true,'绝影处决']);
+});
+
+test('R6: FAST_SCAN accelerates white/blue reveals while preserving gold/red suspense; lootOptimal packs safeBox knapsack + bag and KeyF takeAll stays bag-only',()=>{
+  const res=run(`
+    // 1. FAST_SCAN vs REVEAL_TIME & populateChest/revealDur live timing.
+    const scanConsts={fast:[...FAST_SCAN],reveal:[...REVEAL_TIME],fallback:revealDur({rarity:1}),scanned:revealDur({rarity:1,scanDur:FAST_SCAN[1]})};
+    depart();interactiveLoot=true;enemies=[];
+    interact();sim(0.7);
+    const c=lootChest;
+    const stampedByPopulate=c.items.every(it=>it.scanDur===FAST_SCAN[it.rarity]);
+    c.items=[
+      {name:'松烟墨',price:55,rarity:0,scanDur:FAST_SCAN[0],shown:false,taken:false},
+      {name:'青霜玉佩',price:140,rarity:1,scanDur:FAST_SCAN[1],shown:false,taken:false},
+      {name:'镇山虎符印',price:520,rarity:3,scanDur:FAST_SCAN[3],shown:false,taken:false},
+      {name:'云岚传国玉玺',price:1200,rarity:4,scanDur:FAST_SCAN[4],shown:false,taken:false}
+    ];
+    c.reveal=0;c.revealLeft=revealDur(c.items[0]);
+    sim(0.25); // 0.07 + 0.13 = 0.20s -> white & blue revealed, gold & red still unrevealed
+    const at025=c.items.map(i=>!!i.shown);
+    sim(0.65); // 0.90s elapsed (< 1.20s) -> gold still building suspense
+    const at090=c.items.map(i=>!!i.shown);
+    sim(0.35); // 1.25s elapsed (>= 1.20s) -> gold revealed, red still building suspense
+    const at125=c.items.map(i=>!!i.shown);
+    sim(1.40); // >= 2.55s -> red revealed
+    const atEnd=c.items.map(i=>!!i.shown);
+    closeLoot();
+
+    // 2. lootOptimal() reveals all, packs safeBox via 0/1 knapsack within safeCap(), fills bag by price desc, leaves leftovers, collects meds/jade.
+    hideout.safeLv=2; // 6-cell safeBox
+    rank=0; // 4-slot bag
+    meds=1;equippedJades=[];jadeBag=[];
+    safeBox=[{name:'镇山虎符印',price:500,rarity:3}]; // 6 cells, 500
+    bag=[{name:'松烟墨',price:55,rarity:0},{name:'素银簪',price:60,rarity:0}];
+    c.items=[
+      {name:'凤鸣冰弦琴',price:410,rarity:2,scanDur:FAST_SCAN[2],shown:false,taken:false}, // 4 cells
+      {name:'寒江钓雪图',price:190,rarity:1,scanDur:FAST_SCAN[1],shown:false,taken:false}, // 2 cells -> 410+190=600 > 500
+      {name:'太虚云纹璧',price:280,rarity:2,scanDur:FAST_SCAN[2],shown:false,taken:false},
+      {name:'鎏金瑞兽盏',price:250,rarity:2,scanDur:FAST_SCAN[2],shown:false,taken:false},
+      {name:'青瓷茶盏',price:70,rarity:0,scanDur:FAST_SCAN[0],shown:false,taken:false}
+    ];
+    c.reveal=0;c.revealLeft=revealDur(c.items[0]);
+    c.meds=1;c.jade='phoenix';c.armor=0;c.used=false;
+    openLoot(c);
+    $('lootBest').onclick();
+    const opt1={
+      revealedAll:c.reveal>=5,
+      safe:safeBox.map(x=>[x.name,x.price]),
+      safeCells:safeUsedCells(),
+      bagPrices:bag.map(x=>x.price),
+      leftovers:c.items.filter(x=>!x.taken).map(x=>[x.price,x.shown]).sort((a,b)=>b[0]-a[0]),
+      stillOpen:lootChest===c&&!c.used,
+      meds,chestMeds:c.meds,
+      hasPhoenix:equippedJades.includes('phoenix')&&c.jade===null
+    };
+    closeLoot();
+
+    // 3. Space key in lootModal invokes lootOptimal() (9-cell red 1200 beats 650+150+75=875) without jumping.
+    hideout.safeLv=3; // 9-cell safeBox
+    safeBox=[];bag=[];meds=1;
+    const c2=chests[1];p.x=c2.x;p.z=c2.z;
+    interact();sim(0.7);
+    c2.items=[
+      {name:'云岚传国玉玺',price:1200,rarity:4,scanDur:FAST_SCAN[4],shown:false,taken:false},
+      {name:'天工机关核心',price:650,rarity:3,scanDur:FAST_SCAN[3],shown:false,taken:false},
+      {name:'青霜玉佩',price:150,rarity:1,scanDur:FAST_SCAN[1],shown:false,taken:false},
+      {name:'檀木算盘',price:75,rarity:0,scanDur:FAST_SCAN[0],shown:false,taken:false}
+    ];
+    c2.reveal=0;c2.revealLeft=revealDur(c2.items[0]);
+    c2.meds=1;c2.jade=null;c2.armor=0;
+    tap('Space');
+    const spaceOpt={
+      noJump:p.y===0&&p.vy===0,
+      safePrices:safeBox.map(x=>x.price),
+      bagPrices:bag.map(x=>x.price),
+      meds,settled:c2.used&&lootChest===null
+    };
+
+    // 4. KeyF takeAll() still stows into bag only without touching safeBox.
+    hideout.safeLv=3;safeBox=[];bag=[];
+    const c3=chests[2];p.x=c3.x;p.z=c3.z;
+    interact();sim(0.7);
+    c3.items=[
+      {name:'青霜玉佩',price:150,rarity:1,scanDur:FAST_SCAN[1],shown:false,taken:false},
+      {name:'松烟墨',price:55,rarity:0,scanDur:FAST_SCAN[0],shown:false,taken:false}
+    ];
+    c3.reveal=0;c3.revealLeft=revealDur(c3.items[0]);
+    c3.meds=0;c3.jade=null;c3.armor=0;
+    tap('KeyF');
+    const keyFTakeAll={
+      safeLen:safeBox.length,
+      bagPrices:bag.map(x=>x.price),
+      settled:c3.used&&lootChest===null
+    };
+
+    return {scanConsts,stampedByPopulate,at025,at090,at125,atEnd,opt1,spaceOpt,keyFTakeAll};
+  `);
+  assert.equal(res.stampedByPopulate,true);
+  assert.ok(res.scanConsts.fast[0]<res.scanConsts.reveal[0],'white FAST_SCAN < REVEAL_TIME');
+  assert.ok(res.scanConsts.fast[1]<res.scanConsts.reveal[1],'blue FAST_SCAN < REVEAL_TIME');
+  assert.ok(res.scanConsts.fast[2]<res.scanConsts.reveal[2],'purple FAST_SCAN < REVEAL_TIME');
+  assert.equal(res.scanConsts.fast[3],res.scanConsts.reveal[3]);
+  assert.equal(res.scanConsts.fast[4],res.scanConsts.reveal[4]);
+  assert.equal(res.scanConsts.fallback,res.scanConsts.reveal[1]);
+  assert.equal(res.scanConsts.scanned,res.scanConsts.fast[1]);
+  assert.deepEqual(res.at025,[true,true,false,false]);
+  assert.deepEqual(res.at090,[true,true,false,false]);
+  assert.deepEqual(res.at125,[true,true,true,false]);
+  assert.deepEqual(res.atEnd,[true,true,true,true]);
+  assert.deepEqual(res.opt1,{
+    revealedAll:true,
+    safe:[['凤鸣冰弦琴',410],['寒江钓雪图',190]],
+    safeCells:6,
+    bagPrices:[500,280,250,70],
+    leftovers:[[60,true],[55,true]],
+    stillOpen:true,
+    meds:2,chestMeds:0,
+    hasPhoenix:true
+  });
+  assert.deepEqual(res.spaceOpt,{
+    noJump:true,
+    safePrices:[1200],
+    bagPrices:[650,150,75],
+    meds:2,settled:true
+  });
+  assert.deepEqual(res.keyFTakeAll,{
+    safeLen:0,
+    bagPrices:[150,55],
+    settled:true
+  });
+});
+
+test('R6: carryHeat tiers 0/1/2, nearestOpenExit 8-way camera arrows, scaled gate channel durations, and tension-wave 3rd heavy ambush guard',()=>{
+  const res=run(`
+    // 1. carryHeat() tiers 0/1/2 across rarity and total haul value thresholds.
+    bag=[];safeBox=[];
+    const hEmpty=carryHeat();
+    bag=[{name:'鎏金瑞兽盏',price:300,rarity:2}];
+    const hNormal=carryHeat();
+    bag=[];safeBox=[{name:'镇山虎符印',price:500,rarity:3}];
+    const hGold=carryHeat();
+    safeBox=[];bag=[{name:'鎏金瑞兽盏',price:300,rarity:2},{name:'太虚云纹璧',price:280,rarity:2},{name:'凤鸣冰弦琴',price:260,rarity:2}];
+    const hHaul800=carryHeat();
+    bag=[];safeBox=[{name:'云岚传国玉玺',price:1080,rarity:4}];
+    const hRed=carryHeat();
+    safeBox=[{name:'镇山虎符印',price:600,rarity:3}];
+    bag=[{name:'天工机关核心',price:650,rarity:3},{name:'凤鸣冰弦琴',price:320,rarity:2}];
+    const hHaul1500=carryHeat();
+
+    // 2. nearestOpenExit() distance & camera-relative 8-way arrows + lever gate inclusion only when open.
+    depart();start();
+    const ex0=exits[0]; // {-21, 19}
+    p.x=ex0.x;p.z=ex0.z+10; // dx=0, dz=-10 -> 10m north (-z)
+    const octants=[];
+    for(let k=0;k<8;k++){
+      const y=k*PI/4;
+      si=sin(y);co=cos(y);
+      const n=nearestOpenExit();
+      octants.push([n.exit===ex0,n.dist,n.arrow]);
+    }
+    p.x=LEVER_EXIT.x;p.z=LEVER_EXIT.z+3;si=0;co=1;
+    lever.phase='idle';
+    const leverClosed=nearestOpenExit().exit===LEVER_EXIT;
+    lever.phase='open';
+    const nearOpenLever=nearestOpenExit();
+    const leverOpened=[nearOpenLever.exit===LEVER_EXIT,nearOpenLever.dist,nearOpenLever.arrow];
+
+    // 3. Interactive normal gate channel duration scales 3 / 3.8 / 4.5s by heat tier (headless stays 3s).
+    const gateDurs=[];
+    for(const items of [
+      [{name:'松烟墨',price:55,rarity:0}],
+      [{name:'镇山虎符印',price:500,rarity:3}],
+      [{name:'云岚传国玉玺',price:1200,rarity:4}]
+    ]){
+      depart();start();interactiveLoot=true;enemies=[];
+      bag=items;safeBox=[];
+      p.x=exits[0].x;p.z=exits[0].z;
+      interact();
+      gateDurs.push([carryHeat().tier,job?.dur,job?.left]);
+    }
+    depart();start();interactiveLoot=false;enemies=[];
+    bag=[{name:'云岚传国玉玺',price:1200,rarity:4}];safeBox=[];
+    p.x=exits[0].x;p.z=exits[0].z;
+    interact();
+    const headlessDur=job?.dur;
+
+    // 4. spawnExtractAmbush() appends 2 guards (82, 64) on empty/low haul, appends 3rd heavy guard (126 HP) on gold/red haul, and leaves enemies[11] Boss untouched.
+    depart();start();interactiveLoot=true;
+    bag=[];safeBox=[];
+    const boss0=enemies[11],n0=enemies.length;
+    spawnExtractAmbush(exits[0]);
+    const emptyWave={
+      added:enemies.length-n0,
+      spawns:enemies.slice(n0).map(e=>[e.kind,e.hp,!!e.extractAmbush,!!e.tensionWave]),
+      bossUntouched:enemies[11]===boss0&&enemies[11].boss===true&&enemies[11].hp===290
+    };
+
+    depart();start();interactiveLoot=true;
+    bag=[{name:'镇山虎符印',price:520,rarity:3}];safeBox=[];
+    const boss1=enemies[11],n1=enemies.length;
+    spawnExtractAmbush(exits[0]);
+    spawnExtractAmbush(exits[0]); // deduplicated per gate
+    const goldWave={
+      added:enemies.length-n1,
+      spawns:enemies.slice(n1).map(e=>[e.kind,e.hp,!!e.extractAmbush,!!e.tensionWave]),
+      bossUntouched:enemies[11]===boss1&&enemies[11].boss===true&&enemies[11].hp===290
+    };
+
+    depart();start();interactiveLoot=true;
+    bag=[];safeBox=[{name:'云岚传国玉玺',price:1200,rarity:4}];
+    const boss2=enemies[11],n2=enemies.length;
+    spawnExtractAmbush(exits[1]);
+    const redWave={
+      added:enemies.length-n2,
+      spawns:enemies.slice(n2).map(e=>[e.kind,e.hp,!!e.extractAmbush,!!e.tensionWave]),
+      bossUntouched:enemies[11]===boss2&&enemies[11].boss===true&&enemies[11].hp===290
+    };
+
+    return {
+      hEmpty,hNormal,hGold,hHaul800,hRed,hHaul1500,
+      octants,leverClosed,leverOpened,
+      gateDurs,headlessDur,
+      emptyWave,goldWave,redWave
+    };
+  `);
+  assert.deepEqual(res.hEmpty,{haul:0,maxRarity:0,tier:0,label:''});
+  assert.deepEqual(res.hNormal,{haul:300,maxRarity:2,tier:0,label:'携宝'});
+  assert.deepEqual(res.hGold,{haul:500,maxRarity:3,tier:1,label:'携宝警戒'});
+  assert.deepEqual(res.hHaul800,{haul:840,maxRarity:2,tier:1,label:'携宝警戒'});
+  assert.deepEqual(res.hRed,{haul:1080,maxRarity:4,tier:2,label:'绝世红宝警戒'});
+  assert.deepEqual(res.hHaul1500,{haul:1570,maxRarity:3,tier:2,label:'绝世红宝警戒'});
+
+  assert.deepEqual(res.octants,[
+    [true,10,'↑'],[true,10,'↗'],[true,10,'→'],[true,10,'↘'],
+    [true,10,'↓'],[true,10,'↙'],[true,10,'←'],[true,10,'↖']
+  ]);
+  assert.equal(res.leverClosed,false);
+  assert.deepEqual(res.leverOpened,[true,3,'↑']);
+
+  assert.deepEqual(res.gateDurs,[[0,3,3],[1,3.8,3.8],[2,4.5,4.5]]);
+  assert.equal(res.headlessDur,3);
+
+  assert.deepEqual(res.emptyWave,{
+    added:2,
+    spawns:[[0,82,true,false],[1,64,true,false]],
+    bossUntouched:true
+  });
+  assert.deepEqual(res.goldWave,{
+    added:3,
+    spawns:[[0,82,true,false],[1,64,true,false],[2,126,true,true]],
+    bossUntouched:true
+  });
+  assert.deepEqual(res.redWave,{
+    added:3,
+    spawns:[[0,82,true,false],[1,64,true,false],[2,126,true,true]],
+    bossUntouched:true
+  });
+});
+
+test('R6: combatLv upgrades 0..3 at 450/950/1650, persists with exact 8 hideout keys, applies meds/ATK/posture bonuses, and updates canAffordHideout, raidReport & 4-card marketBody',()=>{
+  const storage={};
+  const EXPECTED_KEYS=['v','extractedTotal','safeLv','armorLv','grappleLv','jadeSlotLv','unlockedJades','loadoutJades'];
+
+  const up=run(`
+    const costs=[...HIDE_COMBAT_COST];
+    const keys0=Object.keys(hideout);
+    bank=449;
+    const tooPoor=[buyHideout('combat'),hideout.combatLv,bank];
+
+    bank=3500;
+    const s1=[buyHideout('combat'),hideout.combatLv,bank,JSON.parse(localStorage.getItem(HIDEOUT_KEY)).combatLv];
+    const s2=[buyHideout('combat'),hideout.combatLv,bank,JSON.parse(localStorage.getItem(HIDEOUT_KEY)).combatLv];
+    const s3=[buyHideout('combat'),hideout.combatLv,bank,JSON.parse(localStorage.getItem(HIDEOUT_KEY)).combatLv];
+    bank=5000;
+    const s4=[buyHideout('combat'),hideout.combatLv,bank];
+    const keys3=Object.keys(hideout);
+
+    marketTab='gear';
+    openMarket();
+    const gearCards=$('marketBody').children.map(c=>c.children[0]?.textContent);
+    const combatBarText=$('marketCombatBar').children[0]?.children[0]?.textContent||'';
+    const combatBtn=$('marketCombatBar').children[0]?.children[2];
+
+    return {
+      costs,keys0,tooPoor,s1,s2,s3,s4,keys3,
+      gearCards,combatBarText,
+      combatBtn:[combatBtn?.textContent,combatBtn?.disabled]
+    };
+  `,{storage});
+
+  assert.deepEqual(up.costs,[450,950,1650]);
+  assert.deepEqual(up.keys0,EXPECTED_KEYS);
+  assert.deepEqual(up.tooPoor,[false,0,449]);
+  assert.deepEqual(up.s1,[true,1,3050,1]);
+  assert.deepEqual(up.s2,[true,2,2100,2]);
+  assert.deepEqual(up.s3,[true,3,450,3]);
+  assert.deepEqual(up.s4,[false,3,5000]);
+  assert.deepEqual(up.keys3,EXPECTED_KEYS);
+  assert.equal(up.gearCards.length,4);
+  assert.deepEqual(up.gearCards,['安全箱扩容','开局护甲强化','飞索机括强化','魂玉匣扩容']);
+  assert.match(up.combatBarText,/Lv\.3\/3/);
+  assert.deepEqual(up.combatBtn,['已满级',true]);
+
+  // Reload persisted raw.combatLv=3 and verify 8 enumerable keys remain exact.
+  const reloaded=run(`return {lv:hideout.combatLv,keys:Object.keys(hideout),meds,fourth:buyHideout('combat')}`,{storage});
+  assert.deepEqual(reloaded,{lv:3,keys:EXPECTED_KEYS,meds:3,fourth:false});
+
+  // Missing or corrupt legacy saves clamp to 0 (and overflow clamps to 3) while keeping 8 keys.
+  for(const [rawSave,expectedLv] of [
+    [{v:1,safeLv:2},0],
+    [{v:1,combatLv:-4},0],
+    [{v:1,combatLv:'corrupt'},0],
+    [{v:1,combatLv:null},0],
+    [{v:1},0],
+    [{v:1,combatLv:99},3]
+  ]){
+    const loaded=run(`return [hideout.combatLv,Object.keys(hideout)]`,{
+      storage:{'luoxia-hideout-1':JSON.stringify(rawSave)}
+    });
+    assert.equal(loaded[0],expectedLv);
+    assert.deepEqual(loaded[1],EXPECTED_KEYS);
+  }
+  const infSave=run(`return [hideout.combatLv,Object.keys(hideout)]`,{
+    storage:{'luoxia-hideout-1':'{"v":1,"combatLv":1e309}'}
+  });
+  assert.equal(infSave[0],0);
+  assert.deepEqual(infSave[1],EXPECTED_KEYS);
+  for(const badJson of ['{corrupt-json','[1,2,3]']){
+    const bad=run(`return [hideout.combatLv,Object.keys(hideout)]`,{
+      storage:{'luoxia-hideout-1':badJson}
+    });
+    assert.equal(bad[0],0);
+    assert.deepEqual(bad[1],EXPECTED_KEYS);
+  }
+
+  // Verify starting meds (1/2/2/3), raid ATK bonus, raid posture bonus, canAffordHideout(), and raidReport().
+  const combatAndReport=run(`
+    const startMeds=[],atkDealt=[],postureGains=[];
+    forge=0;
+    for(let lv=0;lv<=3;lv++){
+      hideout.combatLv=lv;
+      depart();
+      startMeds.push(meds);
+      start();
+      const e=actor(p.x,p.z-2,2,500); // postureCap 120
+      enemies=[e];
+      damage(e,50,false);
+      atkDealt.push(500-e.hp);
+      e.posture=0;e.postureBreak=0;
+      addPosture(e,25,'probe');
+      postureGains.push(e.posture);
+    }
+
+    // canAffordHideout() accuracy across thresholds and maxed state.
+    hideout=hideoutBlank();
+    tacticalStock={smoke:1,compass:1};
+    bank=119;const afford119=canAffordHideout();
+    bank=120;const afford120=canAffordHideout();
+    tacticalStock={smoke:4,compass:4};
+    hideout.safeLv=3;hideout.armorLv=3;hideout.grappleLv=3;hideout.jadeSlotLv=1;
+    hideout.unlockedJades=SOULJADES.map(j=>j.id);
+    hideout.combatLv=0;
+    bank=449;const combat449=canAffordHideout();
+    bank=450;const combat450=canAffordHideout();
+    hideout.combatLv=1;
+    bank=949;const combat949=canAffordHideout();
+    bank=950;const combat950=canAffordHideout();
+    hideout.combatLv=2;
+    bank=1649;const combat1649=canAffordHideout();
+    bank=1650;const combat1650=canAffordHideout();
+    hideout.combatLv=3;
+    bank=99999;const allMaxed=canAffordHideout();
+
+    // raidReport() rendering on won & lost settlements (including #info.innerHTML & #panelMarket settle prompt).
+    depart();start();
+    hideout=hideoutBlank();tacticalStock={smoke:4,compass:4};
+    hideout.safeLv=3;hideout.armorLv=3;hideout.grappleLv=3;hideout.jadeSlotLv=1;
+    hideout.unlockedJades=SOULJADES.map(j=>j.id);
+    bank=2400;earned=780;
+    bag=[{name:'鎏金瑞兽盏',price:280,rarity:2}];
+    safeBox=[{name:'镇山虎符印',price:500,rarity:3}];
+    const wonHtml=raidReport('won',bagHTML());
+    pause('won');
+    const panelInfoWon=$('info').innerHTML;
+    const panelMarketUpgrade=$('panelMarket').textContent;
+    earned=500;
+    const lostHtml=raidReport('lost',bagHTML());
+
+    return {
+      startMeds,atkDealt,postureGains,
+      afford:[afford119,afford120,combat449,combat450,combat949,combat950,combat1649,combat1650,allMaxed],
+      wonHtml,panelInfoWon,panelMarketUpgrade,lostHtml
+    };
+  `);
+  assert.deepEqual(combatAndReport.startMeds,[1,2,2,3]);
+  assert.deepEqual(combatAndReport.atkDealt,[50,54,58,63]);
+  assert.deepEqual(combatAndReport.postureGains,[25,28,31,34]);
+  assert.deepEqual(combatAndReport.afford,[false,true,false,true,false,true,false,true,false]);
+
+  for(const html of [combatAndReport.wonHtml,combatAndReport.panelInfoWon,combatAndReport.lostHtml]){
+    assert.match(html,/本局带出收益/);
+    assert.match(html,/安全箱保底/);
+    assert.match(html,/当前银库总银两/);
+  }
+  assert.equal(combatAndReport.panelMarketUpgrade,'前往黑市整备 (有可升级项)');
+  assert.match(combatAndReport.wonHtml,/\+780 两/);
+  assert.match(combatAndReport.wonHtml,/500 两/);
+  assert.match(combatAndReport.wonHtml,/2400 两/);
 });
