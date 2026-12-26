@@ -605,6 +605,22 @@ button{border-radius:1px;background:#091922a6}
 #moveGuide{--accent:#93fff0;position:absolute;bottom:calc(3vh + 57px);left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:max-content;color:#fff8e8;display:grid;gap:4px;font-family:'Microsoft YaHei',sans-serif;font-size:14px}
 #moveGuide[data-blade='1']{--accent:#b6d1ff}
 #moveGuide[data-blade='2']{--accent:#ffc56e}
+#moveGuide[data-blade='3']{--accent:#e2a8ff}
+#weatherTag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid #ffe0a466;color:#ffe9b8;letter-spacing:.08em;font-size:11px}
+#cmd #smokeBtn,#cmd #compassBtn{font-size:11px}
+#cmd #smokeBtn.hot{color:#d7e8ee;border-color:#8fb4c4;background:linear-gradient(180deg,#3a4c58,#1c2830)}
+#cmd #compassBtn.hot{color:#24180c;border-color:#ffe6b0;background:linear-gradient(180deg,#ffe7a8,#d4a44a)}
+#marketSupplyBar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px;border-bottom:1px solid #d7b56a33}
+#marketSupplyBar .supplyChip{flex:1 1 220px;padding:8px 10px;border:1px solid #d7b56a44;border-radius:8px;background:#0c1418f0;font-size:12px;color:#e8d7b0}
+#marketSupplyBar button{margin-top:6px}
+.lootSlot.r4{position:relative;box-shadow:0 0 18px #ef444466,inset 0 0 12px #fbbf2433}
+.redInspectBadge,.redNewTag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;letter-spacing:.08em;color:#fff4cc;border:1px solid #fbbf24cc;background:linear-gradient(90deg,#8f1d16,#c43a28)}
+#redBanner .redCrest{display:inline-block;margin:0 8px;color:#fde68a}
+#codexMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 16px;border-bottom:1px solid #d7b56a33}
+#codexMetrics .codexMetric{padding:6px 8px;border:1px solid #d7b56a44;border-radius:8px;background:#101820f2;font-size:11px;color:#e8d7b0}
+#codexMetrics .codexMetric b{display:block;color:#fff1cc;font-size:13px}
+.codexCountBadge{align-self:flex-start;margin-top:2px;padding:1px 7px;border-radius:999px;font-size:11px;color:#ffe9b8;border:1px solid #d7b56a66}
+.codexCard.r4 .codexCountBadge{border-color:#fbbf24aa;box-shadow:0 0 8px #fbbf2433}
 #moveSequence{display:flex;align-items:center;justify-content:center;padding:3px 28px;gap:10px;background:linear-gradient(90deg,transparent,#101d28cf 13%,#0b1722db 87%,transparent)}
 #moveSequence span{position:relative;padding:3px 9px 5px 13px;letter-spacing:2px;color:#e5d6b6;border-bottom:2px solid #f1e1bb44}
 #moveSequence span:before{content:"";width:4px;height:4px;position:absolute;left:0;top:11px;background:#b2a994;transform:rotate(45deg)}
@@ -733,7 +749,10 @@ button{border-radius:1px;background:#091922a6}
       #lootCard{width:min(470px,94vw);max-height:calc(100vh - 20px);overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;padding:12px 16px;color:#fff3d6;background:linear-gradient(155deg,#132833f5,#0a1721fa);border:1px solid #dfb772aa;box-shadow:0 18px 50px #000b,inset 0 0 0 1px #ffebb81f}
       #lootCard[data-zone="1"]{border-color:#fbbf24cc;box-shadow:0 18px 52px #291c05b0,0 0 20px #fbbf242b}
       #lootCard[data-zone="2"]{border-color:#ef4444cc;box-shadow:0 18px 56px #3a0808b0,0 0 24px #ef444433}
-      #lootCard.jackpot{box-shadow:0 18px 56px #3a0808b0,0 0 38px #ef4444aa,inset 0 0 22px #fbbf2433}
+      #lootCard.jackpot{position:relative;box-shadow:0 18px 56px #3a0808b0,0 0 38px #ef4444aa,inset 0 0 22px #fbbf2433;animation:jackpotGlow 1.6s ease-in-out infinite}
+      #lootCard.jackpot::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--jack,0deg),#fbbf24,#ef4444,#ffe7a8,#fbbf24);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:jackpotFlow 2.4s linear infinite;pointer-events:none}
+      @keyframes jackpotFlow{to{transform:rotate(360deg)}}
+      @keyframes jackpotGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
       .lootHead{display:flex;align-items:center;gap:12px;padding:8px 10px 12px;margin:-4px -4px 10px;border:1px solid #e8c27a66;border-bottom:1px solid #d5ae6a88;background:linear-gradient(120deg,#1a120ce8,#152430f2 42%,#1a1014e8);box-shadow:inset 0 0 0 1px #ffe7b222,0 8px 18px #0006}
       .lootHead div{flex:1;min-width:0}
       #lootTitle{display:block;font:700 22px KaiTi,serif;letter-spacing:.12em;color:#ffebbd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1425,7 +1444,7 @@ button{border-radius:1px;background:#091922a6}
       <header>
         <div>
           <div class="name">云岚谷</div>
-          <small id="area">落霞台 / 试剑</small>
+          <small id="area">落霞台 / 试剑</small><small id="weatherTag"></small>
         </div>
         <div id="state"></div>
         <div class="row">
@@ -1448,7 +1467,7 @@ button{border-radius:1px;background:#091922a6}
 <div id="bag"></div><div id="haul"></div><div id="leverHud"></div><div id="blessing" style="font-size:12px;color:#93ffe9"></div><small>金 · 箱　红 · 敌　绿 · 撤　橙 · 拉闸　青 · 丢包</small>
 <button id="north" style="display:block;width:100%;font-size:12px;margin-top:4px;padding:5px;background:#f4db93;color:#17232b">北行 · 藏锋寺</button>
 </section>
-<div id="cmd" hidden><button id="lineBtn">E 飞索</button><button id="roofBtn">G 登檐</button><button id="leap">空格 跳跃</button><button id="heavy">K 蓄力</button><button id="focusBtn">X 锁敌</button><button id="launchBtn" title="U 挑飞，按住斩空中追击">U 挑飞</button><button id="counterCmd" title="Z / 鼠标中键 红光振刀，克制敌方蓝霸体">Z 振刀</button><button id="ultCmd" title="V 踏风剑阵">V 剑阵</button><button id="armorBtn" hidden></button><button id="med"></button></div>
+<div id="cmd" hidden><button id="lineBtn">E 飞索</button><button id="roofBtn">G 登檐</button><button id="leap">空格 跳跃</button><button id="heavy">K 蓄力</button><button id="focusBtn">X 锁敌</button><button id="launchBtn" title="U 挑飞，按住斩空中追击">U 挑飞</button><button id="counterCmd" title="Z / 鼠标中键 红光振刀，克制敌方蓝霸体">Z 振刀</button><button id="ultCmd" title="V 踏风剑阵">V 剑阵</button><button id="armorBtn" hidden></button><button id="med"></button><button id="smokeBtn" title="6 墨雾烟弹" hidden>6 烟雾 ×1</button><button id="compassBtn" title="7 探宝罗盘" hidden>7 罗盘 ×1</button></div>
 <button hidden id="use"></button><div id="notice"></div>
       <div id="moveGuide" hidden><div id="nextArt"></div><div id="moveSequence"></div></div><div id="trialTools" hidden><button id="retryMove">重置</button><button id="swapTarget">换木桩</button></div><div id="tips"></div>
       <div id="stick"><div id="knob"></div></div>
@@ -1468,7 +1487,7 @@ button{border-radius:1px;background:#091922a6}
         </div>
         <div id="weapons" class="row">
           <button id="w0"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27l8-8 2 2-8 8zm4-11 1-1 9 9-1 1zM12 17C17 12 25 6 29 2c-1 6-7 13-14 18z"/></svg>1 横刀</button><button id="w1"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 29l17-18 2 2L3 30zM18 10l11-8-6 12zM17 15l-7 2 6-5zm0 3 1 5 3-7z"/></svg>2 长枪</button
-          ><button id="w2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 28l8-9 3 3-8 8zM6 14l12 12-5-1-6-6zM10 15 22 3l7-1-1 7-12 12z"/></svg>3 重剑</button>
+          ><button id="w2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 28l8-9 3 3-8 8zM6 14l12 12-5-1-6-6zM10 15 22 3l7-1-1 7-12 12z"/></svg>3 重剑</button><button id="w3" title="5 / Tab 切换破月双刃"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26c4-8 8-14 12-20 1 6-2 12-6 18zM26 26c-4-8-8-14-12-20-1 6 2 12 6 18z"/></svg>5 双刃</button>
         </div>
       </footer>
       <div id="brief" hidden>
@@ -1533,6 +1552,7 @@ button{border-radius:1px;background:#091922a6}
  <section id="codexCard" role="dialog" aria-label="藏宝阁">
   <div id="codexHead"><strong>藏 宝 阁</strong><small>稀世藏品 · 持久图鉴</small><button id="codexClose" title="I / Esc 关闭">关闭</button></div>
   <div id="codexSummary"></div>
+  <div id="codexMetrics"></div>
   <div id="codexTabs"></div>
   <div id="codexGrid"></div>
  </section>
@@ -1542,6 +1562,7 @@ button{border-radius:1px;background:#091922a6}
   <div id="marketHead"><strong>特 勤 黑 市</strong><small>银库整备 · 魂玉玄匣</small><button id="marketClose" title="Y / Esc 关闭">关闭</button></div>
   <div id="marketSummary"></div>
   <div id="marketTabs"></div>
+  <div id="marketSupplyBar"></div>
   <div id="marketBody"></div>
  </section>
 </div>
@@ -1628,7 +1649,7 @@ button{border-radius:1px;background:#091922a6}
         try { if (typeof glEnsure === 'function') glEnsure(); } catch (err) {
           if (typeof glRenderer !== 'undefined' && glRenderer) glRenderer.fallback(err && err.message ? String(err.message) : 'init');
         }
-        if (!window.__glActive) paintSky();
+        if (!window.__glActive){if(skyDirty||skyWeather!==weatherIdx){paintSky();skyWeather=weatherIdx;skyDirty=false}else if(!panorama)paintSky()}
         else if (typeof glRenderer !== 'undefined' && glRenderer) glRenderer.resize(glCanvasEl.width, glCanvasEl.height, W, H, F);
       }
 // A repeating stone, cedar and moss atlas sampled in world space.
@@ -1826,7 +1847,8 @@ const peachHaze=0xffbdccf2, iceHaze=0xfffbe1d0;
 let snowFog=0, fogNear=peachHaze;
 function fogFrame(){
   snowFog=clamp((-28-p.z)*32,0,256)|0;
-  fogNear=snowFog?wash(peachHaze,iceHaze,snowFog):peachHaze;
+  let haze=typeof weatherHaze==='function'?weatherHaze():peachHaze;
+  fogNear=snowFog?wash(haze,iceHaze,snowFog):haze;
 }
 function fogAt(d){
   return snowFog?wash(fogNear,peachHaze,clamp((d-34)*7,0,256)|0):peachHaze;
@@ -1874,10 +1896,14 @@ function paintSky(){
   panoW=bg.width=W+floor(H*.88);
   panoH=bg.height=floor(H*1.6);
   horizon=H*.73;
-  const w=panoW,h=horizon,sx=w*.5+min(W*.18,H*.32),sy=h-.213*H;
+  const w=panoW,h=horizon,sx=w*.5+min(W*.18,H*.32);
+  const wp=typeof weatherPreset==='function'?weatherPreset():null;
+  const dusk=wp&&wp.id==='dusk',snowW=wp&&wp.id==='snow';
+  const sy=h-(dusk?0.11:snowW?0.18:0.213)*H;
+  const skyCols=wp&&wp.sky2D?wp.sky2D:['#3b6a8a','#efae83','#ffd28e','#ffe0b9'];
   let g=sky.createLinearGradient(0,h-H*.55,0,h);
-  g.addColorStop(0,'#3b6a8a');g.addColorStop(.49,'#efae83');
-  g.addColorStop(.77,'#ffd28e');g.addColorStop(1,'#ffe0b9');
+  g.addColorStop(0,skyCols[0]);g.addColorStop(.49,skyCols[1]);
+  g.addColorStop(.77,skyCols[2]);g.addColorStop(1,skyCols[3]);
   sky.fillStyle=g;sky.fillRect(0,0,w,panoH);
   for(let i=0;i<132;i++){
     let x=w*rand(),y=h-rand()*H*.48;
@@ -1921,6 +1947,13 @@ function paintSky(){
     let x=sx-r*2-i*H*.024,y=sy+sin(i*.89)*.011*H+rand()*H*.022;
     sky.strokeStyle='#603e38';sky.lineWidth=1.3;
     sky.beginPath();sky.moveTo(x-5,y-2);sky.lineTo(x,y+1);sky.lineTo(x+4,y-1);sky.stroke();
+  }
+  if(snowW){
+    sky.fillStyle='#1b2430cc';
+    for(let i=0;i<12;i++){
+      let x=w*(.12+i*.065)+sin(i*1.7)*8,y=h-H*(.34+0.04*(i%5));
+      sky.beginPath();sky.moveTo(x-7,y);sky.lineTo(x,y-3);sky.lineTo(x+8,y+1);sky.lineTo(x+2,y+2);sky.closePath();sky.fill();
+    }
   }
   panorama=new Uint32Array(sky.getImageData(0,0,w,panoH).data.buffer);
 }
@@ -2934,6 +2967,13 @@ function frost(h, step, swing, turn, o, t, m,action) {
           const sa = loc(-0.24, 1.6, -0.27), sb = loc(0.22, 1.0, -0.38);
           rod(sa, sb, 0.034, 0.034, 0xa6261d, 5);
           rod(mix(sa, sb, 0.45), mix(sa, sb, 0.55), 0.06, 0.06, gold, 6);
+        } else if (m === 3) {
+          const sa = loc(-0.22, 1.08, -0.08), sb = loc(-0.46, 0.52, -0.42 - run * 0.08);
+          rod(sa, sb, 0.03, 0.024, 0x1b2130, 6);
+          band(sa, sb, 0.12, 0.08, 0.034, gold, 6);
+          const sc = loc(0.22, 1.08, -0.08), sd = loc(0.46, 0.52, -0.42 - run * 0.08);
+          rod(sc, sd, 0.03, 0.024, 0x1b2130, 6);
+          band(sc, sd, 0.12, 0.08, 0.034, 0xe2a8ff, 6);
         } else {
           const sa = loc(-0.24, 1.66, -0.31), sb = loc(0.22, 0.98, -0.44);
           rod(sa, sb, 0.075, 0.058, 0x2a2430, 5, 0.45);
@@ -3026,21 +3066,23 @@ function frost(h, step, swing, turn, o, t, m,action) {
               steel,
               6
             );
-          if (s === 1) {
+          if (s === 1 || m === 3) {
             let angle = turn * 1.56,
-              axis = action&&o.block<=0&&!(o.red>0)?action.axis:unit(
+              axis = action&&o.block<=0&&!(o.red>0)?(s<0&&action.leftAxis?action.leftAxis:action.axis):unit(
                 o.block > 0 || o.red > 0
                   ? [-0.95, 0.62, 0.015]
                   : swing > 0.005
-                    ? o.plunge ? [.05,-.86,.48] : m===1 ? [.14,.04,1] : [sin(angle),.16 + turn*.36,cos(angle)+.06]
+                    ? o.plunge ? [.05,-.86,.48] : m===1 ? [.14,.04,1] : [sin(angle)*(s<0?-1:1),.16 + turn*.36,cos(angle)+.06]
                     : m == 1
                       ? [0.44, 0.76, -0.465]
-                      : [.77,.43,-.44]
+                      : m === 3
+                        ? [s<0?-.62:.62,.38,-.52]
+                        : [.77,.43,-.44]
               );
             let v = l => add(hand, mul(axis, l)),
               edge = unit(cross(axis, [0, 0, 1])),
               normal = unit(cross(edge, axis)),
-              L = m === 1 ? 1.85 : m === 2 ? 1.57 : 1.43;
+              L = m === 1 ? 1.85 : m === 2 ? 1.57 : m === 3 ? 0.96 : 1.43;
             rod(
               v(m === 1 ? -1.22 : -0.29),
               v(m === 1 ? 1.47 : 0.21),
@@ -3052,6 +3094,21 @@ function frost(h, step, swing, turn, o, t, m,action) {
               rod(v(1.36), v(1.45), 0.104, 0.072, red);
               rod(v(1.45), v(L + 0.25), 0.104, 0.001, silver, 5);
               rod(v(-1.25), v(-1.14), 0.05, 0.04, gold);
+            } else if (m === 3) {
+              const wp = (l, d, n = 0) =>
+                add(add(v(l), mul(edge, d)), mul(normal, n));
+              rod(v(-0.22), v(0.08), 0.022, 0.02, 0x162836, 6);
+              rod(v(0.06), wp(0.12, s * 0.09), 0.03, 0.016, 0xe5b048, 6);
+              let w = 0.028;
+              for (let j of [-1, 1]) {
+                let A = pt(...wp(0.1, 0, j * 0.012)),
+                  B = pt(...wp(L, j * 0.02, 0)),
+                  D = pt(...wp(0.1, w * j)),
+                  E = pt(...wp(L * 0.86, w * j * 0.7));
+                face(A, B, E, D, color(j == 1 ? 0xf3d4ff : 0xd87bff));
+                tri(B, E, pt(...wp(L + 0.12, j * 0.04)), color(0xffffff));
+              }
+              rod(v(-0.26), v(-0.2), 0.028, 0.03, 0xf5bb5c);
             } else {
               const wp = (l, d, n = 0) =>
                 add(add(v(l), mul(edge, d)), mul(normal, n));
@@ -3431,7 +3488,7 @@ function frost(h, step, swing, turn, o, t, m,action) {
         if(hero&&!model){
           trail(motionCast);
           if(o.plunge){
-            for(let i=-2;i<=2;i++)rod([o.x+i*.15,o.y+2,o.z],[o.x+i*.23,o.y+.14,o.z],.006,.035,i===0?0xffffff:artColors[weapon][2],4);
+            for(let i=-2;i<=2;i++)rod([o.x+i*.15,o.y+2,o.z],[o.x+i*.23,o.y+.14,o.z],.006,.035,i===0?0xffffff:getArtColors(weapon)[2],4);
           }
         }else if (o.slash > 0 && o.kind !== 1) {
           let q = 1 - o.slash / o.duration;
@@ -3566,18 +3623,58 @@ function applyStartArmor(){
   armorPowders=min(POWDER_MAX,START_POWDERS[lv]||2);
  }else{equipArmor(0);armorPowders=0}
 }
+const TACTICAL_MAX={smoke:4,compass:4},TACTICAL_COST={smoke:120,compass:150};
+const SMOKE_DUR=7,SMOKE_RADIUS=4.6,SMOKE_CD=3,COMPASS_DUR=10,COMPASS_RANGE=45,COMPASS_CD=4;
+let tacticalStock={smoke:1,compass:1};
+let raidSmokes=1,raidCompasses=1,smokeCd=0,compassCd=0,compassTimer=0,smokes=[];
+let extractBeacon=null,extractAmbushUsed=new Set();
+let weatherSeq=-1,weatherIdx=0,skyDirty=true,skyWeather=-1,glSunDir=null;
+const WEATHER_PRESETS=[
+ {id:'sunny',name:'晴岚金光',icon:'☀',badge:'晴岚金光 · 金秋朗照',
+  sunDir:[0.52,0.62,-0.59],zenithTint:[1.02,1.02,1],midTint:[1.04,1,0.96],horTint:[1.04,1.01,0.96],
+  fogTint:[1.02,1,0.96],fogAdd:[0,0,0],fogMult:0.95,sunTint:[1.04,0.98,0.92],ambTint:[1.02,1,0.98],
+  sky2D:['#3b6a8a','#efae83','#ffd28e','#ffe0b9'],haze2D:0xffbdccf2,rayCol:'#ffe7ad19',particle:'maple'},
+ {id:'dusk',name:'暮霭残阳',icon:'🌇',badge:'暮霭残阳 · 赤霞沉山',
+  sunDir:[0.74,0.28,-0.61],zenithTint:[0.78,0.56,0.72],midTint:[1.08,0.68,0.56],horTint:[1.10,0.72,0.52],
+  fogTint:[1.04,0.68,0.56],fogAdd:[0.06,-0.02,-0.02],fogMult:1.18,sunTint:[1.12,0.68,0.44],ambTint:[0.98,0.72,0.64],
+  sky2D:['#2b264a','#b84b44','#ef7e4a','#ffc07a'],haze2D:0xff8ea0e8,rayCol:'#ff945222',particle:'duskMaple'},
+ {id:'snow',name:'寒鸦微雪',icon:'❄',badge:'寒鸦微雪 · 霜云飞雪',
+  sunDir:[0.34,0.54,-0.77],zenithTint:[0.84,0.96,1.14],midTint:[0.76,0.88,1.06],horTint:[0.82,0.92,1.06],
+  fogTint:[0.82,0.92,1.08],fogAdd:[0.06,0.09,0.14],fogMult:1.24,sunTint:[0.84,0.92,1.08],ambTint:[0.86,0.96,1.14],
+  sky2D:['#415a72','#7c96aa','#adc2d0','#d7e6f0'],haze2D:0xffe8d8c8,rayCol:'#d6ecff12',particle:'snow'}
+];
+function weatherPreset(){return WEATHER_PRESETS[((weatherIdx%3)+3)%3]||WEATHER_PRESETS[0]}
+function weatherHaze(){return weatherPreset().haze2D||peachHaze}
+function mix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+function clamp3(v){return [clamp(v[0],0,1.5),clamp(v[1],0,1.5),clamp(v[2],0,1.5)]}
+function setWeather(idxOrId){
+ let idx=0;
+ if(typeof idxOrId==='number')idx=idxOrId|0;
+ else if(idxOrId==='dusk')idx=1;else if(idxOrId==='snow')idx=2;
+ weatherIdx=((idx%3)+3)%3;
+ skyDirty=true;
+ const wp=weatherPreset(),s=wp.sunDir,l=hypot(s[0],s[1],s[2])||1;
+ glSunDir=[s[0]/l,s[1]/l,s[2]/l];
+ if(typeof paintSky==='function'&&!window.__glActive){try{paintSky();skyWeather=weatherIdx;skyDirty=false}catch{}}
+}
 function saveHideout(){
  try{localStorage.setItem(HIDEOUT_KEY,JSON.stringify({
   v:1,extractedTotal:hideout.extractedTotal,safeLv:hideout.safeLv,armorLv:hideout.armorLv,
   grappleLv:hideout.grappleLv,jadeSlotLv:hideout.jadeSlotLv,
-  unlockedJades:hideout.unlockedJades.slice(),loadoutJades:hideout.loadoutJades.slice()
+  unlockedJades:hideout.unlockedJades.slice(),loadoutJades:hideout.loadoutJades.slice(),
+  stock:{smoke:tacticalStock.smoke,compass:tacticalStock.compass}
  }))}catch{}
 }
 function loadHideout(){
  hideout=hideoutBlank();
+ tacticalStock={smoke:1,compass:1};
  try{
   let raw=JSON.parse(localStorage.getItem(HIDEOUT_KEY)||'null');
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return hideout;
+  if(raw.stock&&typeof raw.stock==='object'){
+   tacticalStock.smoke=hideInt(raw.stock.smoke,4);
+   tacticalStock.compass=hideInt(raw.stock.compass,4);
+  }
   let d=hideoutBlank();
   d.extractedTotal=hideInt(raw.extractedTotal,1e9);
   d.safeLv=hideInt(raw.safeLv,2);
@@ -3594,8 +3691,69 @@ function loadHideout(){
    if(typeof id==='string'&&d.unlockedJades.indexOf(id)>=0&&!used[id]){used[id]=1;d.loadoutJades.push(id)}
   }
   hideout=d;
- }catch{hideout=hideoutBlank()}
+ }catch{hideout=hideoutBlank();tacticalStock={smoke:1,compass:1}}
  return hideout;
+}
+function buyTactical(kind){
+ if(kind!=='smoke'&&kind!=='compass')return false;
+ if(tacticalStock[kind]>=TACTICAL_MAX[kind]||bank<TACTICAL_COST[kind])return false;
+ bank-=TACTICAL_COST[kind];save();
+ tacticalStock[kind]++;saveHideout();
+ if(typeof syncCampGear==='function')syncCampGear();
+ return true;
+}
+function pointInSmoke(x,z){
+ if(!smokes||!smokes.length)return false;
+ for(const s of smokes)if(hypot(x-s.x,z-s.z)<=s.r)return true;
+ return false;
+}
+function smokeBlocks(a,b){
+ if(!smokes||!smokes.length||!a||!b)return false;
+ if(pointInSmoke(a.x,a.z)||pointInSmoke(b.x,b.z))return true;
+ for(const s of smokes){
+  const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz||1;
+  let t=((s.x-a.x)*dx+(s.z-a.z)*dz)/len;t=clamp(t,0,1);
+  if(hypot(a.x+dx*t-s.x,a.z+dz*t-s.z)<s.r*0.9)return true;
+ }
+ return false;
+}
+function useSmokeBomb(){
+ if(!raid||mode!=='run'||raidSmokes<=0||smokeCd>0||lootChest)return false;
+ raidSmokes--;smokeCd=SMOKE_CD;
+ const x=clamp(p.x+sin(p.dir)*1.5,-63,63),z=clamp(p.z+cos(p.dir)*1.5,-63,63);
+ smokes.push({x,z,y:p.y||0,r:SMOKE_RADIUS,life:SMOKE_DUR,maxLife:SMOKE_DUR});
+ tone(180,90,.16,.04,'triangle');burstSound(900,.22,.1);
+ say('墨雾烟弹 · 掩护 '+SMOKE_DUR+' 秒',1.2,'#9fb6c2');
+ return true;
+}
+function compassTargets(){
+ const out=[];
+ if(chests)for(const c of chests){
+  if(!c||c.used)continue;
+  if(!(chestGrade(c)>=3||c.airdrop||c.convoyChest))continue;
+  if(dist(p,c)<=COMPASS_RANGE)out.push(c);
+ }
+ if(convoy&&convoy.lead&&convoy.lead.hp>0&&dist(p,convoy.lead)<=COMPASS_RANGE)out.push(convoy.lead);
+ return out;
+}
+function useCompass(){
+ if(!raid||mode!=='run'||raidCompasses<=0||compassCd>0||lootChest)return false;
+ raidCompasses--;compassTimer=COMPASS_DUR;compassCd=COMPASS_CD;
+ const n=compassTargets().length;
+ tone(880,1320,.18,.04);tone(1320,1760,.12,.03);
+ say('探宝罗盘 · 发现 '+n+' 处金红秘宝 / 镖队',1.6,'#fbbf24');
+ return true;
+}
+function stepTactical(dt){
+ smokeCd=max(0,smokeCd-dt);compassCd=max(0,compassCd-dt);compassTimer=max(0,compassTimer-dt);
+ if(smokes.length){
+  for(const s of smokes)s.life-=dt;
+  smokes=smokes.filter(s=>s.life>0);
+ }
+ if(extractBeacon){
+  extractBeacon.life-=dt;extractBeacon.rise=min(1,(extractBeacon.rise||0)+dt/0.9);
+  if(extractBeacon.life<=0)extractBeacon=null;
+ }
 }
 function pickJadeId(){
  let pool=[];
@@ -4638,6 +4796,13 @@ function drawExtraction(){
  strip(c.x,c.z,2.31,.05,0x16463a,.06,50);
  strip(c.x,c.z,.25+2.06*u,.12,0xc8ffea,.07,50);
  if(u>.01)strip(c.x,c.z,2.31,.09,ring,.075,50,0,TAU*u);
+ if(extractBeacon){
+  const pulse=2.4+0.7*sin(time*7);
+  strip(c.x,c.z,pulse,.08,0xff6a3a,.08,36);
+  strip(c.x,c.z,pulse+0.55,.05,0xf5c85c,.07,28);
+  const by=0.6+(extractBeacon.rise||0)*25.4;
+  rod([extractBeacon.x,0.4,extractBeacon.z],[extractBeacon.x,by,extractBeacon.z],.06,.02,0xff6a3a,5);
+ }
 }
 // Reuse a stationary camera's opaque colour and depth buffers. Actors, projectiles,
 // UI and particles still animate at the display frame rate.
@@ -4710,7 +4875,7 @@ function sunlitMist(){
       glow.addColorStop(0,'#ffe7ad17');glow.addColorStop(1,'#ffe59900');
       rayCache={w:W,h:H,glow};
     }
-    ctx.fillStyle=rayCache.glow;ctx.beginPath();
+    ctx.fillStyle=(typeof weatherPreset==='function'&&weatherPreset().rayCol)||rayCache.glow;ctx.beginPath();
     for(let j=0;j<6;j++){
       let x=W*(.56+.062*j+.017*sin(time*.25+j))-.22*W*sin(yaw);
       ctx.moveTo(x,0);ctx.lineTo(x+W*(.022+.047*cos(j)),0);
@@ -4721,7 +4886,7 @@ function sunlitMist(){
   if(hitFlash>.02){
     let [x,y]=project(p.x,p.y+1.3,p.z);
     let g=ctx.createRadialGradient(x,y,0,x,y,H*.46);
-    g.addColorStop(0,weapon===2?'#ffb95b':'#8ffcff');g.addColorStop(1,'#edf1ff00');
+    g.addColorStop(0,weapon===2?'#ffb95b':weapon===3?'#d87bff':'#8ffcff');g.addColorStop(1,'#edf1ff00');
     ctx.globalAlpha=hitFlash*1.1;ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
   }
   ctx.restore()
@@ -4739,7 +4904,8 @@ function windBlown(snow){
   const M=motePool,sc=clamp(H/575,.58,1.45),drift=yaw*.18;
   ctx.save();
   if(snow){
-    for(let layer=0;layer<2;layer++){
+    const dense=typeof weatherPreset==='function'&&weatherPreset().particle==='snow';
+    for(let layer=0;layer<(dense?3:2);layer++){
       ctx.fillStyle=layer?'#f6fcffd8':'#d8eefca6';ctx.beginPath();
       for(let i=layer;i<MOTES;i+=2){
         const o=i*5,d=M[o+4],t=time*M[o+2]*(1.2+d)+M[o+1];
@@ -4759,7 +4925,8 @@ function windBlown(snow){
   }
   ctx.fill();
   const z=zone(),reed=z==='芦花洲',bamboo=z==='青竹林'||z==='松风村',
-    pal=reed?reedPal:bamboo?bambooPal:leafPal,shape=bamboo?bladeShape:leafShape;
+    dusk=typeof weatherPreset==='function'&&weatherPreset().particle==='duskMaple',
+    pal=reed?reedPal:bamboo?bambooPal:dusk?['#b4232dca','#d45a32ad','#e8894add','#7a1c28bd']:leafPal,shape=bamboo?bladeShape:leafShape;
   for(let c=0;c<4;c++){
     ctx.fillStyle=pal[c];ctx.beginPath();
     for(let i=18+c;i<66;i+=4){
@@ -4778,15 +4945,35 @@ function windBlown(snow){
   ctx.restore()
 }
 function atmosphere(){
- let snow=raid&&p.z < -32;
+ let snow=raid&&p.z < -32||(typeof weatherPreset==='function'&&weatherPreset().particle==='snow');
  sunlitMist();windBlown(snow);
+ if(smokes&&smokes.length){
+  for(const s of smokes){
+   let [x,y,k]=project(s.x,(s.y||0)+1.1,s.z);
+   if(k<=0)continue;
+   const fade=clamp(s.life/(s.maxLife||SMOKE_DUR),0,1);
+   ctx.save();
+   for(let i=0;i<8;i++){
+    const ox=(i-3.5)*7*k,oy=sin(time*1.4+i)*6;
+    const r=max(18,F*k*(1.4+(i%3)*0.35));
+    if(typeof ctx.createRadialGradient==='function'){
+     const g=ctx.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);
+     g.addColorStop(0,'rgba(38,58,64,'+(0.42*fade)+')');
+     g.addColorStop(1,'rgba(22,34,40,0)');
+     ctx.fillStyle=g;
+    }else ctx.fillStyle='#24343acc';
+    ctx.beginPath();ctx.arc(x+ox,y+oy,r,0,TAU);ctx.fill();
+   }
+   ctx.restore();
+  }
+ }
  for(let hit of splashes) {
   let [x,y,k]=project(hit.x,hit.y,hit.z);
   if(k<=0)continue;
   let t=clamp(1-hit.ttl/.155,0,1),len=min(108,F*k*(hit.big?.85:.57))*(.74+.55*t);
   ctx.save();ctx.translate(x,y);ctx.rotate(hit.dir);ctx.globalCompositeOperation='lighter';
   ctx.globalAlpha=1-t*t;
-  let tint=['#55fbe9','#9badff','#ff9b45'][hit.m];
+  let tint=['#55fbe9','#9badff','#ff9b45','#d87bff'][hit.m]||'#d87bff';
   let flare=ctx.createRadialGradient(0,0,0,0,0,len*.5);
   flare.addColorStop(0,'#fffbdc');flare.addColorStop(.19,tint+'bb');flare.addColorStop(1,tint+'00');
   ctx.fillStyle=flare;ctx.fillRect(-len,-len,len*2,len*2);
@@ -4818,6 +5005,10 @@ function depart(){
  let chosen = weapon ?? 0;
  reset();
  rage=0;ultTime=0;ultCd=0;lastNewCodex=[];lastNewJades=[];closeCodex();closeMarket();
+ weatherSeq++;weatherIdx=((extracts||0)+weatherSeq)%WEATHER_PRESETS.length;setWeather(weatherIdx);
+ lootRev++;
+ raidSmokes=max(1,tacticalStock.smoke|0);raidCompasses=max(1,tacticalStock.compass|0);
+ smokes=[];compassTimer=smokeCd=compassCd=0;extractBeacon=null;extractAmbushUsed=new Set();
  raid = true;
  seasonRaidGold=false;seasonRaidHaul=0;seasonRaidLever=false;
  if(seasonActive()===5){season.p.gold=0;season.p.haul=0;season.p.lever=0}
@@ -4837,6 +5028,7 @@ function depart(){
  equippedJades=hideout.loadoutJades.slice(0,jadeSlotCap());jadeBag=[];jadeWaves=[];swiftTimer=0;bedrockCd=0;
  bountyEarned=0;rollBounty();
  say('M 查看地图 · 绿框撤离',1.7);
+ say(weatherPreset().badge,1.4,'#ffe0a4');
 }
 function cost(){return 160*(rank+1)}
 function upgrade(){
@@ -5052,6 +5244,20 @@ function miniMap(g){
     g.beginPath();g.moveTo(0,-8);g.lineTo(7,-3);g.lineTo(5,6);g.lineTo(0,9);g.lineTo(-5,6);g.lineTo(-7,-3);g.closePath();
     g.fillStyle='#fbbf24';g.fill();g.strokeStyle='#fff7cc';g.lineWidth=1.8;g.stroke();
     g.restore();
+  }
+  if(compassTimer>0){
+    const pulseR=28+22*(.5+.5*sin(time*4));
+    if(typeof g.beginPath==='function'){g.beginPath();g.arc(0,0,pulseR,0,TAU);g.strokeStyle='#f5c85c';g.lineWidth=2;g.stroke()}
+    for(const o of compassTargets()){
+      let d=dist(p,o),r=min(104,d*SCALE*scale),a=angle(p,o);
+      let px=sin(a)*r,pz=cos(a)*r,pulse=10+3*(.5+.5*sin(time*6));
+      if(typeof g.beginPath==='function'){g.beginPath();g.arc(px,pz,pulse,0,TAU);g.strokeStyle='#fde047';g.lineWidth=2.2;g.stroke()}
+    }
+  }
+  if(smokes&&smokes.length)for(const s of smokes){
+    let d=dist(p,s),r=min(104,d*SCALE*scale),a=angle(p,s);
+    let px=sin(a)*r,pz=cos(a)*r;
+    if(typeof g.beginPath==='function'){g.beginPath();g.arc(px,pz,8,0,TAU);g.strokeStyle='#8fb4c4';g.lineWidth=1.6;g.stroke()}
   }
   g.textAlign='center';g.font='bold 23px Georgia';g.fillStyle='#ffefbd';g.fillText('N',0,-91);
   g.rotate(-yaw);g.beginPath();g.moveTo(0,-18);g.lineTo(11,12);g.lineTo(0,7);g.lineTo(-11,12);g.closePath();
@@ -5287,6 +5493,17 @@ function paintMap(m,large){
    m.lineTo(x+5*co,y-5*si);m.fill();
   }else m.fillRect(x-3,y-3,6,6);
  }
+ if(compassTimer>0&&mapHas(m,'beginPath')&&mapHas(m,'arc')){
+  const x=120+p.x*SCALE,y=120+p.z*SCALE;
+  m.strokeStyle='#f5c85c';m.lineWidth=1.4;
+  if(mapHas(m,'setLineDash'))m.setLineDash([5,4]);
+  m.beginPath();m.arc(x,y,COMPASS_RANGE*SCALE,0,TAU);if(mapHas(m,'stroke'))m.stroke();
+  if(mapHas(m,'setLineDash'))m.setLineDash([]);
+  for(const o of compassTargets()){
+   const ox=120+o.x*SCALE,oy=120+o.z*SCALE;
+   m.beginPath();m.arc(ox,oy,7,0,TAU);m.strokeStyle='#fde047';if(mapHas(m,'stroke'))m.stroke();
+  }
+ }
  m.restore();
 }
 function closeMap(point){
@@ -5431,12 +5648,16 @@ function populateChest(c){
  c.jade=null;
  let chance=[0,.15,.3,.45,.75][g]||0;
  if(chance>0&&Math.random()<chance)c.jade=pickJadeId();
+ if(g>=3&&Math.random()<.22)c.tactical=Math.random()<.5?'smoke':'compass';
 }
 // Spools and armor powder are picked up the moment a search finishes.
 function takeSupplies(c){
  let s=addSpools(c.spools||0),pw=min(c.plates||0,POWDER_MAX-armorPowders);
  c.spools=0;if(pw>0){armorPowders+=pw;c.plates-=pw}
- return (s?'  线轴 +'+s:'')+(pw?'  护甲粉 +'+pw:'');
+ let extra='';
+ if(c.tactical==='smoke'){raidSmokes=min(TACTICAL_MAX.smoke,raidSmokes+1);extra+='  烟雾弹 +1';c.tactical=null}
+ else if(c.tactical==='compass'){raidCompasses=min(TACTICAL_MAX.compass,raidCompasses+1);extra+='  探宝罗盘 +1';c.tactical=null}
+ return (s?'  线轴 +'+s:'')+(pw?'  护甲粉 +'+pw:'')+extra;
 }
 function armorUpgrade(c){
  return c&&c.armor>0&&(c.armor>p.armorTier||c.armor===p.armorTier&&p.armor<p.armorMax);
@@ -5755,17 +5976,20 @@ function announce(it,where){
  let red=it.rarity===4;
  say((red?'★ 大红出货 · ':'◆ 出金 · 秘宝现世 · ')+it.name+'（'+it.price+' 两）'+(red?' ★':''),red?3:2.2,RARITY[it.rarity].color);
  sparks(where,red?0xff4a3a:0xffd36b,red?30:18);
- if(red){sparks(where,0xfbbf24,18);hitFlash=max(hitFlash,.42)}
+ if(red){sparks(where,0xfbbf24,18);hitFlash=max(hitFlash,.42);pushCallout('★ 绝世大红 · '+it.name+' ★','#ff6b6b',1.8,1.2)}
 }
 function paintRedBanner(name,price){
  let b=$('redBanner');if(!b)return;
  b.textContent='大红出货 · '+name+' · '+price+' 两';
  if(typeof b.replaceChildren==='function'){
   b.replaceChildren();
+  b.appendChild(elt('span','redCrest','❖'));
   b.appendChild(elt('span','redKicker','绝世大红'));
   b.appendChild(elt('span','redLead','大红出货'));
   b.appendChild(elt('span','redName',name));
   b.appendChild(elt('span','redPrice',price+' 两'));
+  b.appendChild(elt('span','redCrest','❖'));
+  if(!codex.items[name])b.appendChild(elt('span','redNewTag','✦ 藏宝阁新录'));
  }
  b.hidden=false;
 }
@@ -5864,6 +6088,7 @@ function renderLoot(){
    let take=elt('button','lootTake',it.taken?'已取':(i<9?i+1+' 拾取':'拾取'));
    row.className+=' r'+it.rarity+(it.taken?' taken':'')+(i===c.popIdx?' pop':'');
    row.appendChild(elt('span','lootBadge',r.short+' · '+r.label));
+   if(it.rarity===4)row.appendChild(elt('span','redInspectBadge','绝世大红'));
    row.appendChild(artImg(itemArtURI(it),'lootArt'));
    row.appendChild(elt('div','lootName',it.name));
    row.appendChild(elt('div','lootPrice',it.price+' 两'));
@@ -6019,6 +6244,7 @@ function lootKey(k,e){
  if(k==='KeyF'||k==='Space'||k==='Enter'){e.preventDefault?.();takeAll();return true}
  if(/^Digit[1-9]$/.test(k)){if(e.shiftKey)takeToSafe(+k[5]-1);else takeLoot(+k[5]-1);return true}
  // Shift stays in the page so Shift+digit can lock a slot into the safe box.
+ if(k==='Tab')e.preventDefault?.();
  if(/^(Shift|Control|Alt|Meta|Tab)/.test(k))return true;
  if(k!=='KeyH')closeLoot();
  return false;
@@ -6559,6 +6785,17 @@ function renderCodex(){
  if(!sum||!grid)return;
  let st=codexStats();
  sum.textContent='总收藏 '+st.unlocked+'/'+st.total+' · 绝世红 '+st.redUnlocked+'/5 · 秘宝金 '+st.goldUnlocked+'/6 · 最高单局撤离 '+st.bestHaul+' 两 · 累计带出 '+st.totalExtracted+' 件';
+ let metrics=$('codexMetrics');
+ if(metrics){
+  metrics.replaceChildren?.();
+  if(typeof metrics.replaceChildren!=='function')metrics.textContent='';
+  let collected=0;for(const rec of Object.values(codex.items||{}))collected+=rec&&rec.count||0;
+  const card=(k,v)=>{let d=elt('div','codexMetric');d.appendChild?.(elt('span','',k));d.appendChild?.(elt('b','',v));metrics.appendChild?.(d)};
+  card('历史单局最高带出',st.bestHaul+' 两');
+  card('累计带出总件数',st.totalExtracted+' 件');
+  card('累计收集总次数',collected+' 次');
+  card('绝世大红收录',st.redUnlocked+' / 5');
+ }
  if(tabs){
   tabs.replaceChildren?.();
   if(typeof tabs.replaceChildren!=='function')tabs.textContent='';
@@ -6581,6 +6818,7 @@ function renderCodex(){
    if(got){
     card.appendChild(elt('div','codexMeta','带出 ×'+rec.count+' · 最高 '+rec.maxPrice+' 两 · '+codexDay(rec.firstAt)));
     card.appendChild(elt('div','codexDesc',meta.desc));
+    card.appendChild(elt('span','codexCountBadge','累计收集 ×'+rec.count));
    }else{
     card.appendChild(elt('div','codexMeta','线索 · '+meta.clue));
    }
@@ -6638,8 +6876,29 @@ function interact(){
  if(c.searched)return openLoot(c);
  let dur=c.kind==='drop'?DROP_CHANNEL:c.kind==='lever'?LEVER_CHANNEL:c.gate?3:c.airdrop?AIRDROP_CHANNEL:.6;
  job={c,left:dur,dur};
+ if(c.gate)startExtractBeacon(c);
  if(c.kind==='drop'){say('丢包撤离 · 背包 '+total()+' 两将舍弃，只带安全箱 '+safeTotal()+' 两',1.6,'#7dd3fc');tone(340,620,.16,.04)}
  else tone(250,450,.17,.04)
+}
+function startExtractBeacon(c){
+ if(!c)return;
+ extractBeacon={x:c.x,z:c.z,kind:c.kind||(c.lever?'lever':'normal'),rise:0,life:c.lever?LEVER_ARM+5:6,maxLife:c.lever?LEVER_ARM+5:6,ambushSpawned:false};
+ spawnExtractAmbush(c);
+ try{tone(210,90,.2,.05,'triangle');burstSound(1400,.28,.12)}catch{}
+ showEventBanner('⚠ 烽烟已起 · 撤离信号升空','extract',2.2);
+}
+function spawnExtractAmbush(gate,force){
+ if(!gate)return;
+ if(!force&&!(raid&&!dojo&&interactiveLoot&&enemies.length>0))return;
+ const key=gate.name||(gate.x+','+gate.z);
+ if(extractAmbushUsed.has(key))return;
+ extractAmbushUsed.add(key);
+ const gx=gate.x||0,gz=gate.z||0,ang=atan2(-gx,-gz);
+ const mk=(kind,hp,ox)=>{
+  let e=actor(gx+sin(ang)*14+ox,gz+cos(ang)*14,kind,hp);
+  e.home={x:gx,z:gz};e.cool=0.8;e.extractAmbush=true;return e;
+ };
+ enemies.push(mk(0,82,-1.4),mk(1,64,1.4));
 }
 // Pulling the lever rings a valley-wide gong, opens the hidden gate after a countdown
 // and sends the nearest patrols to wait at it.
@@ -6654,6 +6913,7 @@ function pullLever(){
   if(++sent>=3)break;
  }
  say('鸣锣拉闸！烽火暗闸 '+LEVER_ARM+' 秒后开启'+(sent?' · '+sent+' 名守卫闻声赶往暗闸':''),3,'#fbbf24');
+ startExtractBeacon({x:LEVER_EXIT.x,z:LEVER_EXIT.z,kind:'lever',lever:true,name:LEVER_EXIT.name||'烽火暗闸'});
 }
 function advanceLever(dt){
  if(lever.phase==='idle')return;
@@ -6861,7 +7121,11 @@ function advanceRaid(dt){
  if(c.kind==='lever'&&lever.phase!=='open'){job=null;say('暗闸已闭 · 撤离中断',1.4,'#fbbf24');return}
  let beat=Math.ceil(job.left);
  job.left-=dt;
- if(c.gate&&job.left>0&&Math.ceil(job.left)<beat)tone(440+(3-Math.ceil(job.left))*160,520+(3-Math.ceil(job.left))*160,.12,.03);
+ if(c.gate&&job.left>0&&Math.ceil(job.left)<beat){
+   tone(440+(3-Math.ceil(job.left))*160,520+(3-Math.ceil(job.left))*160,.12,.03);
+   showEventBanner('⚠ 烽烟已起 · 坚守撤离点 '+Math.ceil(job.left)+'s','extract',1.1);
+   tone(90,70,.08,.03,'triangle');
+  }
  if(job.left<=0){
   job=null;
   if(c.gate)extract(c);
@@ -7181,7 +7445,12 @@ function airStep(dt){
           launchEnemy(e,p.dir);
           flight={victim:e,stage:0,hit:true,next:true,early:false,opener:'飞索'};
           skyCast(1);say('飞踢挑空 · 按住斩追击',.9);
-        }else{say(poised?'蓝霸体硬抗 · Z 振刀':'飞索飞踢 · 斩下劈 · U 挑空',.85,poised?'#6be7ff':'');if(t.buffered)swingQueue=.3}
+        }else if(t.chase&&e.hp>0){performGrappleChase(e)}
+        else{
+          say(poised?'蓝霸体硬抗 · Z 振刀':'飞索飞踢 · 斩下劈 · U 挑空',.85,poised?'#6be7ff':'');
+          if(t.buffered)swingQueue=.3;
+          else if(!t.launch){grappleChase={target:e,left:0.46};say('飞索追击 · [J / 左键] 踏风落刃',.7,'#9ff3dc')}
+        }
       }else if(t.roof){
         p.ground=t.y;p.land=.095;burstSound(680,.16,.14);say('登檐',.55);
         if(hasJade('swiftstep'))markSwift(3);
@@ -7209,22 +7478,23 @@ function airStep(dt){
           if(weapon===0&&d<3.46){damage(e,36,true);plunged=true}
           if(weapon===1&&(d<2.1||d<5&&dot>.68)){damage(e,49,true);plunged=true}
           if(weapon===2&&d<4.13){damage(e,57,true);plunged=true}
-          if(e.hp>0&&(weapon===0?d<3.46:weapon===1?d<2.1||d<5&&dot>.68:d<4.13)){
+          if(weapon===3&&d<3.35){damage(e,42,true);plunged=true}
+          if(e.hp>0&&(weapon===0?d<3.46:weapon===1?d<2.1||d<5&&dot>.68:weapon===3?d<3.35:d<4.13)){
             e.down=.99;e.wind=e.launch=e.fly=e.vFly=0;e.stun=1.08;e.flyDir=angle(p,e);e.dir=e.flyDir+PI;
             if(!fallen||dist(p,fallen)>dist(p,e))fallen=e;
           }
         }
-        ripples.push({x:p.x,z:p.z,y:p.y+.12,m:weapon,motion:weapon===2?'quake':'lift',dir:p.dir,max:[3.46,2.1,4.13][weapon],life:.37});
+        ripples.push({x:p.x,z:p.z,y:p.y+.12,m:weapon,motion:weapon===2?'quake':'lift',dir:p.dir,max:[3.46,2.1,4.13,3.35][weapon],life:.37});
         if(weapon===1)ripples.push({x:p.x+2.75*sin(p.dir),z:p.z+2.75*cos(p.dir),y:p.y+.1,m:1,motion:'lift',dir:p.dir,max:2.25,life:.37});
         if(fallen){
           flight={victim:fallen,stage:3,hit:true,next:false,early:false,dive:true};
           skyHUD={stage:3,until:clock+.77,m:weapon,dive:true};
           duelTarget=fallen;
         }
-        cueMove(diveNames[weapon],6,weapon,.38);
+        cueMove(getDiveName(weapon),6,weapon,.38);
         p.cd=.31;p.slash=.15;p.duration=.36;
         if(plunged)addRage(6);
-        say(diveNames[weapon],.59);p.plunge=false;
+        say(getDiveName(weapon),.59);p.plunge=false;
       }else {tone(105,43,.092,.047,'triangle');burstSound(700,.12,.11)}
       if(readyHop>0)jump();
     }else p.ground=0;
@@ -7299,6 +7569,64 @@ const followupArts=[
  {m:1,i:6,name:'回马贯虹',motion:'returnThrust',duration:0.52,reach:4.55,half:0.62,step:2.30,hits:[[0.32,22],[0.64,32]],followup:true},
  {m:2,i:6,name:'裂地余震',motion:'aftershock',duration:0.62,reach:4.25,half:PI,step:1.15,hits:[[0.52,62]],followup:true}
 ];
+const WEAPON_COUNT=4;
+const DUAL_COLORS=[0xffffff,0xf3d4ff,0xd87bff,0x7c2ae8];
+const dualArts=[
+ ['瞬月','dualSlash1',0.28,2.45,1.45,0.55,[[0.35,11],[0.68,11]]],
+ ['流影','dualSlash2',0.32,2.55,1.55,0.62,[[0.32,12],[0.64,13]]],
+ ['连星','dualFlurry',0.40,2.70,1.40,0.70,[[0.24,9],[0.50,9],[0.76,12]]],
+ ['破月','dualCross',0.46,2.95,1.85,1.05,[[0.36,18],[0.68,26]]],
+ ['剪月旋风斩','dualCyclone',0.66,3.25,PI,2.65,[[0.22,16],[0.46,18],[0.72,24]]],
+ ['月轮反切','dualReverse',0.36,2.65,1.75,0.45,[[0.36,14],[0.64,14]]]
+].map(([name,motion,duration,reach,half,step,hits],i)=>({m:3,i,name,motion,duration,reach,half,step,hits}));
+const dualFollowupArt={
+ m:3,i:6,name:'双影十字斩',motion:'dualCrossCut',
+ duration:0.44,reach:3.55,half:1.65,step:2.80,
+ hits:[[0.30,24],[0.62,34]],followup:true
+};
+const dualFinisherArt={
+ ...dualArts[4],name:'断月双绝',
+ hits:[[0.22,28],[0.48,34],[0.78,62]],finisher:true
+};
+const dualSkyArts=[
+ ['挑月弧',0.38,2.85,[[0.42,12]]],
+ ['逐影',0.38,2.75,[[0.34,9],[0.68,10]]],
+ ['乱刃',0.44,2.85,[[0.24,7],[0.48,7],[0.72,9]]],
+ ['裁月',0.46,3.05,[[0.38,24]]],
+ ['斩影',0.48,3.30,[[0.34,16],[0.66,20]]]
+].map(([name,duration,reach,hits],stage)=>({name,duration,reach,hits,m:3,stage,i:7+stage,motion:'sky'+stage}));
+const getArts=m=>m===3?dualArts:arts[m];
+const getSkyArts=m=>m===3?dualSkyArts:skyArts[m];
+const getFollowup=m=>m===3?dualFollowupArt:followupArts[m];
+const getFinisher=m=>m===3?dualFinisherArt:finisherArts[m];
+const getArtColors=m=>m===3?DUAL_COLORS:artColors[m];
+const getArtTitle=m=>m===3?'破月双刃':artTitles[m];
+const getDiveName=m=>m===3?'双月坠':diveNames[m];
+let grappleChase=null;
+const GRAPPLE_CHASE_ART={
+ m:0,i:6,name:'踏风落刃',motion:'grappleChase',
+ duration:0.36,reach:3.15,half:1.55,step:2.20,
+ hits:[[0.34,24]],grappleChase:true
+};
+function canGrappleChase(){
+ return !!(grappleChase&&grappleChase.left>0&&grappleChase.target&&grappleChase.target.hp>0&&!pull&&!flight);
+}
+function performGrappleChase(target){
+ const t=target||grappleChase&&grappleChase.target;
+ grappleChase=null;
+ if(!t||t.hp<=0)return false;
+ const art={...GRAPPLE_CHASE_ART,m:weapon};
+ p.dir=angle(p,t);duelTarget=t;
+ const gap=1.25,range=dist(p,t);
+ const step=max(0,range-gap);
+ p.duration=p.slash=art.duration;p.cd=art.duration+.04;
+ p.inv=max(p.inv,0.20);p.vy=min(p.vy,-6);
+ motionCast=pending={art,level:0,target:t,dir:p.dir,origin:{x:p.x,z:p.z},step,elapsed:0,hit:0,moved:0,boosted:false,focus:false,grappleChase:true};
+ cueMove(art.name,1,weapon,art.duration);
+ tone(640,220,.14,.04,'triangle');burstSound(3600,.2,.14,true);
+ say('踏风落刃',.7,'#9ff3dc');
+ return true;
+}
 const HITSTOP_MAX=0.09,KICK_MAX=0.24;
 function hitstop(sec,shake=0){
  if(Number.isFinite(sec)&&sec>0){
@@ -7344,7 +7672,7 @@ const skyArts=[
 let flight=null,launchBuffer=0,launchLock=0,skyHUD=null,airCamera=0;
 const skyGravity=18;
 function clearFlight(){
-  flight=null;launchBuffer=0;skyHUD=null;
+  flight=null;launchBuffer=0;skyHUD=null;grappleChase=null;
 }
 function canRise(cast){
   return cast&&['lift','uproot','vault'].includes(cast.art.motion)&&!launchLock&&stamina>=16;
@@ -7377,14 +7705,14 @@ function requestLaunch(){
   launchBuffer=0;
   if(stamina<16)return say('气力不足',.6);
   stamina-=16;launchLock=1.55;
-  const a=skyArts[weapon][0],victim=findTarget(a.reach+1.14);
+  const a=getSkyArts(weapon)[0],victim=findTarget(a.reach+1.14);
   endMotion(true);
   route=job=null;p.vx=p.vz=0;
   flight={victim,stage:0,hit:false,next:false,early:false};
   skyCast(0);
 }
 function skyCast(stage){
-  const s=flight,t=s.victim,art=skyArts[weapon][stage];
+  const s=flight,t=s.victim,art=getSkyArts(weapon)[stage];
   let dir=t?angle(p,t):aim?.a??p.dir;
   const range=t?dist(p,t):99;
   const gap=weapon===1?1.85:1.42;
@@ -7410,8 +7738,8 @@ function skyCast(stage){
   motionCast=pending={art,dir,target:t,step,elapsed:0,hit:0,moved:0};
   cueMove(art.name,art.i,weapon,art.duration);
   skyHUD={stage,until:clock+art.duration+.6,m:weapon,opener:s.opener,skipped:s.skipped,dive:s.dive};
-  tone([420,610,240][weapon]+75*stage,72,.165,.043,'triangle');
-  burstSound([3420,4320,1230][weapon],art.duration*.61,.17,true);
+  tone([420,610,240,540][weapon]+75*stage,72,.165,.043,'triangle');
+  burstSound([3420,4320,1230,4600][weapon],art.duration*.61,.17,true);
 }
 function queueSky(early=false){
   if(!flight)return;
@@ -7463,7 +7791,7 @@ function groundBurst(e,m,size){
   for(let i=0;i<16;i++){
     let a=i*2.4,speed=1.66+(i%4)*1.14;
     fx.push({x:e.x,y:.1,z:e.z,dx:sin(a)*speed,dz:cos(a)*speed,dy:1+(i%6)*.83,
-      life:.25+.056*(i%5),c:i%3===0?artColors[m][1]:i%2?0xd88c4e:0x755445});
+      life:.25+.056*(i%5),c:i%3===0?getArtColors(m)[1]:i%2?0xd88c4e:0x755445});
   }
   tone(110,22,.31,.128,'triangle');burstSound(480,.26,.27);
 }
@@ -7488,7 +7816,7 @@ function enemyFlight(e,dt){
 }
 function endMotion(resetSequence=false){
   clearFlight();
-  pending=motionCast=null;
+  pending=motionCast=null;grappleChase=null;
   p.surge=p.spin=p.slash=0;
   if(resetSequence){p.combo=comboTimer=chain=0;swingQueue=followInput=0;heavyInput=heldHeavy=false;charge=0;chargeFollow=null}
 }
@@ -7561,17 +7889,17 @@ function frameTraining(dummy){
 }
 function contactFX(e,d,big){
   let m=weapon,air=e.fly>.18,life=.65,y=e.fly+(e.launch||0)-min(.85,e.tumble*.72);
-  const impactAngle=[-.68,.08,-1.02][m]+((streak%2)?.2:-.2);
+  const impactAngle=[-.68,.08,-1.02,-.42][m]+((streak%2)?.2:-.2);
   splashes.push({x:e.x,z:e.z,y:y+1.24,ttl:.155,m,big,dir:impactAngle});
   numbers.push({d,big,x:e.x,z:e.z,y,life,col:streak%3});
-  let intensity=([.67,.59,1.06][m])*(big?1.48:1);
+  let intensity=([.67,.59,1.06,.62][m])*(big?1.48:1);
   impact(intensity);
-  const pitch=[2330,3150,1170][m]*(air?1.16:1);
+  const pitch=[2330,3150,1170,2850][m]*(air?1.16:1);
   tone(pitch,pitch*.58,.071,.039,'triangle');
   tone(big?126:188,36,big?.235:.119,big?.125:.065,'sine');
   burstSound(pitch*.81,big?.168:.095,big?.19:.109,true);
   if(m===2||big)burstSound(588,.16,.148);
-  sparks(e,artColors[m][1],big?17:9);
+  sparks(e,getArtColors(m)[1],big?17:9);
   if(ultTime>0)sparks(e,0x7de8c8,6);
 }
 function drillHit(e,d,big){
@@ -7610,9 +7938,9 @@ function techniqueHUD(live,model){
   if(!on)return;
   let current=heldHeavy?4:banner&&banner.m===weapon&&banner.expires>clock?banner.stage:-1;
   let sky=skyHUD&&skyHUD.m===weapon&&(flight||skyHUD.until>clock&&banner?.stage>=7);
-  let bank=sky?skyArts[weapon]:arts[weapon],ribbon=$('moveSequence');
+  let bank=sky?getSkyArts(weapon):getArts(weapon),ribbon=$('moveSequence');
   const order=!sky?[0,1,2,3]:skyHUD.dive?[3,4]:skyHUD.skipped?[0,1,3,4]:[0,1,2,3,4];
-  const moveName=i=>sky&&i===0&&skyHUD.opener?skyHUD.opener:sky&&i===3&&skyHUD.dive?diveNames[weapon]:bank[i].name;
+  const moveName=i=>sky&&i===0&&skyHUD.opener?skyHUD.opener:sky&&i===3&&skyHUD.dive?getDiveName(weapon):bank[i].name;
   let n=order.length,key=sky?'sky'+weapon+':'+order.join('')+':'+moveName(0):'ground'+weapon;
   if(ribbon.dataset.weapon!==key){
     ribbon.dataset.weapon=key;ribbon.replaceChildren();
@@ -7630,17 +7958,18 @@ function techniqueHUD(live,model){
   const tip=flight&&!flight.next&&!held&&!keys.KeyJ&&flight.stage<4?'   按斩追击':'';
   $('nextArt').textContent=sky?label+tip:
     heldHeavy?(p.focusTier>1?'二段蓝霸体 ':p.focusTier?'蓝霸体 ':'蓄力 ')+floor(charge*100)+'% · '+bank[4].name+(p.focusTier?'（Shift / Z 可取消）':''):
-    current>=4?banner.name+'　·　'+artTitles[weapon]:
+    current>=4?banner.name+'　·　'+getArtTitle(weapon):
     current>=0?['壹','贰','叁','肆'][current]+' 式　'+banner.name+(bank[current].hits.length>1?' ×'+bank[current].hits.length:''):
     (innerWidth<700?'变招 · 点按 ':'K 点按 ')+bank[5].name+'　长按 '+bank[4].name;
   if(!flight&&canRise(pending))$('nextArt').textContent=pending.art.name+' · 空格追击';
   const followReady=canChargeFollowup()&&!sky&&!heldHeavy;
-  if(followReady)$('nextArt').textContent='派生就绪 · [J / 左键] '+followupArts[weapon].name+' ('+chargeFollow.left.toFixed(1)+'s)';
+  if(followReady)$('nextArt').textContent='派生就绪 · [J / 左键] '+getFollowup(weapon).name+' ('+chargeFollow.left.toFixed(1)+'s)';
+  if(canGrappleChase())$('nextArt').textContent='飞索追击 · [J / 左键] 踏风落刃';
   $('nextArt').classList?.toggle?.('followupReady',!!followReady);
   $('moveGuide').dataset.blade=weapon;
 }
 function perform(index,level=0){
-  let art=arts[weapon][index],victim=findTarget(art.reach+art.step+1.16);
+  let art=getArts(weapon)[index],victim=findTarget(art.reach+art.step+1.16);
   if(victim)p.dir=angle(p,victim);else if(aim)p.dir=aim.a;
   p.combo=index<4?index+1:0;
   let boosted=counter>0;
@@ -7660,8 +7989,8 @@ function perform(index,level=0){
     if(!dojo)say('蓝霸体 · '+art.name,.7,'#6be7ff');
   }
   cueMove((boosted?'反击 · ':'')+art.name,index,weapon,art.duration);
-  tone([495,350,160][weapon]+index*19,54,.13,.026,'triangle');
-  burstSound([3200,4150,1130][weapon],art.duration*.58,.14,true);
+  tone([495,350,160,560][weapon]+index*19,54,.13,.026,'triangle');
+  burstSound([3200,4150,1130,3850][weapon],art.duration*.58,.14,true);
   if(index===4&&weapon!==2)p.inv=max(p.inv,art.duration*.57);
 }
 function markSwift(sec){
@@ -7754,9 +8083,9 @@ function strike(cast,hit){
   let base=art.hits[hit][1],power=Math.round(base*(level?.68+level*.64:1)*(boosted?1.35:1));
   let landed=false;
   let slam=motion==='quake'||motion==='bash'||motion==='aftershock';
-  if(slam||motion==='cyclone'||motion==='flash'||motion==='vault'||motion==='chaseDraw'||motion==='returnThrust'){
+  if(slam||motion==='cyclone'||motion==='dualCyclone'||motion==='flash'||motion==='vault'||motion==='chaseDraw'||motion==='returnThrust'||motion==='grappleChase'){
     let r=slam?1.12:.25;
-    let tint=cast.followup?(m===0?[0xeaffff,0x5efce8,0x7de8c8,0x0ca6bd]:m===1?[0xf5f0ff,0x86beff,0x6256d8,0x2a1f6a]:[0xfff4c2,0xff8c2b,0xffd27a,0xd5481d]):null;
+    let tint=cast.followup?(m===0?[0xeaffff,0x5efce8,0x7de8c8,0x0ca6bd]:m===1?[0xf5f0ff,0x86beff,0x6256d8,0x2a1f6a]:m===3?[0xf3d4ff,0xd87bff,0xf5bb5c,0x7c2ae8]:[0xfff4c2,0xff8c2b,0xffd27a,0xd5481d]):null;
     ripples.push({x:p.x+r*sin(dir),z:p.z+r*cos(dir),y:p.y+.08,life:.37,max:motion==='aftershock'?reach:slam?reach-.56:reach,m,dir,motion:motion==='aftershock'?'quake':motion,tint});
     if(slam){impact(1.28);burstSound(630,.35,.29);tone(118,27,.24,.13,'triangle')}
     if(motion==='aftershock')groundBurst(p,m,reach);
@@ -7810,6 +8139,20 @@ function strike(cast,hit){
     else if(cast.focus&&last)hitstop(.055+.025*(level||0),.12+.05*(level||0));
     if(m===1)tone(1060+hit*183,316,.11,.043,'triangle');
     if(m===2)burstSound(630,.18,.29)
+    if(m===3)tone(1180+hit*160,340,.1,.04,'triangle');
+  }
+  if(cast.grappleChase&&landed){
+    const t=cast.target;
+    if(t&&t.hp>0){
+      addPosture(t,26,'grappleChase');
+      if(!(t.focus&&t.wind>0)){t.stun=max(t.stun,0.65);t.wind=0}
+    }
+    hitstop(0.055,0.12);addRage(10);
+    p.combo=1;comboTimer=p.cd+0.85;
+    ripples.push({x:p.x,z:p.z,y:(p.y||0)+.08,life:.3,max:1.6,m:weapon,dir:p.dir,motion:'impact'});
+  }
+  if(motion==='dualCrossCut'&&landed&&cast.target){
+    starFX.push({kind:'execSlash',x:cast.target.x,y:1.28,z:cast.target.z,dir:p.dir,life:.32,maxLife:.32,scale:1.8,final:false});
   }
   if(cast.focus&&!cast.finisher&&!cast.followup&&(landed||last)){
     chargeFollow={m:cast.art.m,left:.68,maxLeft:.68,level:cast.level||.5,landed:!!(chargeFollow&&chargeFollow.landed||landed)};
@@ -7844,7 +8187,7 @@ function performFollowup(){
   if(!canChargeFollowup())return false;
   const cf=chargeFollow;
   chargeFollow=null;
-  const art=followupArts[weapon];
+  const art=getFollowup(weapon);
   const victim=findTarget(art.reach+art.step+1.2);
   if(victim)p.dir=angle(p,victim);else if(aim)p.dir=aim.a;
   p.combo=0;comboTimer=0;swingQueue=0;
@@ -7859,11 +8202,11 @@ function performFollowup(){
     boosted:false,focus:false,followup:true
   };
   motionCast=pending=cast;
-  if(weapon===0)p.inv=max(p.inv,0.22);
+  if(weapon===0||weapon===3)p.inv=max(p.inv,weapon===3?0.20:0.22);
   cueMove(art.name,5,weapon,art.duration);
-  tone([660,520,210][weapon],[240,180,54][weapon],0.17,0.042,'triangle');
-  burstSound([4200,4800,1320][weapon],art.duration*0.6,0.18,true);
-  if(!dojo)say('派生 · '+art.name,0.9,['#7de8c8','#9ad7ff','#ffd27a'][weapon]);
+  tone([660,520,210,740][weapon],[240,180,54,280][weapon],0.17,0.042,'triangle');
+  burstSound([4200,4800,1320,4600][weapon],art.duration*0.6,0.18,true);
+  if(!dojo)say('派生 · '+art.name,0.9,['#7de8c8','#9ad7ff','#ffd27a','#e2a8ff'][weapon]);
   return true;
 }
 function lightAttack(){
@@ -7960,7 +8303,7 @@ function finishable(){
 }
 function executeFinisher(e){
   if(!start())return;
-  const art=finisherArts[weapon];
+  const art=getFinisher(weapon);
   armorJob=route=null;endMotion(true);
   p.dir=angle(p,e);duelTarget=e;lastHit=clock;
   e.exec=e.wind=0;e.focus=false;e.postureBreak=0;e.posture=0;e.stun=max(e.stun,art.duration+.5);
@@ -8002,15 +8345,15 @@ function strokePose(art,q){
   switch(motion){
     case 'sky0': { // dip into a rising cut, spear scoop or two-handed heave
       let lift=smooth(.18,.76);
-      yaw=[-1.17,.55,1.24][art.m]+[1.92,-.8,-1.48][art.m]*lift;
+      yaw=[-1.17,.55,1.24,-0.92][art.m]+[1.92,-.8,-1.48,2.05][art.m]*lift;
       elev=-1.06+2.57*lift;y=.69+.99*lift;lean=.26*(1-lift)*u;
       twist=(art.m===1?.74-1.21*lift:yaw*.67);
       hop=(.59*lift-.28)*u;r=.41+.36*sin(lift*PI);side=.3-.18*lift;break
     }
     case 'sky1': {
       let spring=smooth(.22,.74);
-      yaw=art.m===0?2.07-3.76*spring:art.m===1?.21-.32*spring:-1.43+1.93*spring;
-      elev=art.m===0?-.72+1.86*spring:art.m===1?-.4+.84*spring:-1.24+2.9*spring;
+      yaw=art.m===0?2.07-3.76*spring:art.m===1?.21-.32*spring:art.m===3?1.86-3.42*spring:-1.43+1.93*spring;
+      elev=art.m===0?-.72+1.86*spring:art.m===1?-.4+.84*spring:art.m===3?-.66+1.72*spring:-1.24+2.9*spring;
       twist=art.m===1?.74-1.21*spring:yaw*.54;
       r=.19+(art.m===1?.84:.48)*sin(PI*spring);
       y=.87+.8*spring;lean=.21*u;hop=.09*u;break
@@ -8024,6 +8367,9 @@ function strokePose(art,q){
         let arc=smooth(.11,.49)-smooth(.49,.88);
         yaw=-2.16+4.34*arc;elev=.59-1.18*arc-.21*sin(q*TAU);
         twist=yaw*.49;y=1.25+.21*cos(q*PI*4);r=.61;
+      }else if(art.m===3){
+        let arc=smooth(.11,.49)-smooth(.49,.88);
+        yaw=-1.92+3.86*arc;elev=.48-1.02*arc;twist=yaw*.44;y=1.22+.18*cos(q*PI*4);r=.58;
       }else{
         twist=1.92-TAU*smooth(.12,.88);
         yaw=twist-.4;elev=.35-.75*f;r=.61;lean=.17*u;y=1.48-.48*f;
@@ -8032,8 +8378,8 @@ function strokePose(art,q){
     }
     case 'sky3': {
       let chop=smooth(.14,.68);
-      elev=[1.37,1.19,1.77][art.m]-[2.44,2.5,2.89][art.m]*chop;
-      yaw=(1-chop)*[1.44,-.74,.31][art.m]-.46*chop;
+      elev=[1.37,1.19,1.77,1.28][art.m]-[2.44,2.5,2.89,2.36][art.m]*chop;
+      yaw=(1-chop)*[1.44,-.74,.31,1.22][art.m]-.46*chop;
       twist=art.m===1?-1.01+1.73*chop:.98-1.48*chop;
       lean=.37*chop*u;y=1.94-1.16*chop;r=.48+.25*u;
       hop=-.18*chop*u;break
@@ -8043,6 +8389,7 @@ function strokePose(art,q){
       if(!art.m){yaw=2.36-4.91*drive;elev=-.19+.19*drive;y=.62;twist=yaw*.56}
       if(art.m===1){yaw=.24-.31*drive;elev=-.66*drive;r=.02+.96*sin(PI*drive);y=.98;twist=.56-1.12*drive}
       if(art.m===2){yaw=-.87+1.17*drive;elev=1.69-2.46*drive;y=1.73-1.18*drive;twist=-.94+1.65*drive}
+      if(art.m===3){yaw=2.18-4.46*drive;elev=-.16+.22*drive;y=.68;twist=yaw*.5}
       lean=.27*u;hop=-.23*u;break
     }
     case 'slash': yaw=1.95-3.79*smooth(.13,.66);elev=.38-.73*f;twist=yaw*.39;break;
@@ -8093,22 +8440,42 @@ function strokePose(art,q){
     case 'aftershock':
       f=smooth(.28,.68);yaw=.22-.3*f;elev=1.88-2.62*f;y=1.78-1.02*f;hop=.5*sin(PI*clamp(q/.62,0,1))-.22*f*u;
       lean=.2*f*u;twist=.34-.62*f;r=.52+.18*f;break;
+    case 'dualSlash1':
+      f=smooth(.12,.62);yaw=1.72-3.28*f;elev=.32-.58*f;twist=yaw*.36;y=1.22;r=.5;break;
+    case 'dualSlash2':
+      f=smooth(.1,.66);yaw=-1.86+3.52*f;elev=-.08+.42*f;twist=yaw*.38;y=1.18;r=.52;break;
+    case 'dualFlurry':
+      for(let [point] of art.hits)stab=max(stab,Math.exp(-(((q-point)/.07)**2)));
+      yaw=.18-.22*stab+.12*sin(q*22);elev=.06+.08*sin(q*18);r=.18+.62*stab;y=1.16;twist=.28-.7*stab;break;
+    case 'dualCross':
+      f=smooth(.08,.46);g=smooth(.46,.84);
+      yaw=1.84-3.52*f+3.46*g;elev=.64-1.28*f+1.22*g;twist=.4*yaw;y=1.28;break;
+    case 'dualCyclone':
+      f=smooth(.06,.95);yaw=2.28-TAU*2*f;twist=yaw-.74;elev=.28*cos(f*TAU);y=1.28+.28*sin(q*TAU);hop=-.1*u;break;
+    case 'dualReverse':
+      yaw=-2.12+4.28*smooth(.1,.72);elev=-.1+.44*f;twist=yaw*.4;break;
+    case 'dualCrossCut':
+      f=smooth(.1,.48);g=smooth(.48,.86);
+      yaw=2.02-4.04*f+3.9*g;elev=.7-1.4*f+1.36*g;twist=.42*yaw;y=1.3;hop=.08*u;break;
+    case 'grappleChase':
+      f=smooth(.08,.62);yaw=.4-1.1*f;elev=1.42-2.18*f;y=1.72-.86*f;hop=-.22*f*u;lean=.22*u;twist=.2-.5*f;r=.46;break;
   }
   if(motion==='sky2'&&art.m===2)twist=(twist+TAU*smooth(.82,1))*blend-TAU*smooth(.82,1);
-  else if(motion!=='cyclone')twist*=blend;
+  else if(motion!=='cyclone'&&motion!=='dualCyclone')twist*=blend;
   else twist=(twist+TAU*2*smooth(.82,1))*blend-TAU*2*smooth(.82,1);
   let a=yaw-twist;
   let axis=unit(mix(art.m===1?[.44,.76,-.465]:[.77,.43,-.44],[sin(a)*cos(elev),sin(elev),cos(a)*cos(elev)],blend));
   let arm=clamp(a,-1.27,1.27);
   let grip=mix([.44,1.06,.316],[side+.31*sin(arm),y,r*cos(arm*.67)],blend);
-  const left=art.m===1?add(grip,mul(axis,grip[2]>.53?-.39:.4)):art.m===2?add(grip,mul(axis,-.18)):mix([-.49,1.03,.3],[-.57,1.37,-.24],u);
+  const left=art.m===1?add(grip,mul(axis,grip[2]>.53?-.39:.4)):art.m===2?add(grip,mul(axis,-.18)):art.m===3?[-grip[0]*.92,grip[1]+.04,grip[2]-.06]:mix([-.49,1.03,.3],[-.57,1.37,-.24],u);
+  const leftAxis=art.m===3?[-axis[0],axis[1],axis[2]]:axis;
   const stride=art.stage==null?.09*u:([.19,.29,.18,.23,.32][art.stage])*u;
-  return {axis,grip,left,twist,hop,lean,blend,stride}
+  return {axis,grip,left,leftAxis,twist,hop,lean,blend,stride}
 }
 function trail(cast){
   if(!cast)return;
-  let {art,dir}=cast, m=art.m, q=clamp(cast.elapsed/art.duration,0,1),tint=ultTime>0?ULT_TINT:artColors[m];
-  if(cast.followup)tint=m===0?[0xeaffff,0x5efce8,0x7de8c8,0x0a7a72]:m===1?[0xf5f0ff,0x86beff,0xb8d4ff,0x3a4aa8]:[0xfff4c2,0xff8c2b,0xffd27a,0xd5481d];
+  let {art,dir}=cast, m=art.m, q=clamp(cast.elapsed/art.duration,0,1),tint=ultTime>0?ULT_TINT:getArtColors(m);
+  if(cast.followup)tint=m===0?[0xeaffff,0x5efce8,0x7de8c8,0x0a7a72]:m===1?[0xf5f0ff,0x86beff,0xb8d4ff,0x3a4aa8]:m===3?[0xf3d4ff,0xd87bff,0xf5bb5c,0x7c2ae8]:[0xfff4c2,0xff8c2b,0xffd27a,0xd5481d];
   if(q<.12||q>.95)return;
   if(['flurry','rush','thrust','vault','returnThrust'].includes(art.motion)||m===1&&art.stage===2){
     for(let [moment] of art.hits){
@@ -8151,7 +8518,7 @@ const trailBuf=Array.from({length:10},()=>[0,0,0]),trailOff=[0,.11,.31,.71,1];
 function waveFX(){
   pose(0,0,0,0);
   for(let f of ripples){
-    let u=1-f.life/.37,tint=f.tint||artColors[f.m],r=(.13+.85*sqrt(u))*f.max;
+    let u=1-f.life/.37,tint=f.tint||getArtColors(f.m),r=(.13+.85*sqrt(u))*f.max;
     if(f.motion==='flash'){
       pose(f.x,f.y,f.z,f.dir);
       for(let k of [-1,1])rod([-2.04,1+k*.59,-1.16],[2.04,1-k*.59,-1.16],.096*(1-u),.01,tint[1],4);
@@ -8325,6 +8692,17 @@ function flowFX(){
   }
   waveFX();
   drawSwordArray();
+  if(smokes)for(const s of smokes)strip(s.x,s.z,s.r,.04,0x7a9aa6,(s.y||0)+.06,28);
+  if(compassTimer>0){
+    const u=((time%1.6)/1.6),r=1+u*17;
+    strip(p.x,p.z,r,.05,0xf5c85c,p.y+.08,32);
+    for(const o of compassTargets())strip(o.x,o.z,1.1+.2*sin(time*8),.05,0xfde047,.1,20);
+  }
+  if(extractBeacon){
+    strip(extractBeacon.x,extractBeacon.z,2.2+.6*sin(time*7),.07,0xff6a3a,.08,32);
+    const by=0.6+(extractBeacon.rise||0)*25.4;
+    rod([extractBeacon.x,.4,extractBeacon.z],[extractBeacon.x,by,extractBeacon.z],.05,.018,0xff8a4a,5);
+  }
 }
 function addRage(n){
  if(!(n>0)||ultTime>0)return 0;
@@ -8346,10 +8724,10 @@ function drawSwordArray(){
   let tx=cos(a),tz=-sin(a),nx=sin(a),nz=cos(a);
   let gx=cx-tx*.22,gy=y+.02,gz=cz-tz*.22,tipx=cx+tx*.78,tipy=y-.16,tipz=cz+tz*.78;
   let L=ptTo(swordBuf[0],gx+nx*.055,gy,gz+nz*.055),R=ptTo(swordBuf[1],gx-nx*.055,gy,gz-nz*.055),T=ptTo(swordBuf[2],tipx,tipy,tipz);
-  tri(L,R,T,color(ULT_TINT[1],1.12));
-  tri(R,L,T,color(ULT_TINT[2],.96));
-  tri(ptTo(swordBuf[3],gx+nx*.14,gy,gz+nz*.14),ptTo(swordBuf[4],gx-nx*.14,gy,gz-nz*.14),ptTo(swordBuf[5],gx-tx*.08,gy+.09,gz-tz*.08),color(ULT_TINT[3]));
-  tri(T,ptTo(swordBuf[6],cx-tx*.52+nx*.05,y+.16,cz-tz*.52+nz*.05),ptTo(swordBuf[7],cx-tx*.52-nx*.05,y-.06,cz-tz*.52-nz*.05),color(ULT_TINT[0],.78));
+  tri(L,R,T,color(0x2fbda8,1.12));
+  tri(R,L,T,color(0x9cf7e8,.96));
+  tri(ptTo(swordBuf[3],gx+nx*.14,gy,gz+nz*.14),ptTo(swordBuf[4],gx-nx*.14,gy,gz-nz*.14),ptTo(swordBuf[5],gx-tx*.08,gy+.09,gz-tz*.08),color(0xf5bb5c));
+  tri(T,ptTo(swordBuf[6],cx-tx*.52+nx*.05,y+.16,cz-tz*.52+nz*.05),ptTo(swordBuf[7],cx-tx*.52-nx*.05,y-.06,cz-tz*.52-nz*.05),color(0xffe8a3,.78));
  }
  strip(p.x,p.z,1.18+.05*sin(time*6),.026,0x7de8c8,p.y+.08,28);
 }
@@ -8679,7 +9057,7 @@ hudExtra(live);
  $('med').textContent=(compact?'药 ':'H 药 ')+meds;
  let fin=run&&finishable();
  $('use').hidden=!c&&!fin;
- if(fin){$('use').className='finisher';$('use').textContent='F　处决 · '+finisherArts[weapon].name}
+ if(fin){$('use').className='finisher';$('use').textContent='F　处决 · '+getFinisher(weapon).name}
  else if(c)$('use').textContent=useLabel(c);
  miniMap($('map').getContext('2d'));
  ctx.save();
@@ -8687,10 +9065,11 @@ hudExtra(live);
   let list=L===0?exits:L===1?specialExits:chests,sp=L===1;
   for(let o of list){
    let d=dist(p,o),reach=o.airdrop&&!o.used?65:sp?30:o.gate?23:chestGrade(o)>=3?16:10;
+   if(compassTimer>0&&(chestGrade(o)>=3||o.airdrop||o.convoyChest))reach=max(reach,COMPASS_RANGE);
    if(o.used||o===c||d>reach||!o.gate&&!sp&&!o.airdrop&&enemies.some(e=>dist(e,o)<1.7))continue;
    let [x,y,k]=project(o.x,o.gate||sp?3.86:o.airdrop?2.4:1.52,o.z);
    if(k<=0||y>H||y<.12*H)continue;
-   let label=o.airdrop&&!o.used?'天降秘匣 '+Math.round(d)+'m':(sp?(o.lever?'机关':o.kind==='drop'?'丢包撤':lever.phase==='open'?'暗闸 · 开':'暗闸'):o.gate?'撤离':o.searched?'剩物':chestName(o))+' '+Math.round(d)+'m';
+   let label=(compassTimer>0&&(chestGrade(o)>=3||o.airdrop||o.convoyChest)?'✦ ':'')+(o.airdrop&&!o.used?'天降秘匣 '+Math.round(d)+'m':(sp?(o.lever?'机关':o.kind==='drop'?'丢包撤':lever.phase==='open'?'暗闸 · 开':'暗闸'):o.gate?'撤离':o.searched?'剩物':chestName(o))+' '+Math.round(d)+'m');
    ctx.font='bold 15px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#120c0acc';ctx.strokeText(label,x-28,y);
    ctx.fillStyle=o.airdrop&&!o.used?'#ff9b54':o.lever?'#fdba74':o.kind?exitColor(o):o.gate?'#8dffdc':RARITY[chestGrade(o)].color;ctx.fillText(label,x-28,y)
   }
@@ -8755,6 +9134,7 @@ function actor(x, z, kind, hp) {
       }
       function nextWave() {
         if (demo) weapon = (demoStartWeapon + wave) % 3;
+        /* nextWave weapon cycle stays on the original three blades */
         wave++;
         wait = 0;
         shots = [];
@@ -8834,7 +9214,7 @@ function actor(x, z, kind, hp) {
         let d = dist(p, e),
           a = angle(p, e);
         aim = { a };
-        if (d > [2.1, 2.75, 2.3][weapon]) {
+        if (d > [2.1, 2.75, 2.3, 1.95][weapon]) {
           jx = sin(a);
           jy = cos(a);
         }
@@ -8846,7 +9226,7 @@ function actor(x, z, kind, hp) {
           act('q');
         if (wave > 1 && enemies.filter(b => dist(b, p) < 4.6).length >= 3)
           act('r');
-        if (d < [2.7, 3.53, 2.91][weapon]) act('a');
+        if (d < [2.7, 3.53, 2.91, 2.60][weapon]) act('a');
       }
       window.addEventListener(
         'pointerdown',
@@ -8903,7 +9283,7 @@ function actor(x, z, kind, hp) {
         clearHunt();
  raid=false;bag=[];safeBox=[];meds=freeze=kick=armorPowders=0;pending=job=armorJob=null;numbers=[];grappleSpools=spoolMax();
  equippedJades=[];jadeBag=[];jadeWaves=[];swiftTimer=0;bedrockCd=0;
- rage=0;ultTime=0;ultCd=0;lastNewCodex=[];
+ rage=0;ultTime=0;ultCd=0;lastNewCodex=[];grappleChase=null;smokes=[];extractBeacon=null;compassTimer=0;
  airdrop=null;airdropDone=false;convoy=null;convoyDone=false;convoyKills=0;zoneBannerDur=2.8;chargeFollow=null;starFX=[];
  bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];
  $('restart').textContent='重新开始';
@@ -9188,7 +9568,14 @@ function actor(x, z, kind, hp) {
       function act(key) {
         if (!start()||heldHeavy&&key==='a') return;
         if(p.dash>0){if(key==='a')swingQueue=p.dash+.2;return}
-        if(pull){if(key==='a'){pull.buffered=true}return}
+        if(pull){
+          if(key==='a'){
+            const v=pull.duration?pull.time/pull.duration:0;
+            if(pull.enemy&&v>=0.55){pull.chase=true;pull.buffered=false}
+            else pull.buffered=true;
+          }
+          return
+        }
         route=null;armorJob=null;
         if (key == 'z') return counterStance();
         let [x, z] = direction();
@@ -9227,6 +9614,7 @@ function actor(x, z, kind, hp) {
         }
         if(key!=='a'||p.plunge)return;
  if(flight)return queueSky();
+ if(canGrappleChase())return performGrappleChase(grappleChase.target);
  if(p.y>.12&&p.ground===0||p.vy>0){endMotion(true);p.wings=0;p.gliding=false;p.ground=0;p.plunge=true;p.vy=-12;p.duration=p.slash=.35;tone(720,88,.2,.046,'triangle');return}
  lightAttack();
       }
@@ -9235,6 +9623,8 @@ function actor(x, z, kind, hp) {
         if (demo) pilot();
         ultTime=max(0,ultTime-dt);ultCd=max(0,ultCd-dt);
         swiftTimer=max(0,swiftTimer-dt);bedrockCd=max(0,bedrockCd-dt);
+        if(typeof stepTactical==='function')stepTactical(dt);
+        if(grappleChase){grappleChase.left-=dt;if(grappleChase.left<=0)grappleChase=null}
         for(let e of enemies)if(e&&e.shred>0)e.shred=max(0,e.shred-dt);
         clock+=dt;motion(dt);
         if(chargeFollow&&!pending){chargeFollow.left-=dt;if(chargeFollow.left<=0)chargeFollow=null}
@@ -9272,6 +9662,13 @@ function actor(x, z, kind, hp) {
           if (e.dummy||e.fly>0||e.down>0||e.hp <= 0 || e.stun > 0 || (e.boss && e.mark)) continue;
           if(e.convoyPatrol)continue;
           let l=dist(e,p);
+          if(smokes.length&&smokeBlocks(e,p)&&l>1.85){
+            if(e.kind===1)e.wind=0;
+            else if(e.wind>0.15){e.wind=0;e.focus=false}
+            e.speed=0;
+            if(dist(e,e.home)>.25){e.dir=angle(e,e.home);move(e,dt*1.4*sin(e.dir),dt*1.4*cos(e.dir));e.speed=.4;e.walk+=dt*4}
+            continue;
+          }
  if(raid&&(l>(e.flash>0?12:8.3)||dist(e,e.home)>10.5)&&e.wind<=0){
   e.speed=0;if(dist(e,e.home)>.25){e.dir=angle(e,e.home);move(e,dt*1.9*sin(e.dir),dt*1.9*cos(e.dir));e.speed=.59;e.walk+=dt*5}
   continue
@@ -9441,7 +9838,8 @@ function actor(x, z, kind, hp) {
       }
       function buildShadowVP(out, px, pz, shadowRes) {
         const R = 32, texel = (2 * R) / shadowRes;
-        const Bx = GL_SUN[0], By = GL_SUN[1], Bz = GL_SUN[2];
+        const sun = (typeof glSunDir !== 'undefined' && glSunDir) ? glSunDir : GL_SUN;
+        const Bx = sun[0], By = sun[1], Bz = sun[2];
         let Rx = Bz, Ry = 0, Rz = -Bx;
         let rl = Math.hypot(Rx, Ry, Rz) || 1;
         Rx /= rl; Ry /= rl; Rz /= rl;
@@ -9615,6 +10013,7 @@ uniform float uShadowOn;
 out vec4 fragColor;
 float sampleShadow(vec4 sc,float ndl){
   if(uShadowOn<0.5) return 1.0;
+  if(length(vWorldPos-uCamPos)>42.0) return 1.0;
   vec3 proj=sc.xyz/sc.w;
   proj=proj*0.5+0.5;
   if(proj.x<=0.005||proj.x>=0.995||proj.y<=0.005||proj.y>=0.995||proj.z>=1.0) return 1.0;
@@ -10046,6 +10445,12 @@ void main(){
       };
       GLBatch.prototype.slice = function () {
         return this.data.subarray(0, this.n * this.stride);
+      };
+      GLBatch.prototype.appendVerts = function (src, n) {
+        if (!src || !n) return;
+        this.grow(n);
+        this.data.set(src.subarray(0, n * this.stride), this.n * this.stride);
+        this.n += n;
       };
       GLBatch.prototype.tris = function () {
         return (this.n / 3) | 0;
@@ -10545,11 +10950,57 @@ void main(){
 
         const solidArr = solid.slice();
         const doubleArr = concatFloat(dbl.slice(), flags.slice());
+        const raidArr = raidB.slice();
+        const waterArr = new Float32Array(water);
+        const packChunks = (verts, stride, mountainAfter) => {
+          const triN = (verts.length / stride / 3) | 0;
+          const bins = new Map();
+          for (let t = 0; t < triN; t++) {
+            const i = t * 3 * stride;
+            const cx = (verts[i] + verts[i + stride] + verts[i + 2 * stride]) / 3;
+            const cz = (verts[i + 2] + verts[i + stride + 2] + verts[i + 2 * stride + 2]) / 3;
+            const mountain = max(abs(cx), abs(cz)) > 64 || (mountainAfter != null && t * 3 >= mountainAfter);
+            const gx = mountain ? (cx < 0 ? 100 : 101) : clamp(floor((cx + 64) / 32), 0, 3);
+            const gz = mountain ? (cz < 0 ? 100 : 101) : clamp(floor((cz + 64) / 32), 0, 3);
+            const key = gx + ',' + gz + ',' + (mountain ? 1 : 0);
+            let bin = bins.get(key);
+            if (!bin) bins.set(key, bin = { tris: [], cx: 0, cz: 0, r: 0, isMountain: mountain, n: 0 });
+            bin.tris.push(t); bin.cx += cx; bin.cz += cz; bin.n++;
+          }
+          const out = new Float32Array(verts.length);
+          const chunks = [];
+          let off = 0;
+          for (const bin of bins.values()) {
+            const start = off;
+            let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+            for (const t of bin.tris) {
+              out.set(verts.subarray(t * 3 * stride, t * 3 * stride + 3 * stride), off);
+              for (let k = 0; k < 3; k++) {
+                const x = verts[t * 3 * stride + k * stride], z = verts[t * 3 * stride + k * stride + 2];
+                minx = min(minx, x); maxx = max(maxx, x); minz = min(minz, z); maxz = max(maxz, z);
+              }
+              off += 3 * stride;
+            }
+            const cx = (minx + maxx) * 0.5, cz = (minz + maxz) * 0.5;
+            const r = hypot(maxx - cx, maxz - cz) + 4;
+            chunks.push({ offset: start / stride, count: bin.tris.length * 3, cx, cz, r, isMountain: bin.isMountain });
+          }
+          return { verts: out, chunks };
+        };
+        const solidPack = packChunks(solidArr, GL_STRIDE, casterStart);
+        const dblPack = packChunks(doubleArr, GL_STRIDE, null);
+        const waterPack = packChunks(waterArr, GL_WATER_STRIDE, null);
         staticWorldCache = {
           solidVerts: solidArr,
           doubleVerts: doubleArr,
-          raidVerts: raidB.slice(),
-          waterVerts: new Float32Array(water),
+          raidVerts: raidArr,
+          waterVerts: waterArr,
+          solidDraw: solidPack.verts,
+          doubleDraw: dblPack.verts,
+          waterDraw: waterPack.verts,
+          solidChunks: solidPack.chunks,
+          doubleChunks: dblPack.chunks,
+          waterChunks: waterPack.chunks,
           lampAnchors,
           solidCasterStart: casterStart,
           solidCount: solid.n,
@@ -10560,6 +11011,22 @@ void main(){
         };
         return staticWorldCache;
       }
+      function glChunkVisible(cx, cz, r, maxDist) {
+        if (!p || !Number.isFinite(cx) || !Number.isFinite(cz)) return true;
+        const dx = cx - (Number.isFinite(thisCx()) ? thisCx() : p.x);
+        const dz = cz - (Number.isFinite(thisCz()) ? thisCz() : p.z);
+        const d = hypot(dx, dz);
+        if (d > (maxDist || 96) + r) return false;
+        const lookX = -(Number.isFinite(si) ? si : 0) * (Number.isFinite(ct) ? ct : 1);
+        const lookZ = -(Number.isFinite(co) ? co : 1) * (Number.isFinite(ct) ? ct : 1);
+        const fwd = dx * lookX + dz * lookZ;
+        if (fwd < -r - 18) return false;
+        const side = abs(dx * (Number.isFinite(co) ? co : 1) - dz * (Number.isFinite(si) ? si : 0));
+        const halfFov = ((Number.isFinite(W) && Number.isFinite(F) && F > 1) ? (W / F) : 1.4) * max(d, 1) * 0.98 + r + 16;
+        return side <= halfFov + r;
+      }
+      function thisCx() { return Number.isFinite(cx) ? cx : (p ? p.x : 0); }
+      function thisCz() { return Number.isFinite(cz) ? cz : (p ? p.z : 0); }
       function concatFloat(a, b) {
         const o = new Float32Array(a.length + b.length);
         o.set(a, 0);
@@ -10567,7 +11034,7 @@ void main(){
         return o;
       }
 
-      function glAtmosphere() {
+      function glZoneAtmosphere() {
         const snow = p && p.z < -32;
         const hall = p && p.z < -14 && p.z > -36 && abs(p.x) < 16;
         const river = p && (abs(p.z) < 4 || abs(p.z - 38) < 4);
@@ -10575,20 +11042,41 @@ void main(){
           return {
             zenith: [0.32, 0.14, 0.14], mid: [0.68, 0.32, 0.18], horizon: [0.84, 0.46, 0.22],
             fog: [0.5, 0.24, 0.16], density: 0.011, sun: [1.02, 0.68, 0.36], sky: [0.32, 0.26, 0.28], ground: [0.16, 0.1, 0.09],
+            hall: true,
           };
         if (snow)
           return {
             zenith: [0.46, 0.62, 0.82], mid: [0.72, 0.82, 0.9], horizon: [0.84, 0.9, 0.94],
             fog: [0.74, 0.84, 0.92], density: 0.009, sun: [0.9, 0.94, 1.02], sky: [0.4, 0.52, 0.66], ground: [0.28, 0.36, 0.44],
+            snow: true,
           };
         if (river)
           return {
             zenith: [0.24, 0.42, 0.52], mid: [0.52, 0.68, 0.6], horizon: [0.8, 0.74, 0.54],
             fog: [0.54, 0.68, 0.64], density: 0.009, sun: [0.96, 0.82, 0.5], sky: [0.28, 0.42, 0.48], ground: [0.14, 0.2, 0.16],
+            river: true,
           };
         return {
           zenith: [0.24, 0.44, 0.56], mid: [0.88, 0.62, 0.44], horizon: [0.94, 0.78, 0.58],
           fog: [0.7, 0.6, 0.5], density: 0.0075, sun: [1.02, 0.8, 0.5], sky: [0.3, 0.4, 0.5], ground: [0.14, 0.16, 0.13],
+        };
+      }
+      function glAtmosphere() {
+        const base = glZoneAtmosphere();
+        const wp = typeof weatherPreset === 'function' ? weatherPreset() : null;
+        if (!wp) return base;
+        const inZone = !!(base.hall || base.snow || base.river);
+        const wBlend = inZone ? 0.44 : 0.78;
+        const tint = (arr, t, add) => clamp3(mix3(arr, [arr[0] * t[0] + (add ? add[0] : 0), arr[1] * t[1] + (add ? add[1] : 0), arr[2] * t[2] + (add ? add[2] : 0)], wBlend));
+        return {
+          zenith: tint(base.zenith, wp.zenithTint),
+          mid: tint(base.mid, wp.midTint),
+          horizon: tint(base.horizon, wp.horTint),
+          fog: tint(base.fog, wp.fogTint, wp.fogAdd),
+          density: base.density * (1 + (wp.fogMult - 1) * wBlend),
+          sun: tint(base.sun, wp.sunTint),
+          sky: tint(base.sky, wp.ambTint),
+          ground: tint(base.ground, wp.ambTint),
         };
       }
 
@@ -10752,6 +11240,56 @@ void main(){
           solid.glCyl(v(0.28, glP0), v(L, glP1), 0.018, 0.01, 5, false);
           solid.setColorHex(0xf5bb5c);
           solid.glSphere(hand[0] - axis[0] * 0.36, hand[1] - axis[1] * 0.36, hand[2] - axis[2] * 0.36, 0.045, 0.045, 0.045, 6, 4);
+        } else if (m === 3) {
+          const drawDual = (hand, ax) => {
+            glCross(glEd, ax, [0, 1, 0]);
+            if (hypot(glEd[0], glEd[1], glEd[2]) < 1e-4) glCross(glEd, ax, [0, 0, 1]);
+            const v = (l, out) => glSet(out || glP0, hand[0] + ax[0] * l, hand[1] + ax[1] * l, hand[2] + ax[2] * l);
+            solid.setMat(0.16, 0.58, 0, 14);
+            solid.setColorHex(0x162836);
+            solid.glCyl(v(-0.18, glP0), v(0.05, glP1), 0.016, 0.018, 6, true);
+            solid.setMat(0.88, 0.2, 0.24, 13);
+            solid.setColorHex(0xe5b048);
+            solid.glCyl([
+              hand[0] + ax[0] * 0.05 + glEd[0] * 0.07,
+              hand[1] + ax[1] * 0.05 + glEd[1] * 0.07,
+              hand[2] + ax[2] * 0.05 + glEd[2] * 0.07,
+            ], [
+              hand[0] + ax[0] * 0.05 - glEd[0] * 0.07,
+              hand[1] + ax[1] * 0.05 - glEd[1] * 0.07,
+              hand[2] + ax[2] * 0.05 - glEd[2] * 0.07,
+            ], 0.016, 0.01, 6, true);
+            solid.setColorHex(0xf5bb5c);
+            solid.glSphere(hand[0] - ax[0] * 0.2, hand[1] - ax[1] * 0.2, hand[2] - ax[2] * 0.2, 0.024, 0.024, 0.024, 6, 4);
+            dbl.setMat(0.9, 0.14, glow, 13);
+            dbl.setColorHex(0xd87bff);
+            const steps = pose.model ? 8 : 6;
+            const bladeAt = (u, vv, edge) => {
+              const l = 0.08 + 0.86 * vv, curve = 0.12 * vv * vv;
+              const w = 0.034 * (1 - vv * 0.55);
+              const side = (u - 0.5) * 2 * (edge ? 0.22 : 1);
+              return [
+                hand[0] + ax[0] * l + glEd[0] * (curve + side * w),
+                hand[1] + ax[1] * l + glEd[1] * (curve + side * w),
+                hand[2] + ax[2] * l + glEd[2] * (curve + side * w),
+              ];
+            };
+            dbl.glRibbon(3, steps + 1, (u, vv) => bladeAt(u, vv, false));
+            dbl.setColorHex(0xf3d4ff);
+            const spinePts = [], spineR = [];
+            for (let i = 0; i <= steps; i++) {
+              spinePts.push(bladeAt(0.08, i / steps, false));
+              spineR.push(0.004 * (1 - i / steps * 0.5));
+            }
+            dbl.glTube(spinePts, spineR, 4);
+            dbl.setMat(0.08, 0.62, 0.08, 16);
+            dbl.setColorHex(0x7c2ae8);
+            const hx = hand[0] - ax[0] * 0.2, hy = hand[1] - ax[1] * 0.2, hz = hand[2] - ax[2] * 0.2;
+            dbl.glRibbon(2, 5, (u, vv) => [hx + (u - 0.5) * 0.03, hy - vv * 0.18, hz - 0.02 + 0.03 * sin(time * 8 + vv * 3)]);
+          };
+          drawDual(hands.rh, axis);
+          const leftAx = pose.action && pose.action.leftAxis ? pose.action.leftAxis : [-axis[0], axis[1], -axis[2]];
+          drawDual(hands.lh, leftAx);
         } else {
           solid.setMat(0.14, 0.58, 0, 14);
           solid.setColorHex(0x1c1816);
@@ -11014,19 +11552,87 @@ void main(){
         solid.popMatrix();
         dbl.popMatrix();
 
-        if (ultTime > 0 && !model) {
-          solid.setMat(0.78, 0.18, 0.85, 13);
+        if (ultTime > 0 && !model) glDrawSwordArray(solid, dbl, o, y);
+      }
+
+      function glSwordLocal(O, R, U, F, x, y, z) {
+        return [
+          O[0] + x * R[0] + y * U[0] + z * F[0],
+          O[1] + x * R[1] + y * U[1] + z * F[1],
+          O[2] + x * R[2] + y * U[2] + z * F[2],
+        ];
+      }
+      function glDrawSwordArray(solid, dbl, o, y) {
+        const P = glSwordLocal;
+        for (let i = 0; i < ULT_SWORDS; i++) {
+          const a = time * 3.8 + (i * TAU) / ULT_SWORDS, rad = 1.18 + 0.1 * sin(time * 5 + i);
+          const sy = y + 1.16 + 0.22 * sin(time * 4.2 + i * 1.3);
+          const O = [o.x + rad * sin(a), sy, o.z + rad * cos(a)];
+          const pitch = -0.22 + 0.08 * sin(time * 3.1 + i);
+          const roll = 0.26 * sin(time * 4.4 + i);
+          let F = [cos(a) * cos(pitch), sin(pitch), -sin(a) * cos(pitch)];
+          const fl = hypot(F[0], F[1], F[2]) || 1;
+          F = [F[0] / fl, F[1] / fl, F[2] / fl];
+          let R0 = [F[2], 0, -F[0]];
+          const rl = hypot(R0[0], R0[2]) || 1;
+          R0 = [R0[0] / rl, 0, R0[2] / rl];
+          let U0 = [
+            R0[1] * F[2] - R0[2] * F[1],
+            R0[2] * F[0] - R0[0] * F[2],
+            R0[0] * F[1] - R0[1] * F[0],
+          ];
+          const ul = hypot(U0[0], U0[1], U0[2]) || 1;
+          U0 = [U0[0] / ul, U0[1] / ul, U0[2] / ul];
+          const cr = cos(roll), sr = sin(roll);
+          const R = [R0[0] * cr + U0[0] * sr, R0[1] * cr + U0[1] * sr, R0[2] * cr + U0[2] * sr];
+          const U = [-R0[0] * sr + U0[0] * cr, -R0[1] * sr + U0[1] * cr, -R0[2] * sr + U0[2] * cr];
+          const w0 = 0.05, w1 = 0.042, t0 = 0.018, t1 = 0.011;
+          const rootP = P(O, R, U, F, w0, 0, 0.08), rootM = P(O, R, U, F, -w0, 0, 0.08);
+          const rootU = P(O, R, U, F, 0, t0, 0.08), rootD = P(O, R, U, F, 0, -t0, 0.08);
+          const midP = P(O, R, U, F, w1, 0, 0.68), midM = P(O, R, U, F, -w1, 0, 0.68);
+          const midU = P(O, R, U, F, 0, t1, 0.68), midD = P(O, R, U, F, 0, -t1, 0.68);
+          const tip = P(O, R, U, F, 0, 0, 0.94);
+          solid.setMat(0.92, 0.14, 0.22, 13);
+          solid.setColorHex(0x6ce8d4);
+          solid.glQuad(rootP, midP, midU, rootU);
+          solid.glQuad(rootU, midU, midM, rootM);
+          solid.glQuad(rootM, midM, midD, rootD);
+          solid.glQuad(rootD, midD, midP, rootP);
+          solid.setColorHex(0x229992);
+          solid.glTri(midP, tip, midU);
+          solid.glTri(midU, tip, midM);
+          solid.glTri(midM, tip, midD);
+          solid.glTri(midD, tip, midP);
+          solid.setMat(0.88, 0.18, 0.48, 13);
+          solid.setColorHex(0xf6c95e);
+          solid.glQuad(P(O, R, U, F, -0.008, 0.022, 0.1), P(O, R, U, F, 0.008, 0.022, 0.1), P(O, R, U, F, 0.008, 0.022, 0.78), P(O, R, U, F, -0.008, 0.022, 0.78));
+          solid.glQuad(P(O, R, U, F, -0.008, -0.022, 0.1), P(O, R, U, F, 0.008, -0.022, 0.1), P(O, R, U, F, 0.008, -0.022, 0.78), P(O, R, U, F, -0.008, -0.022, 0.78));
+          solid.glTri(P(O, R, U, F, -0.008, 0.022, 0.78), P(O, R, U, F, 0.008, 0.022, 0.78), P(O, R, U, F, 0, 0.01, 0.84));
+          solid.glTri(P(O, R, U, F, 0.008, -0.022, 0.78), P(O, R, U, F, -0.008, -0.022, 0.78), P(O, R, U, F, 0, -0.01, 0.84));
+          solid.setMat(0.9, 0.2, 0.28, 13);
+          solid.setColorHex(0xe5b048);
+          solid.glQuad(P(O, R, U, F, -0.04, 0.014, 0.01), P(O, R, U, F, 0.04, 0.014, 0.01), P(O, R, U, F, 0.04, 0.014, 0.085), P(O, R, U, F, -0.04, 0.014, 0.085));
+          solid.glQuad(P(O, R, U, F, -0.04, -0.014, 0.085), P(O, R, U, F, 0.04, -0.014, 0.085), P(O, R, U, F, 0.04, -0.014, 0.01), P(O, R, U, F, -0.04, -0.014, 0.01));
+          solid.glTri(P(O, R, U, F, 0.04, 0.014, 0.04), P(O, R, U, F, 0.125, 0.032, 0.055), P(O, R, U, F, 0.04, -0.014, 0.04));
+          solid.glTri(P(O, R, U, F, -0.04, 0.014, 0.04), P(O, R, U, F, -0.04, -0.014, 0.04), P(O, R, U, F, -0.125, 0.032, 0.055));
+          solid.glTri(P(O, R, U, F, 0.04, 0.014, 0.01), P(O, R, U, F, 0.125, 0.02, 0.03), P(O, R, U, F, 0.125, 0.032, 0.055));
+          solid.glTri(P(O, R, U, F, -0.04, 0.014, 0.01), P(O, R, U, F, -0.125, 0.032, 0.055), P(O, R, U, F, -0.125, 0.02, 0.03));
+          solid.setMat(0.16, 0.58, 0, 14);
+          solid.setColorHex(0x162836);
+          solid.glCyl(P(O, R, U, F, 0, 0, -0.17), P(O, R, U, F, 0, 0, 0.01), 0.015, 0.018, 6, true);
+          solid.setMat(0.88, 0.2, 0.38, 13);
+          solid.setColorHex(0xf5bb5c);
+          const pom = P(O, R, U, F, 0, 0, -0.195);
+          solid.glTri(P(O, R, U, F, 0.028, 0, -0.17), P(O, R, U, F, 0, 0.028, -0.17), P(O, R, U, F, 0, 0, -0.22));
+          solid.glTri(P(O, R, U, F, 0, 0.028, -0.17), P(O, R, U, F, -0.028, 0, -0.17), P(O, R, U, F, 0, 0, -0.22));
+          solid.glTri(P(O, R, U, F, -0.028, 0, -0.17), P(O, R, U, F, 0, -0.028, -0.17), P(O, R, U, F, 0, 0, -0.22));
+          solid.glTri(P(O, R, U, F, 0, -0.028, -0.17), P(O, R, U, F, 0.028, 0, -0.17), P(O, R, U, F, 0, 0, -0.22));
+          solid.glTri(P(O, R, U, F, 0, 0.028, -0.17), P(O, R, U, F, 0.028, 0, -0.17), pom);
+          solid.glTri(P(O, R, U, F, -0.028, 0, -0.17), P(O, R, U, F, 0, 0.028, -0.17), pom);
+          solid.glTri(P(O, R, U, F, 0, -0.028, -0.17), P(O, R, U, F, -0.028, 0, -0.17), pom);
+          solid.glTri(P(O, R, U, F, 0.028, 0, -0.17), P(O, R, U, F, 0, -0.028, -0.17), pom);
           solid.setColorHex(0x7de8c8);
-          for (let i = 0; i < ULT_SWORDS; i++) {
-            const a = time * 3.8 + (i * TAU) / ULT_SWORDS, rad = 1.18 + 0.1 * sin(time * 5 + i);
-            const sx = o.x + rad * sin(a), sz = o.z + rad * cos(a), sy = y + 1.15 + 0.22 * sin(time * 4.2 + i * 1.3);
-            const tx = cos(a), tz = -sin(a);
-            solid.glCyl([sx - tx * 0.22, sy + 0.02, sz - tz * 0.22], [sx + tx * 0.72, sy - 0.14, sz + tz * 0.72], 0.055, 0.012, 5, true);
-            solid.glBox(sx + tx * 0.22, sy - 0.08, sz + tz * 0.22, 0.07, 0.018, 0.012);
-            solid.setColorHex(0xf5bb5c);
-            solid.glCyl([sx - tx * 0.08, sy, sz - tz * 0.08], [sx + tx * 0.08, sy, sz + tz * 0.08], 0.05, 0.02, 5, true);
-            solid.setColorHex(0x7de8c8);
-          }
+          solid.glSphere(P(O, R, U, F, 0, 0, -0.22)[0], P(O, R, U, F, 0, 0, -0.22)[1], P(O, R, U, F, 0, 0, -0.22)[2], 0.01, 0.01, 0.01, 5, 3);
         }
       }
 
@@ -11631,24 +12237,65 @@ void main(){
         if (p.slash > 0 || motionCast) {
           const u = p.slash > 0 ? 1 - p.slash / (p.duration || 0.4) : clamp((motionCast.elapsed || 0) / (motionCast.art.duration || 0.4), 0, 1);
           const heavy = weapon === 2 || (p.red || 0) > 0;
-          const col = heldHeavy || (charge || 0) > 0.2 ? [0.55, 0.9, 1] : ultTime > 0 ? [0.55, 0.98, 0.84] : heavy ? [1, 0.55, 0.22] : rgbFromHex(([0x7de8c8, 0x9ad7ff, 0xffd27a][weapon] || 0x7de8c8));
-          vfxSlash(p.x, p.y || 0, p.z, motionCast ? motionCast.dir : p.dir, weapon === 1 ? 2.3 : weapon === 2 ? 2.05 : 1.8, col, 0.55 + 0.25 * sin(u * PI), weapon === 2 ? 0.22 : 0.12);
+          const col = heldHeavy || (charge || 0) > 0.2 ? [0.55, 0.9, 1] : ultTime > 0 ? [0.55, 0.98, 0.84] : heavy ? [1, 0.55, 0.22] : rgbFromHex(([0x7de8c8, 0x9ad7ff, 0xffd27a, 0xd87bff][weapon] || 0x7de8c8));
+          const slashDir = motionCast ? motionCast.dir : p.dir;
+          vfxSlash(p.x, p.y || 0, p.z, slashDir, weapon === 1 ? 2.3 : weapon === 2 ? 2.05 : 1.8, col, 0.55 + 0.25 * sin(u * PI), weapon === 2 ? 0.22 : 0.12);
+          if (weapon === 3) vfxSlash(p.x, p.y || 0, p.z, slashDir + 0.42, 1.7, [0.86, 0.5, 1], 0.42 + 0.2 * sin(u * PI), 0.1);
           if (motionCast && motionCast.followup && Number.isFinite(p.x) && Number.isFinite(p.z)) {
-            const fcol = weapon === 0 ? [0.37, 0.99, 0.91] : weapon === 1 ? [0.53, 0.75, 1] : [1, 0.55, 0.17];
+            const fcol = weapon === 0 ? [0.37, 0.99, 0.91] : weapon === 1 ? [0.53, 0.75, 1] : weapon === 3 ? [0.86, 0.5, 1] : [1, 0.55, 0.17];
             vfxSlash(p.x, p.y || 0, p.z, motionCast.dir || p.dir, weapon === 1 ? 2.7 : 2.35, fcol, 0.78 + 0.18 * sin(u * PI), weapon === 2 ? 0.3 : 0.2);
             vfxRing(p.x, p.z, 1.15 + 0.25 * sin(time * 10), (p.y || 0) + 0.1, fcol, 0.55, 24);
           }
         }
         if (ultTime > 0) {
-          vfxRing(p.x, p.z, 1.18 + 0.05 * sin(time * 6), (p.y || 0) + 0.08, [0.49, 0.91, 0.78], 0.6);
+          vfxRing(p.x, p.z, 1.24, (p.y || 0) + 0.08, [0.32, 0.92, 0.8], 0.52, 32);
+          vfxRing(p.x, p.z, 0.92, (p.y || 0) + 0.12, [0.95, 0.8, 0.42], 0.38, 24);
           for (let i = 0; i < ULT_SWORDS; i++) {
             const a = time * 3.8 + (i * TAU) / ULT_SWORDS, rad = 1.18 + 0.1 * sin(time * 5 + i);
-            const sx = p.x + rad * sin(a), sz = p.z + rad * cos(a), sy = (p.y || 0) + 1.15 + 0.22 * sin(time * 4.2 + i * 1.3);
-            vfxBillboard(sx, sy, sz, 0.18, [0.7, 1, 0.88], 0.4);
-            const a2 = a - 0.35;
-            vfxQuad([sx, sy, sz], [sx + 0.04, sy + 0.04, sz], [p.x + (rad + 0.1) * sin(a2), sy - 0.1, p.z + (rad + 0.1) * cos(a2)], [p.x + rad * sin(a2), sy, p.z + rad * cos(a2)], [0.55, 0.95, 0.8], 0.35);
+            const pitch = -0.22 + 0.08 * sin(time * 3.1 + i);
+            const sx = p.x + rad * sin(a), sz = p.z + rad * cos(a), sy = (p.y || 0) + 1.16 + 0.22 * sin(time * 4.2 + i * 1.3);
+            const fx = cos(a) * cos(pitch), fy = sin(pitch), fz = -sin(a) * cos(pitch);
+            const tipX = sx + fx * 0.94, tipY = sy + fy * 0.94, tipZ = sz + fz * 0.94;
+            vfxBillboard(tipX, tipY, tipZ, 0.075, [0.85, 1, 0.92], 0.38);
+            for (let k = 0; k < 6; k++) {
+              const u0 = k / 6, u1 = (k + 1) / 6;
+              const a0 = a - 0.085 * k, a1 = a - 0.085 * (k + 1);
+              const r0 = 1.18 + 0.1 * sin(time * 5 + i), r1 = r0;
+              const y0 = (p.y || 0) + 1.16 + 0.22 * sin(time * 4.2 + i * 1.3);
+              const w0 = 0.055 * (1 - 0.75 * u0), w1 = 0.055 * (1 - 0.75 * u1);
+              const fade = 0.5 * (1 - u0) + 0.03;
+              const col = [0.65 + 0.3 * u0, 0.98 - 0.2 * u0, 0.88 - 0.52 * u0];
+              vfxQuad(
+                [p.x + r0 * sin(a0), y0 + w0, p.z + r0 * cos(a0)],
+                [p.x + r0 * sin(a0), y0 - w0, p.z + r0 * cos(a0)],
+                [p.x + r1 * sin(a1), y0 - w1, p.z + r1 * cos(a1)],
+                [p.x + r1 * sin(a1), y0 + w1, p.z + r1 * cos(a1)],
+                col, fade
+              );
+            }
           }
           for (let i = 0; i < 10; i++) vfxBillboard(p.x + sin(time * 2 + i) * 1.1, (p.y || 0) + 0.6 + (i % 5) * 0.28, p.z + cos(time * 2.2 + i) * 1.1, 0.05, [0.7, 0.98, 0.8], 0.35);
+        }
+        if (compassTimer > 0 && p) {
+          const u = (time % 1.6) / 1.6;
+          vfxRing(p.x, p.z, 1 + u * 17, (p.y || 0) + 0.08, [1, 0.84, 0.35], 0.48 * (1 - u), 28);
+          vfxRing(p.x, p.z, 1 + ((u + 0.5) % 1) * 17, (p.y || 0) + 0.1, [1, 0.9, 0.45], 0.32, 24);
+          if (typeof compassTargets === 'function')
+            for (const o of compassTargets()) {
+              if (!o || !Number.isFinite(o.x)) continue;
+              vfxBeam(o.x, 0.12, o.z, 12, [1, 0.84, 0.35], 0.42, 0.16);
+              vfxRing(o.x, o.z, 1.05 + 0.18 * sin(time * 8), 0.12, [1, 0.9, 0.4], 0.55, 20);
+            }
+        }
+        if (extractBeacon && Number.isFinite(extractBeacon.x)) {
+          const rise = extractBeacon.rise || 0, by = 0.6 + rise * 25.4;
+          const pulse = 2.2 + 0.7 * sin(time * 7);
+          vfxBillboard(extractBeacon.x, by, extractBeacon.z, 0.42 + rise * 0.2, [1, 0.45, 0.18], 0.85);
+          vfxBeam(extractBeacon.x, 0.2, extractBeacon.z, by, [1, 0.38, 0.16], 0.4, 0.18);
+          vfxRing(extractBeacon.x, extractBeacon.z, pulse, 0.1, [1, 0.42, 0.18], 0.55, 28);
+          vfxRing(extractBeacon.x, extractBeacon.z, pulse + 0.55, 0.12, [1, 0.78, 0.35], 0.38, 24);
+          if (rise >= 1) vfxRing(extractBeacon.x, extractBeacon.z, 1.2 + 4.3 * (0.5 + 0.5 * sin(time * 4)), by, [1, 0.55, 0.22], 0.5, 24);
+          for (let i = 0; i < 8; i++) vfxBillboard(extractBeacon.x + sin(time * 3 + i) * 0.2, by - 0.4 - i * 0.55, extractBeacon.z + cos(time * 2.4 + i) * 0.2, 0.08, [1, 0.55, 0.22], 0.45);
         }
         if (heldHeavy) {
           vfxRing(p.x, p.z, 0.75 + charge * 0.44, (p.y || 0) + 0.12, [0.3, 0.7, 1], 0.55);
@@ -11751,17 +12398,90 @@ void main(){
               }
             }
           }
-        const snow = p.z < -32;
-        const petalN = 16;
+        const wp = typeof weatherPreset === 'function' ? weatherPreset() : null;
+        const snowW = (p.z < -32) || (wp && wp.particle === 'snow');
+        const duskW = wp && wp.particle === 'duskMaple';
+        const petalN = snowW ? (p.z < -32 && wp && wp.particle === 'snow' ? 36 : 28) : duskW ? 28 : 28;
         for (let i = 0; i < petalN; i++) {
           const px = p.x + sin(i * 2.1 + time * 0.3) * 7 + ((i * 1.7) % 5);
           const pz = p.z + cos(i * 1.7 + time * 0.25) * 7;
-          const py = ((time * (snow ? 0.7 : 1.1) + i * 0.37) % 4);
-          vfxBillboard(px, py, pz, snow ? 0.05 : 0.07, snow ? [0.92, 0.95, 1] : [0.78, 0.18, 0.16], 0.4);
+          if (snowW) {
+            const py = ((time * 0.55 + i * 0.29) % 4);
+            vfxBillboard(px, py, pz, 0.04 + (i % 3) * 0.01, [0.92, 0.96, 1], 0.42);
+          } else if (duskW) {
+            if (i < 22) {
+              const py = ((time * 0.85 + i * 0.33) % 4);
+              vfxBillboard(px, py, pz, 0.07, [0.72, 0.14, 0.16], 0.4);
+            } else vfxBillboard(px, 0.4 + ((time * 0.4 + i) % 1.6), pz, 0.045, [1, 0.55, 0.22], 0.38);
+          } else if (i < 18) {
+            const py = ((time * 1.05 + i * 0.37) % 4);
+            vfxBillboard(px, py, pz, 0.07, i % 2 ? [0.86, 0.26, 0.14] : [0.96, 0.62, 0.22], 0.4);
+          } else {
+            const py = 0.3 + ((1 - ((time * 0.28 + i * 0.17) % 1)) * 2.2);
+            vfxBillboard(px, py, pz, 0.04, [1, 0.86, 0.42], 0.32);
+          }
         }
         return glVfxBuf.subarray(0, glVfxN * 9);
       }
 
+      let glAlphaBuf = new Float32Array(8000 * 9), glAlphaN = 0;
+      function alphaEmit(p0, col, a, uv) {
+        if ((glAlphaN + 1) * 9 > glAlphaBuf.length) {
+          const next = new Float32Array(glAlphaBuf.length * 2);
+          next.set(glAlphaBuf);
+          glAlphaBuf = next;
+        }
+        const i = glAlphaN * 9;
+        glAlphaBuf[i] = p0[0]; glAlphaBuf[i + 1] = p0[1]; glAlphaBuf[i + 2] = p0[2];
+        glAlphaBuf[i + 3] = col[0]; glAlphaBuf[i + 4] = col[1]; glAlphaBuf[i + 5] = col[2];
+        glAlphaBuf[i + 6] = a; glAlphaBuf[i + 7] = uv[0]; glAlphaBuf[i + 8] = uv[1];
+        glAlphaN++;
+      }
+      function alphaBillboard(x, y, z, s, col, alpha) {
+        const rx = (Number.isFinite(co) ? co : 1) * s, rz = -(Number.isFinite(si) ? si : 0) * s;
+        const a = [x - rx, y - s, z - rz], b = [x + rx, y - s, z + rz], c = [x + rx, y + s, z + rz], d = [x - rx, y + s, z - rz];
+        alphaEmit(a, col, alpha, [-2, -1]);
+        alphaEmit(b, col, alpha, [0, -1]);
+        alphaEmit(c, col, alpha, [0, 1]);
+        alphaEmit(a, col, alpha, [-2, -1]);
+        alphaEmit(c, col, alpha, [0, 1]);
+        alphaEmit(d, col, alpha, [-2, 1]);
+      }
+      function buildSmokeAlphaBuffer() {
+        glAlphaN = 0;
+        if (!smokes || !smokes.length) return { verts: glAlphaBuf.subarray(0, 0), count: 0 };
+        for (const s of smokes) {
+          if (!s || !Number.isFinite(s.x)) continue;
+          const fade = clamp((s.life || 0) / (s.maxLife || SMOKE_DUR || 7), 0, 1);
+          for (let i = 0; i < 14; i++) {
+            const ox = sin(time * 0.7 + i * 1.3) * (1.1 + (i % 4) * 0.28);
+            const oz = cos(time * 0.6 + i * 1.1) * (1.1 + (i % 3) * 0.3);
+            const oy = 0.7 + (i % 5) * 0.38 + 0.12 * sin(time * 1.2 + i);
+            const rad = 1.4 + (i % 4) * 0.28;
+            const col = i % 2 ? [0.16, 0.24, 0.27] : [0.24, 0.34, 0.36];
+            alphaBillboard(s.x + ox, (s.y || 0) + oy, s.z + oz, rad, col, 0.72 * fade);
+          }
+          const segs = 20, r = s.r || SMOKE_RADIUS;
+          for (let i = 0; i < segs; i++) {
+            const a0 = (i / segs) * TAU, a1 = ((i + 1) / segs) * TAU;
+            const y = (s.y || 0) + 0.06;
+            const p0 = [s.x + sin(a0) * r, y, s.z + cos(a0) * r];
+            const p1 = [s.x + sin(a1) * r, y, s.z + cos(a1) * r];
+            const p2 = [s.x + sin(a1) * (r + 0.08), y, s.z + cos(a1) * (r + 0.08)];
+            const p3 = [s.x + sin(a0) * (r + 0.08), y, s.z + cos(a0) * (r + 0.08)];
+            const col = [0.45, 0.58, 0.6];
+            alphaEmit(p0, col, 0.35 * fade, [0, 0]);
+            alphaEmit(p1, col, 0.35 * fade, [1, 0]);
+            alphaEmit(p2, col, 0.35 * fade, [1, 1]);
+            alphaEmit(p0, col, 0.35 * fade, [0, 0]);
+            alphaEmit(p2, col, 0.35 * fade, [1, 1]);
+            alphaEmit(p3, col, 0.35 * fade, [0, 1]);
+          }
+        }
+        return { verts: glAlphaBuf.subarray(0, glAlphaN * 9), count: glAlphaN };
+      }
+
+      let glChestCache = { rev: -1, verts: null, n: 0 };
       let glDynSolid = null, glDynDouble = null;
       function glEnsureDynBatches() {
         if (!glDynSolid) glDynSolid = new GLBatch(GL_STRIDE, 64000);
@@ -11787,7 +12507,16 @@ void main(){
           heroDouble0: 0, heroDouble1: 0,
         };
         if (model) buildShowroomPedestal(solid);
-        if (!model && raid && chests) for (const c of chests) buildChestMesh(solid, c);
+        if (!model && raid && chests) {
+          if (!glChestCache.verts || glChestCache.rev !== lootRev) {
+            const tmp = new GLBatch(GL_STRIDE, 24000);
+            tmp.setPose(0, 0, 0, 0);
+            for (const c of chests) buildChestMesh(tmp, c);
+            glChestCache = { rev: lootRev, verts: tmp.slice(), n: tmp.n };
+            if (window.__glStats) window.__glStats.chestRebuilds = (window.__glStats.chestRebuilds || 0) + 1;
+          }
+          solid.appendVerts(glChestCache.verts, glChestCache.n);
+        }
         if (!model && raid && seals)
           for (const t of seals) {
             if (t.taken) continue;
@@ -11902,7 +12631,7 @@ void main(){
       function paintDetailLayer(kind) {
         const c = document.createElement('canvas');
         c.width = c.height = 512;
-        const g = c.getContext && c.getContext('2d');
+        const g = c.getContext && c.getContext('2d', { willReadFrequently: true });
         if (!g || !g.fillRect) {
           const px = new Uint8Array(512 * 512 * 4);
           for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = px[i + 2] = 210; px[i + 3] = 255; }
@@ -12019,14 +12748,18 @@ void main(){
             this.setupAtlas();
             const world = buildStaticWorldData();
             this.uploadStatic(world);
-            this.dynSolid = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 64000 };
-            this.dynDouble = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000 };
-            this.dynVfx = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000 };
+            this.dynSolid = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 64000, kind: 'lit' };
+            this.dynDouble = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000, kind: 'lit' };
+            this.dynVfx = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000, kind: 'vfx' };
+            this.dynChest = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 24000, kind: 'lit' };
+            this.dynAlpha = { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: 16000, kind: 'vfx' };
             this.lp = new Float32Array(32);
             this.lc = new Float32Array(32);
             this.bindLitVao(this.dynSolid, GL_STRIDE);
             this.bindLitVao(this.dynDouble, GL_STRIDE);
+            this.bindLitVao(this.dynChest, GL_STRIDE);
             this.bindVfxVao(this.dynVfx);
+            this.bindVfxVao(this.dynAlpha);
             this.skyVao = gl.createVertexArray();
             if (glCanvasEl.addEventListener)
               glCanvasEl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.fallback('contextlost'); }, false);
@@ -12148,25 +12881,39 @@ void main(){
             else this.bindLitVao(slot, stride);
             return slot;
           };
-          this.bufs.solid = make(world.solidVerts, GL_STRIDE, false);
+          this.bufs.solid = make(world.solidDraw || world.solidVerts, GL_STRIDE, false);
           this.bufs.solid.casterStart = world.solidCasterStart;
-          this.bufs.dbl = make(world.doubleVerts, GL_STRIDE, false);
+          this.bufs.solid.chunks = world.solidChunks || null;
+          this.bufs.dbl = make(world.doubleDraw || world.doubleVerts, GL_STRIDE, false);
+          this.bufs.dbl.chunks = world.doubleChunks || null;
           this.bufs.raid = make(world.raidVerts, GL_STRIDE, false);
-          this.bufs.water = make(world.waterVerts, GL_WATER_STRIDE, true);
+          this.bufs.water = make(world.waterDraw || world.waterVerts, GL_WATER_STRIDE, true);
+          this.bufs.water.chunks = world.waterChunks || null;
         },
         uploadDyn(slot, data, count, stride) {
           const gl = this.gl;
-          gl.bindBuffer(gl.ARRAY_BUFFER, slot.buf);
-          if (count > slot.cap) {
-            slot.cap = Math.max(count, slot.cap * 2);
-            gl.bufferData(gl.ARRAY_BUFFER, slot.cap * stride * 4, gl.DYNAMIC_DRAW);
+          if (!slot.bufs) {
+            slot.bufs = [
+              { buf: slot.buf, vao: slot.vao, cap: slot.cap || 1024, ready: false },
+              { buf: gl.createBuffer(), vao: gl.createVertexArray(), cap: slot.cap || 1024, ready: false },
+            ];
+            if (slot.kind === 'vfx') this.bindVfxVao(slot.bufs[1]);
+            else this.bindLitVao(slot.bufs[1], stride);
           }
-          if (!slot.ready) {
-            gl.bufferData(gl.ARRAY_BUFFER, slot.cap * stride * 4, gl.DYNAMIC_DRAW);
-            slot.ready = true;
+          const ping = slot.bufs[this.frame & 1];
+          gl.bindBuffer(gl.ARRAY_BUFFER, ping.buf);
+          if (count > ping.cap) {
+            ping.cap = Math.max(count, ping.cap * 2);
+            gl.bufferData(gl.ARRAY_BUFFER, ping.cap * stride * 4, gl.DYNAMIC_DRAW);
+            ping.ready = true;
+          }
+          if (!ping.ready) {
+            gl.bufferData(gl.ARRAY_BUFFER, ping.cap * stride * 4, gl.DYNAMIC_DRAW);
+            ping.ready = true;
           }
           if (count) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
-          slot.count = count;
+          ping.count = count;
+          slot.buf = ping.buf; slot.vao = ping.vao; slot.cap = ping.cap; slot.count = count;
         },
         drawLit(slot, count, start, cull) {
           if (!count) return;
@@ -12177,13 +12924,41 @@ void main(){
           window.__glStats.draws++;
           window.__glStats.tris += (count / 3) | 0;
         },
+        drawChunks(slot, chunks, cull, shadow, maxDist) {
+          const gl = this.gl;
+          const stats = window.__glStats;
+          if (!chunks || !chunks.length) {
+            const count = slot.count || 0;
+            if (!count) return;
+            gl.bindVertexArray(slot.vao);
+            gl.drawArrays(gl.TRIANGLES, 0, count);
+            stats.draws++;
+            const tris = (count / 3) | 0;
+            if (shadow) stats.shadowTris += tris; else { stats.tris += tris; stats.visibleStaticTris += tris; }
+            return;
+          }
+          if (cull) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
+          gl.bindVertexArray(slot.vao);
+          for (const ch of chunks) {
+            if (shadow) {
+              if (ch.isMountain) { stats.culledChunks++; continue; }
+              if (p && hypot(ch.cx - p.x, ch.cz - p.z) > 38 + (ch.r || 0)) { stats.culledChunks++; continue; }
+            } else if (!glChunkVisible(ch.cx, ch.cz, ch.r, maxDist || 140)) {
+              stats.culledChunks++; continue;
+            }
+            gl.drawArrays(gl.TRIANGLES, ch.offset, ch.count);
+            stats.draws++;
+            const tris = (ch.count / 3) | 0;
+            if (shadow) stats.shadowTris += tris; else { stats.tris += tris; stats.visibleStaticTris += tris; }
+          }
+        },
         setLitUniforms(atm, lights, showroom, rimTint, rimBoost) {
           const gl = this.gl, u = this.u.lit;
           gl.uniformMatrix4fv(u.uVP, false, this.vp);
           gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
           gl.uniform3f(u.uCamPos, cx, cy, cz);
           gl.uniform1f(u.uTime, time);
-          gl.uniform3fv(u.uSunDir, GL_SUN);
+          gl.uniform3fv(u.uSunDir, glSunDir || GL_SUN);
           gl.uniform3fv(u.uSunCol, atm.sun);
           gl.uniform3fv(u.uSkyAmb, atm.sky);
           gl.uniform3fv(u.uGroundAmb, atm.ground);
@@ -12213,6 +12988,7 @@ void main(){
           const gl = this.gl;
           const stats = window.__glStats;
           stats.draws = 0; stats.tris = 0; stats.staticTris = 0; stats.dynamicTris = 0; stats.shadowTris = 0;
+          stats.culledChunks = 0; stats.visibleStaticTris = 0;
           this.frame++;
           if (glForce2D()) { this.fallback('forced-2d'); throw new Error('forced-2d'); }
           buildCameraVP(this.vp, cx, cy, cz, si, co, st, ct, W, H, F);
@@ -12226,6 +13002,14 @@ void main(){
           const show = model ? 1 : 0;
 
           if (this.shadowOn) {
+            let moving = 0;
+            if (enemies) for (const e of enemies) if (e && e.hp > 0) moving = (moving + ((e.x * 10) | 0) + ((e.z * 10) | 0) + ((e.walk || 0) * 8 | 0)) | 0;
+            const sun = glSunDir || GL_SUN;
+            const skey = [floor((p.x || 0) * 2), floor((p.z || 0) * 2), moving, (sun[0] * 100) | 0, (sun[1] * 100) | 0, dyn.solidCount, lootRev].join(',');
+            if (this.shadowKey === skey && this.shadowReady) {
+              stats.shadowSkipped = (stats.shadowSkipped || 0) + 1;
+            } else {
+            this.shadowKey = skey; this.shadowReady = true;
             gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
             gl.viewport(0, 0, this.shadowRes, this.shadowRes);
             gl.colorMask(false, false, false, false);
@@ -12239,11 +13023,7 @@ void main(){
             gl.uniform1f(this.u.shadow.uTime, time);
             gl.enable(gl.CULL_FACE);
             if (!model) {
-              const start = this.bufs.solid.casterStart || 0;
-              const count = this.bufs.solid.count - start;
-              gl.bindVertexArray(this.bufs.solid.vao);
-              gl.drawArrays(gl.TRIANGLES, start, count);
-              stats.draws++; stats.shadowTris += (count / 3) | 0;
+              this.drawChunks(this.bufs.solid, this.bufs.solid.chunks, true, true, 80);
               if (raid) {
                 gl.bindVertexArray(this.bufs.raid.vao);
                 gl.drawArrays(gl.TRIANGLES, 0, this.bufs.raid.count);
@@ -12256,6 +13036,7 @@ void main(){
             gl.disable(gl.POLYGON_OFFSET_FILL);
             gl.colorMask(true, true, true, true);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            }
           }
 
           gl.viewport(0, 0, glCanvasEl.width, glCanvasEl.height);
@@ -12271,7 +13052,7 @@ void main(){
           gl.uniform3f(this.u.sky.uCamU, -si * st, ct, -co * st);
           gl.uniform3fv(this.u.sky.uCamFwd, fwd);
           gl.uniform2f(this.u.sky.uProjScale, (2 * F) / W, (2 * F) / H);
-          gl.uniform3fv(this.u.sky.uSunDir, GL_SUN);
+          gl.uniform3fv(this.u.sky.uSunDir, glSunDir || GL_SUN);
           gl.uniform3fv(this.u.sky.uSkyZenith, atm.zenith);
           gl.uniform3fv(this.u.sky.uSkyMid, atm.mid);
           gl.uniform3fv(this.u.sky.uSkyHorizon, atm.horizon);
@@ -12316,8 +13097,8 @@ void main(){
             gl.enable(gl.CULL_FACE);
           } else {
             const before = stats.tris;
-            this.drawLit(this.bufs.solid, this.bufs.solid.count, 0, true);
-            this.drawLit(this.bufs.dbl, this.bufs.dbl.count, 0, false);
+            this.drawChunks(this.bufs.solid, this.bufs.solid.chunks, true, false, 150);
+            this.drawChunks(this.bufs.dbl, this.bufs.dbl.chunks, false, false, 150);
             if (raid) this.drawLit(this.bufs.raid, this.bufs.raid.count, 0, true);
             stats.staticTris = stats.tris - before;
             const d0 = stats.tris;
@@ -12346,7 +13127,7 @@ void main(){
             gl.useProgram(this.programs.water);
             gl.uniformMatrix4fv(this.u.water.uVP, false, this.vp);
             gl.uniform3f(this.u.water.uCamPos, cx, cy, cz);
-            gl.uniform3fv(this.u.water.uSunDir, GL_SUN);
+            gl.uniform3fv(this.u.water.uSunDir, glSunDir || GL_SUN);
             gl.uniform3fv(this.u.water.uSkyMid, atm.mid);
             gl.uniform3fv(this.u.water.uSkyHorizon, atm.horizon);
             gl.uniform3fv(this.u.water.uFogCol, atm.fog);
@@ -12362,9 +13143,23 @@ void main(){
             }
             if (this.u.water.uLightPos) gl.uniform4fv(this.u.water.uLightPos, lp);
             if (this.u.water.uLightCol) gl.uniform4fv(this.u.water.uLightCol, lc);
-            gl.bindVertexArray(this.bufs.water.vao);
-            gl.drawArrays(gl.TRIANGLES, 0, this.bufs.water.count);
-            stats.draws++; stats.tris += (this.bufs.water.count / 3) | 0;
+            if (this.bufs.water.chunks) this.drawChunks(this.bufs.water, this.bufs.water.chunks, false, false, 220);
+            else {
+              gl.bindVertexArray(this.bufs.water.vao);
+              gl.drawArrays(gl.TRIANGLES, 0, this.bufs.water.count);
+              stats.draws++; stats.tris += (this.bufs.water.count / 3) | 0;
+            }
+
+            const alpha = typeof buildSmokeAlphaBuffer === 'function' ? buildSmokeAlphaBuffer() : null;
+            if (alpha && alpha.count) {
+              this.uploadDyn(this.dynAlpha, alpha.verts, alpha.count, GL_VFX_STRIDE);
+              gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+              gl.useProgram(this.programs.vfx);
+              gl.uniformMatrix4fv(this.u.vfx.uVP, false, this.vp);
+              gl.bindVertexArray(this.dynAlpha.vao);
+              gl.drawArrays(gl.TRIANGLES, 0, this.dynAlpha.count);
+              stats.draws++; stats.tris += (this.dynAlpha.count / 3) | 0;
+            }
 
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.useProgram(this.programs.vfx);
@@ -12379,7 +13174,7 @@ void main(){
             gl.depthMask(true);
             gl.enable(gl.CULL_FACE);
           }
-          if (this.frame % 120 === 0) stats.glError = gl.getError();
+          stats.culledChunks = stats.culledChunks || 0;
         },
       };
 
@@ -12394,6 +13189,7 @@ void main(){
       window.__glActive = false;
       window.__glStats = {
         draws: 0, tris: 0, staticTris: 0, dynamicTris: 0, shadowTris: 0, lights: 0, glError: 0, fallbackReason: 'no-webgl2',
+        culledChunks: 0, visibleStaticTris: 0, chestRebuilds: 0, shadowSkipped: 0,
       };
       window.__glTest = {
         buildCameraVP, buildShadowVP, projectPointByVP, rgbFromHex, rgbFromBGR,
@@ -12408,6 +13204,12 @@ void main(){
           if (window.__force2D && glRenderer) glRenderer.fallback('forced-2d');
         },
         rebuild() { staticWorldCache = null; return buildStaticWorldData(); },
+        checkError() {
+          if (!glRenderer || !glRenderer.gl) return 0;
+          const err = glRenderer.gl.getError();
+          window.__glStats.glError = err;
+          return err;
+        },
       };
       if (glCanvasEl) glCanvasEl.hidden = true;
       glRenderer = GLRenderer;
@@ -12602,8 +13404,19 @@ void main(){
             : 'none';
         $('demoBtn').textContent = demo ? '接管战斗' : '自动演武';
         $('state').textContent = model
-          ? '霜翎　/　' + ['横刀', '长枪', '重剑'][weapon]
+          ? '霜翎　/　' + getArtTitle(weapon)
           : (demo ? '演武　' : '') + '第 ' + wave + ' / 3 波　击败 ' + kills;
+        if($('weatherTag'))$('weatherTag').textContent=(weatherPreset().icon||'')+' '+weatherPreset().name;
+        if($('smokeBtn')){
+          $('smokeBtn').hidden=!(raid&&!dojo);
+          $('smokeBtn').textContent='6 烟雾 ×'+raidSmokes;
+          $('smokeBtn').className=smokes.length||smokeCd>0?'hot':'';
+        }
+        if($('compassBtn')){
+          $('compassBtn').hidden=!(raid&&!dojo);
+          $('compassBtn').textContent='7 罗盘 ×'+raidCompasses;
+          $('compassBtn').className=compassTimer>0?'hot':'';
+        }
         $('hpText').textContent = '霜翎　' + p.hp + ' / 100';
         $('hp').style.width = p.hp + '%';
         $('qi').style.width = stamina + '%';
@@ -12638,12 +13451,12 @@ void main(){
         $('area').textContent=model?'霜翎  /  营地':treasure?lootZone.name+'  /  '+lootZone.tag:raid?'孤身入谷  /  搜打撤':'霜翎  /  演武';
         $('area').style.color=treasure?lootZone.label:'';
  hud(model);techniqueHUD(raid,model);updateJadeHud(model);
- for (let i = 0; i < 3; i++)
-          $('w' + i).className = i === weapon ? 'on' : '';
+ for (let i = 0; i < WEAPON_COUNT; i++)
+          if($('w' + i))$('w' + i).className = i === weapon ? 'on' : '';
       }
       function equip(i) {
         if (mode === 'chart'||mode === 'pause' || mode === 'lost' || mode === 'won') return;
-        if(i!==weapon){endMotion(true);heldHeavy=heavyInput=false;followInput=charge=0;p.cd=min(.11,p.cd);banner=null;chargeFollow=null}
+        if(i!==weapon){endMotion(true);heldHeavy=heavyInput=false;followInput=charge=0;p.cd=min(.11,p.cd);banner=null;chargeFollow=null;grappleChase=null}
         if(i!==weapon&&mode==='run'){burstSound(4500,.18,.115,true);tone(640,1210,.14,.023);if(pending===null&&p.cd<.1)p.cd=0;}
         if (demo) takeOver();
         weapon = i;
@@ -12710,7 +13523,21 @@ function renderMarket(){
    tabs.appendChild?.(b);
   }
  }
- if(!body)return;
+  let bar=$('marketSupplyBar');
+ if(bar){
+  bar.replaceChildren?.();
+  if(typeof bar.replaceChildren!=='function')bar.textContent='';
+  const chip=(title,desc,label,fn,off)=>{
+   let c=elt('div','supplyChip');
+   c.appendChild?.(elt('b','',title));
+   c.appendChild?.(elt('div','',desc));
+   let b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=fn;
+   c.appendChild?.(b);bar.appendChild?.(c);
+  };
+  chip('烟雾弹 [6]','库存 '+tacticalStock.smoke+'/4 · 墨雾掩护 7 秒',tacticalStock.smoke>=4?'已满':'购买 · 120 两',()=>{buyTactical('smoke');renderMarket()},tacticalStock.smoke>=4||bank<120);
+  chip('探宝罗盘 [7]','库存 '+tacticalStock.compass+'/4 · 10 秒高亮 45m 秘宝',tacticalStock.compass>=4?'已满':'购买 · 150 两',()=>{buyTactical('compass');renderMarket()},tacticalStock.compass>=4||bank<150);
+ }
+  if(!body)return;
  body.replaceChildren?.();
  if(typeof body.replaceChildren!=='function')body.textContent='';
  const card=(title,desc,acts)=>{
@@ -12778,7 +13605,9 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
       $('view').onclick = () => {
         view();
       };
-      for (let i = 0; i < 3; i++) $('w' + i).onclick = () => equip(i);
+      for (let i = 0; i < WEAPON_COUNT; i++) if($('w' + i))$('w' + i).onclick = () => equip(i);
+      if($('smokeBtn'))$('smokeBtn').onclick=()=>useSmokeBomb();
+      if($('compassBtn'))$('compassBtn').onclick=()=>useCompass();
       window.addEventListener('keydown', e => {
         if (e.repeat) return;
         let k=e.code;
@@ -12826,7 +13655,7 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
           return;
         }
         if (k === 'Escape' || k === 'KeyP') return resume();
-        if (mode === 'pause' || mode === 'lost' || mode === 'won') return;
+        if (mode === 'pause' || mode === 'lost' || mode === 'won'){if(k==='Tab')e.preventDefault?.();return}
         if (k === 'KeyO') {
           if (demo) takeOver();
           return view();
@@ -12841,6 +13670,10 @@ $('leap').onclick=e=>{if(!e.detail)jump()};$('med').onclick=heal;$('raidBtn').on
           return view();
         }
         if (/^Digit[123]$/.test(k)) return equip(+k[5] - 1);
+        if (k === 'Digit5') return equip(3);
+        if (k === 'Tab') { e.preventDefault?.(); if(['ready','run','model'].includes(mode)) return equip((weapon + 1) % WEAPON_COUNT); return }
+        if (k === 'Digit6') return useSmokeBomb();
+        if (k === 'Digit7') return useCompass();
         if (['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyJ'].includes(k)) {
           if(mode==='model'&&prevMode==='ready')depart();else if(mode==='model')resume(); start();
         }

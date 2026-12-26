@@ -4670,3 +4670,330 @@ test('R3: seasonHudLine, renderSeasonPanel (8 items), and seasonClaim onclick tr
   assert.equal(res.allClaimed,true);
   assert.deepEqual(res.finalBtn,[true,'赛季已完成']);
 });
+
+// ---- R4 regression ----
+test('R4: Digit5 and Tab equip 破月双刃 (weapon 3), Tab cycles all 4 weapons, Digit4 still repairs armor',()=>{
+  const res=run(`
+    start();
+    const w0=weapon;
+    tap('Digit5');const w5=weapon;
+    const seq=[];for(let i=0;i<4;i++){tap('Tab');seq.push(weapon)}
+    tap('Digit2');const w2=weapon;tap('Tab');const afterTwo=weapon;tap('Tab');const afterThree=weapon;
+    tap('Digit5');
+    wearArmor(1);p.armor=10;armorPowders=2;
+    tap('Digit4');
+    return {w0,w5,seq,w2,afterTwo,afterThree,armorWeapon:weapon,armorJob:!!armorJob,count:WEAPON_COUNT,title:getArtTitle(3)};
+  `);
+  assert.equal(res.w5,3);
+  assert.deepEqual(res.seq,[0,1,2,3]);
+  assert.equal(res.w2,1);assert.equal(res.afterTwo,2);assert.equal(res.afterThree,3);
+  assert.equal(res.armorWeapon,3);
+  assert.equal(res.armorJob,true);
+  assert.equal(res.count,4);
+  assert.equal(res.title,'破月双刃');
+});
+
+test('R4: 破月双刃 four-hit combo 瞬月/流影/连星/破月 loops, held attack ends on 破月, arts stays 18',()=>{
+  const res=run(`
+    training();tap('Digit5');
+    const names=[];
+    for(let n=0;n<4;n++){tap('KeyJ');names.push(banner.name);sim(p.cd+.035)}
+    const hits=practiceHits,dmg=practiceDamage;
+    tap('KeyJ');const loopName=banner.name;
+    training();tap('Digit5');
+    down('KeyJ');for(let n=0;n<260&&p.combo!==4;n++)sim(.02);
+    up('KeyJ');sim(1.4);
+    return {names,hits,dmg,loopName,held:[practiceHits,banner.name],weapon,arts:arts.flat().length,follow:followupArts.length,dual:dualArts.length};
+  `);
+  assert.deepEqual(res.names,['瞬月','流影','连星','破月']);
+  assert.equal(res.hits,9);
+  assert.equal(res.dmg,121);
+  assert.equal(res.loopName,'瞬月');
+  assert.deepEqual(res.held,[9,'破月']);
+  assert.equal(res.weapon,3);
+  assert.equal(res.arts,18);
+  assert.equal(res.follow,3);
+  assert.equal(res.dual,6);
+});
+
+test('R4: 破月双刃 blue focus quick 月轮反切, charged 剪月旋风斩, charged followup 双影十字斩, finisher 断月双绝',()=>{
+  const res=run(`
+    training();tap('Digit5');tap('KeyK');sim(.65);const quick=banner.name;
+    training();tap('Digit5');down('KeyK');sim(.91);up('KeyK');sim(1.1);const charged=banner.name;
+
+    depart();start();equip(3);equippedJades=[];forge=0;ultTime=0;swiftTimer=0;
+    p.x=0;p.z=19;p.dir=PI;
+    const e=actor(0,17.2,0,500);e.home={x:0,z:17.2};e.cool=10;enemies=[e];
+    down('KeyK');sim(0.75);up('KeyK');
+    for(let i=0;i<240&&(pending||p.cd>0);i++)tick(1/120);
+    const ready=canChargeFollowup();
+    tap('KeyJ');const follow=motionCast?.art?.name;
+    sim(1.0);
+    const followDmg=500-e.hp;
+
+    depart();start();tap('Digit5');
+    const f=enemies[0];enemies=[f];
+    f.x=p.x;f.z=p.z-2;f.home={x:f.x,f:0,z:f.z};f.hp=400;f.maxhp=400;f.wind=0;f.focus=false;
+    p.inv=0;p.hp=100;p.zc=0;
+    tap('KeyZ');hurt(f,30,false,true);
+    tap('KeyF');
+    const fin=[!!pending?.finisher,banner.name];
+    sim(1.2);
+    return {quick,charged,ready,follow,followDmg,fin,finHp:f.hp};
+  `);
+  assert.equal(res.quick,'月轮反切');
+  assert.equal(res.charged,'剪月旋风斩');
+  assert.equal(res.ready,true);
+  assert.equal(res.follow,'双影十字斩');
+  assert.ok(res.followDmg>0);
+  assert.deepEqual(res.fin,[true,'断月双绝']);
+  assert.ok(res.finHp<400);
+});
+
+test('R4: grapple late attack (v>=0.55) triggers 踏风落刃 aerial chase strike and deals damage',()=>{
+  const res=run(`
+    depart();start();
+    const e=enemies[0];p.x=e.x;p.z=e.z+4.5;p.dir=PI;
+    const hp0=e.hp;
+    tap('KeyE');sim(.1);
+    for(let i=0;i<200&&pull&&(pull.time/pull.duration)<0.6;i++)sim(1/120);
+    const v=pull?pull.time/pull.duration:null;
+    tap('KeyJ');const flagged=!!pull?.chase;
+    for(let i=0;i<200&&pull;i++)sim(1/120);
+    const cast=motionCast?.art?.name||banner?.name;
+    sim(.45);
+    return {v,flagged,cast,dmg:hp0-e.hp,pull:!!pull};
+  `);
+  assert.ok(res.v>=0.55,'v '+res.v);
+  assert.equal(res.flagged,true);
+  assert.equal(res.cast,'踏风落刃');
+  assert.ok(res.dmg>0,'dmg '+res.dmg);
+  assert.equal(res.pull,false);
+});
+
+test('R4: post-grapple 0.46s window accepts KeyJ for 踏风落刃, and early grapple attack keeps original plunge',()=>{
+  const res=run(`
+    depart();start();
+    let e=enemies[0];p.x=e.x;p.z=e.z+4.5;p.dir=PI;
+    tap('KeyE');for(let i=0;i<300&&pull;i++)sim(1/120);
+    const windowLeft=grappleChase?.left,can=canGrappleChase(),hp1=e.hp;
+    tap('KeyJ');const cast=motionCast?.art?.name;
+    sim(.5);
+    const dmg=hp1-e.hp,cleared=grappleChase===null;
+
+    depart();start();
+    e=enemies[0];p.x=e.x;p.z=e.z+4.5;p.dir=PI;
+    tap('KeyE');for(let i=0;i<300&&pull;i++)sim(1/120);
+    sim(.6);
+    const expired=!canGrappleChase();
+
+    const plunges=[];
+    for(const key of ['Digit1','Digit2','Digit3','Digit5']){
+      depart();start();tap(key);tap('KeyE');sim(.22);tap('KeyJ');sim(.61);
+      plunges.push([p.y,banner.name,!!motionCast?.grappleChase]);
+    }
+    return {windowLeft,can,cast,dmg,cleared,expired,plunges};
+  `);
+  assert.ok(res.windowLeft>0&&res.windowLeft<=0.46);
+  assert.equal(res.can,true);
+  assert.equal(res.cast,'踏风落刃');
+  assert.ok(res.dmg>0);
+  assert.equal(res.cleared,true);
+  assert.equal(res.expired,true);
+  assert.deepEqual(res.plunges.map(x=>x[1]),['落燕','坠星','崩山','双月坠']);
+  for(const x of res.plunges){assert.equal(x[0],0);assert.equal(x[2],false)}
+});
+
+test('R4: Digit6 smoke bomb consumes one, lasts 7s with radius 4.6, respects cooldown; smoke blocks enemy sight',()=>{
+  const res=run(`
+    depart();start();
+    const before=raidSmokes;
+    tap('Digit6');
+    const used={spent:before-raidSmokes,n:smokes.length,life:smokes[0]?.life,r:smokes[0]?.r,inside:pointInSmoke(smokes[0].x,smokes[0].z),far:pointInSmoke(smokes[0].x+20,smokes[0].z)};
+    const again=useSmokeBomb();
+    sim(SMOKE_CD+.05);
+    const empty=useSmokeBomb();
+    depart();start();tap('Digit6');
+    sim(SMOKE_DUR+.3);
+    const expired=smokes.length;
+
+    depart();start();
+    const e=enemies.find(x=>x.hp>0&&!x.boss&&x.kind!==1);
+    p.x=e.x;p.z=e.z+5;e.home={x:e.x,z:e.z};e.cool=0;e.wind=0;
+    smokes=[{x:p.x,z:p.z,y:0,r:SMOKE_RADIUS,life:7,maxLife:7}];
+    const blocks=smokeBlocks(e,p),hp0=p.hp;
+    let winds=0;for(let i=0;i<360;i++){sim(1/120);if(e.wind>0)winds++}
+    return {before,used,again,empty,expired,blocks,winds,hpLost:hp0-p.hp};
+  `);
+  assert.equal(res.before,1);
+  assert.deepEqual(res.used,{spent:1,n:1,life:7,r:4.6,inside:true,far:false});
+  assert.equal(res.again,false);
+  assert.equal(res.empty,false);
+  assert.equal(res.expired,0);
+  assert.equal(res.blocks,true);
+  assert.equal(res.winds,0);
+  assert.equal(res.hpLost,0);
+});
+
+test('R4: Digit7 relic compass consumes one and highlights for 10s, timer expires, use outside raid rejected',()=>{
+  const res=run(`
+    depart();start();
+    const before=raidCompasses;
+    tap('Digit7');
+    const used={spent:before-raidCompasses,timer:compassTimer,targets:Array.isArray(compassTargets())};
+    const again=useCompass();
+    sim(COMPASS_DUR+.2);
+    const expired=compassTimer;
+    depart();
+    const campSmoke=useSmokeBomb(),campCompass=useCompass();
+    return {before,used,again,expired,campSmoke,campCompass,range:COMPASS_RANGE};
+  `);
+  assert.equal(res.before,1);
+  assert.deepEqual(res.used,{spent:1,timer:10,targets:true});
+  assert.equal(res.again,false);
+  assert.equal(res.expired,0);
+  assert.equal(res.campSmoke,false);
+  assert.equal(res.campCompass,false);
+  assert.equal(res.range,45);
+});
+
+test('R4: tactical stock persists in luoxia-hideout-1 stock, old saves default to 1/1, hideout keeps 8 keys',()=>{
+  const storage={};
+  const bought=run(`
+    bank=1000;
+    const r=[buyTactical('smoke'),buyTactical('smoke'),buyTactical('compass'),buyTactical('bogus')];
+    return {r,bank,stock:{...tacticalStock},keys:Object.keys(hideout)};
+  `,{storage});
+  assert.deepEqual(bought.r,[true,true,true,false]);
+  assert.equal(bought.bank,1000-120-120-150);
+  assert.deepEqual(bought.stock,{smoke:3,compass:2});
+  assert.equal(bought.keys.length,8);
+  const raw=JSON.parse(storage['luoxia-hideout-1']);
+  assert.deepEqual(raw.stock,{smoke:3,compass:2});
+
+  const reloaded=run(`depart();return {stock:{...tacticalStock},raid:[raidSmokes,raidCompasses],keys:Object.keys(hideout)}`,{storage});
+  assert.deepEqual(reloaded.stock,{smoke:3,compass:2});
+  assert.deepEqual(reloaded.raid,[3,2]);
+  assert.equal(reloaded.keys.length,8);
+
+  const legacy=run(`return {stock:{...tacticalStock},hideout:{...hideout}}`,{storage:{'luoxia-hideout-1':JSON.stringify({v:1,extractedTotal:300,safeLv:1,armorLv:1,grappleLv:0,jadeSlotLv:0,unlockedJades:[],loadoutJades:[]})}});
+  assert.deepEqual(legacy.stock,{smoke:1,compass:1});
+  assert.equal(legacy.hideout.extractedTotal,300);
+  assert.equal(legacy.hideout.safeLv,1);
+  assert.deepEqual(Object.keys(legacy.hideout),['v','extractedTotal','safeLv','armorLv','grappleLv','jadeSlotLv','unlockedJades','loadoutJades']);
+
+  const capped=run(`bank=99999;for(let i=0;i<6;i++){buyTactical('smoke');buyTactical('compass')}return {...tacticalStock}`,{storage:{}});
+  assert.deepEqual(capped,{smoke:4,compass:4});
+});
+
+test('R4: extraction beacon starts on startExtractBeacon and lever pull, rises, expires; ambush appends without moving enemies[11]',()=>{
+  const res=run(`
+    depart();start();
+    const n0=enemies.length;
+    startExtractBeacon({x:10,z:10,kind:'normal',name:'probe'});
+    const started=extractBeacon?{kind:extractBeacon.kind,life:extractBeacon.life,rise:extractBeacon.rise}:null;
+    const noAmbushInTest=enemies.length===n0;
+    sim(1);const riseNow=extractBeacon?.rise;
+    sim(6);const gone=extractBeacon===null;
+
+    depart();start();pullLever();
+    const leverBeacon=extractBeacon?{kind:extractBeacon.kind,life:extractBeacon.life}:null;
+
+    depart();start();
+    const m0=enemies.length,bossBefore=!!enemies[11]?.boss;
+    spawnExtractAmbush({x:LEVER_EXIT.x,z:LEVER_EXIT.z,name:'probeGate'},true);
+    const m1=enemies.length;
+    spawnExtractAmbush({x:LEVER_EXIT.x,z:LEVER_EXIT.z,name:'probeGate'},true);
+    const tail=enemies.slice(-2).map(e=>[e.extractAmbush===true,e.hp]);
+    for(let i=0;i<240;i++){time+=1/120;if(mode==='run')tick(1/120)}
+    const finiteEnemies=enemies.every(e=>Number.isFinite(e.x)&&Number.isFinite(e.z)&&Number.isFinite(e.hp));
+    return {started,noAmbushInTest,riseNow,gone,leverBeacon,m0,m1,m2:enemies.length,bossBefore,bossAfter:!!enemies[11]?.boss,tail,drew:finiteEnemies};
+  `);
+  assert.deepEqual(res.started,{kind:'normal',life:6,rise:0});
+  assert.equal(res.noAmbushInTest,true);
+  assert.equal(res.riseNow,1);
+  assert.equal(res.gone,true);
+  assert.equal(res.leverBeacon.kind,'lever');
+  assert.ok(res.leverBeacon.life>6);
+  assert.equal(res.m1,res.m0+2);
+  assert.equal(res.m2,res.m1);
+  assert.equal(res.bossBefore,true);
+  assert.equal(res.bossAfter,true);
+  assert.deepEqual(res.tail,[[true,82],[true,64]]);
+  assert.equal(res.drew,true);
+});
+
+test('R4: depart rotates weather sunny/dusk/snow and setWeather accepts ids and indices',()=>{
+  const res=run(`
+    const seq=[];for(let i=0;i<6;i++){depart();seq.push(weatherPreset().id)}
+    setWeather('dusk');const dusk=[weatherPreset().id,weatherPreset().name];
+    setWeather(2);const snow=[weatherPreset().id,weatherPreset().particle];
+    setWeather('sunny');const sunny=weatherPreset().id;
+    setWeather(-1);const neg=weatherPreset().id;
+    setWeather(4);const wrap=weatherPreset().id;
+    const stub2d=g=>Object.assign(g,{createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),fillRect(){},strokeRect(){},clearRect(){},putImageData(){},drawImage(){},save(){},restore(){},translate(){},rotate(){},scale(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},rect(){},roundRect(){},quadraticCurveTo(){},bezierCurveTo(){},clip(){},fill(){},stroke(){},fillText(){},strokeText(){},setLineDash(){}});
+    const origCreate=document.createElement;
+    document.createElement=(...a)=>{const el=origCreate(...a);const g=stub2d({});el.getContext=()=>g;return el};
+    stub2d(ctx);stub2d(sky);
+    const mapCtx=stub2d({});$('map').getContext=()=>mapCtx;
+    resize();
+    const draws=[];
+    for(const id of ['sunny','dusk','snow']){setWeather(id);start();let ok=true;try{for(let i=0;i<5;i++){draw()}}catch(err){ok=String(err)}draws.push(ok)}
+    return {seq,dusk,snow,sunny,neg,wrap,draws,ids:WEATHER_PRESETS.map(w=>w.id),names:WEATHER_PRESETS.map(w=>w.name)};
+  `);
+  assert.deepEqual(res.ids,['sunny','dusk','snow']);
+  assert.deepEqual(res.names,['晴岚金光','暮霭残阳','寒鸦微雪']);
+  assert.equal(new Set(res.seq).size,3);
+  for(let i=3;i<6;i++)assert.equal(res.seq[i],res.seq[i-3]);
+  assert.deepEqual(res.dusk,['dusk','暮霭残阳']);
+  assert.deepEqual(res.snow,['snow','snow']);
+  assert.equal(res.sunny,'sunny');
+  assert.equal(res.neg,'snow');
+  assert.equal(res.wrap,'dusk');
+  assert.deepEqual(res.draws,[true,true,true]);
+});
+
+test('R4: WebGL2 buildDynamicFrameData stays finite with dual blades, smoke, compass, beacon and weather; V grows sword vertices',()=>{
+  const res=run(`
+    const check=d=>window.__glTest.checkFinite(d.solidVerts)&&window.__glTest.checkFinite(d.doubleVerts)&&window.__glTest.checkFinite(d.vfxVerts);
+    const frames=[];
+    for(const id of ['sunny','dusk','snow']){
+      depart();start();setWeather(id);equip(3);
+      useSmokeBomb();useCompass();
+      startExtractBeacon({x:p.x+3,z:p.z-3,kind:'normal',name:'gl'});
+      ultTime=0;
+      const idle=window.__glTest.buildDynamicFrameData(false);
+      rage=ULT_MAX;const cast=castUltimate();
+      const active=window.__glTest.buildDynamicFrameData(false);
+      frames.push({id,cast,ult:ultTime>0,idleOk:check(idle),activeOk:check(active),idleSolid:idle.solidCount,activeSolid:active.solidCount,idleVfx:idle.vfxCount,activeVfx:active.vfxCount,weapon});
+    }
+    return frames;
+  `);
+  for(const f of res){
+    assert.equal(f.weapon,3);
+    assert.equal(f.cast,true);
+    assert.equal(f.ult,true);
+    assert.equal(f.idleOk,true,f.id+' idle');
+    assert.equal(f.activeOk,true,f.id+' active');
+    assert.ok(f.idleSolid>0);
+    assert.ok(f.activeSolid>f.idleSolid,f.id+' solid '+f.idleSolid+' -> '+f.activeSolid);
+  }
+});
+
+test('R4: codex (I) metrics show collection counts and best raid value without changing summary contract',()=>{
+  const res=run(`
+    codex.bestHaul=4321;codex.totalExtracted=7;
+    const names=Object.keys(codex.items);
+    renderCodex();
+    const before=$('codexMetrics').children.map(c=>c.children.map(k=>k.textContent));
+    let collectedN=0;for(const rec of Object.values(codex.items||{}))collectedN+=rec&&rec.count||0;
+    return {before,collectedN,summary:$('codexSummary').textContent,best:codex.bestHaul};
+  `);
+  assert.equal(res.before.length,4);
+  assert.deepEqual(res.before[0],['历史单局最高带出','4321 两']);
+  assert.deepEqual(res.before[1],['累计带出总件数','7 件']);
+  assert.deepEqual(res.before[2],['累计收集总次数',res.collectedN+' 次']);
+  assert.match(res.before[3][0],/绝世大红收录/);
+  assert.match(res.summary,/最高单局撤离 4321 两/);
+  assert.match(res.summary,/累计带出 7 件/);
+});

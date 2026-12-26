@@ -1,5 +1,5 @@
 // Cache only this game's self-contained HTML on the single local preview port.
-const name='yunlan-wind-preview-v2';
+const name='yunlan-wind-preview-v3';
 const page=new URL('./',self.location.href).href;
 function suitable(response) {
   return response.status===200 && response.headers.get('X-Yunlan-Preview')==='2';
