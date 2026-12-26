@@ -5093,9 +5093,9 @@ test('PBR pipeline: three-bundle.min.js exists within size bounds and index.html
     'three-bundle.min.js script tag must precede the inline <script>');
 });
 
-test('PBR pipeline: service worker uses yunlan-wind-preview-v8 and precaches three-bundle.min.js plus all 19 models',()=>{
+test('PBR pipeline: service worker uses yunlan-wind-preview-v9 and precaches three-bundle.min.js plus all 19 models',()=>{
   const sw=readFileSync(resolve(__dirname,'../dist/sw.js'),'utf8');
-  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v8['"]/);
+  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v9['"]/);
   assert.ok(sw.includes('three-bundle.min.js'),'sw.js must list three-bundle.min.js');
   for(const model of PBR_MODELS){
     assert.match(sw,new RegExp(`['"]${model}['"]|${model}\\.glb`),`sw.js missing model ${model}`);
@@ -6775,4 +6775,67 @@ test('R8: KeyB dedicated Backpack modal and KeyM Tactical Map modal toggle indep
   assert.deepEqual(res.panelMapAct,['chart',false,false]);
   assert.deepEqual(res.viewClosesBag,['model',false]);
   assert.equal(res.hurtClosesBag,false);
+});
+
+// ================= R9 Regression Tests =================
+const r9fs=require('node:fs');
+const r9path=require('node:path');
+
+test('R9: four VFX luminance textures and four Blender VFX meshes exist and are non-empty',()=>{
+  for(const t of ['ink_slash','lava_crack','wind_noise','parry_seal']){
+    const f=r9path.resolve(__dirname,'../dist/assets/vfx/'+t+'.webp');
+    assert.ok(r9fs.existsSync(f),'missing '+t+'.webp');
+    const b=r9fs.readFileSync(f);
+    assert.ok(b.length>1024,t+'.webp too small');
+    assert.equal(b.slice(0,4).toString('latin1'),'RIFF',t+' not RIFF');
+    assert.equal(b.slice(8,12).toString('latin1'),'WEBP',t+' not WEBP');
+  }
+  for(const m of ['vfx_slash_arc','vfx_heavy_cleave','vfx_spear_helix','vfx_parry_ring']){
+    const f=r9path.resolve(__dirname,'../dist/assets/models/'+m+'.glb');
+    assert.ok(r9fs.existsSync(f),'missing '+m+'.glb');
+    const b=r9fs.readFileSync(f);
+    assert.ok(b.length>1024&&b.length<40*1024,m+'.glb size '+b.length);
+    assert.equal(b.readUInt32LE(0),0x46546c67,m+' not GLB');
+    const cl=b.readUInt32LE(12);
+    const doc=JSON.parse(b.slice(20,20+cl).toString('utf8'));
+    assert.ok(doc.meshes[0].primitives[0].attributes.TEXCOORD_0!==undefined,m+' missing UV0');
+    assert.ok(!doc.images||doc.images.length===0,m+' should not embed textures');
+  }
+});
+
+test('R9: three-bundle.min.js exports EffectComposer, RenderPass, UnrealBloomPass and OutputPass',()=>{
+  const src=r9fs.readFileSync(r9path.resolve(__dirname,'../dist/assets/vendor/three-bundle.min.js'),'utf8');
+  for(const k of ['THREE_EffectComposer','THREE_RenderPass','THREE_UnrealBloomPass','THREE_OutputPass','THREE_GLTFLoader']){
+    assert.ok(src.includes(k),'bundle missing '+k);
+  }
+  const g={};
+  const fn=new Function('window','globalThis','self',src+'\n;return globalThis;');
+  const out=fn(g,g,g);
+  for(const k of ['THREE_EffectComposer','THREE_RenderPass','THREE_UnrealBloomPass','THREE_OutputPass']){
+    assert.equal(typeof out[k],'function',k+' not exported as function');
+  }
+  assert.equal(out.THREE.REVISION,'188');
+});
+
+test('R9: index.html wires VFX textures, VFX glb meshes and UnrealBloomPass with safe fallback',()=>{
+  const html=r9fs.readFileSync(r9path.resolve(__dirname,'../dist/index.html'),'utf8');
+  for(const t of ['ink_slash','lava_crack','wind_noise','parry_seal']) assert.ok(html.includes("'"+t+"'"),'index missing texture '+t);
+  assert.ok(html.includes('./assets/vfx/'),'index missing assets/vfx path');
+  for(const m of ['vfx_slash_arc','vfx_heavy_cleave','vfx_spear_helix','vfx_parry_ring']) assert.ok(html.includes("'"+m+"'"),'index missing mesh '+m);
+  for(const u of ['uSlashTex','uNoiseTex','uCrackTex','uSealTex']) assert.ok(html.includes(u),'index missing uniform '+u);
+  assert.ok(html.includes('THREE_EffectComposer')&&html.includes('THREE_UnrealBloomPass')&&html.includes('THREE_OutputPass'),'index missing bloom wiring');
+  assert.ok(html.includes('Bloom unavailable, direct render'),'index missing bloom fallback');
+  assert.ok(html.includes('getBloomState'),'index missing getBloomState');
+  assert.ok(html.includes('__combatVfxV9'),'index missing __combatVfxV9');
+  assert.ok(html.includes('new T.DataTexture('),'index missing fallback DataTexture');
+  assert.ok(html.includes("$('manual').hidden=location.protocol==='file:';"),'manual invariant');
+  assert.ok(html.includes('let interactiveLoot = typeof document.body?.nodeType === \'number\';'),'interactiveLoot invariant');
+});
+
+test('R9: service worker yunlan-wind-preview-v9 precaches VFX textures and VFX meshes',()=>{
+  const sw=r9fs.readFileSync(r9path.resolve(__dirname,'../dist/sw.js'),'utf8');
+  assert.match(sw,/const\s+name\s*=\s*['"]yunlan-wind-preview-v9['"]/);
+  for(const t of ['ink_slash','lava_crack','wind_noise','parry_seal']) assert.ok(sw.includes("'"+t+"'"),'sw missing '+t);
+  assert.ok(sw.includes('/assets/vfx/'),'sw missing vfx path');
+  for(const m of ['vfx_slash_arc','vfx_heavy_cleave','vfx_spear_helix','vfx_parry_ring']) assert.ok(sw.includes("'"+m+"'"),'sw missing '+m);
 });

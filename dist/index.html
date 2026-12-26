@@ -14930,6 +14930,44 @@ void main(){
         let effects, smoke, combatVfx=null;
         function createCombatVfx(){
           const root=group(scene);root.frustumCulled=false;
+          // ---- R9 studio VFX assets: 4 luminance textures + 4 Blender meshes (procedural fallbacks until loaded) ----
+          const v9={textures:0,meshes:0,texNames:[],meshNames:[]};
+          const whiteTex=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1,T.RGBAFormat);
+          whiteTex.needsUpdate=true;
+          const texU={slash:{value:whiteTex},noise:{value:whiteTex},crack:{value:whiteTex},seal:{value:whiteTex}};
+          const texReady={slash:{value:0},noise:{value:0},crack:{value:0},seal:{value:0}};
+          const geoLoaded={slash:null,heavy:null,spear:null,ring:null};
+          const ribbonPool=[],conePool=[],ringPool=[];
+          if(location.protocol!=='file:'&&typeof T.TextureLoader==='function'){
+            const tl=new T.TextureLoader();
+            const want=[['slash','ink_slash',false],['noise','wind_noise',true],['crack','lava_crack',false],['seal','parry_seal',false]];
+            for(const [key,file,repeat] of want){
+              try{
+                tl.load('./assets/vfx/'+file+'.webp',tex=>{
+                  tex.colorSpace=T.NoColorSpace||'';
+                  tex.wrapS=tex.wrapT=repeat?T.RepeatWrapping:T.ClampToEdgeWrapping;
+                  tex.anisotropy=4;tex.needsUpdate=true;
+                  texU[key].value=tex;texReady[key].value=1;v9.textures++;v9.texNames.push(file);
+                },undefined,()=>{});
+              }catch(err){}
+            }
+          }
+          if(location.protocol!=='file:'&&window.THREE_GLTFLoader){
+            const ml=new window.THREE_GLTFLoader();
+            const pick=gltf=>{let g=null;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(!g&&o.isMesh&&o.geometry){g=o.geometry.clone();g.applyMatrix4(o.matrixWorld)}});if(g){g.computeBoundingSphere();g.computeBoundingBox()}return g};
+            const swap=(pool,geo,extra)=>{for(const it of pool){it.mesh.geometry=geo;if(extra)extra(it)}};
+            const wantM=[['slash','vfx_slash_arc'],['heavy','vfx_heavy_cleave'],['spear','vfx_spear_helix'],['ring','vfx_parry_ring']];
+            for(const [key,file] of wantM){
+              ml.loadAsync('./assets/models/'+file+'.glb').then(gltf=>{
+                const g=pick(gltf);if(!g)return;
+                geoLoaded[key]=g;v9.meshes++;v9.meshNames.push(file);
+                if(key==='slash')swap(ribbonPool.filter(it=>it.kind!=='heavy'&&!it.active),g);
+                if(key==='heavy')swap(ribbonPool.filter(it=>it.kind==='heavy'&&!it.active),g);
+                if(key==='spear')swap(conePool.filter(it=>!it.active),g,it=>{it.glb=true});
+                if(key==='ring')swap(ringPool,g);
+              }).catch(()=>{});
+            }
+          }
           const dummyV=new T.Object3D(), sparkQ=new T.Quaternion(), sparkM=new T.Matrix4(), sparkC=new T.Color();
           const hexCol=h=>{const c=new T.Color(h);return c};
           const vfxOpts={transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,glslVersion:T.GLSL3};
@@ -14951,76 +14989,120 @@ void main(){
             g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
             g.setIndex(idx);return g;
           }
-          const ribbonFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+          const ribbonFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime,uStyle; uniform vec3 uColCore,uColMid,uColEdge; uniform sampler2D uSlashTex,uNoiseTex,uCrackTex; uniform float uSlashReady,uNoiseReady,uCrackReady; out vec4 fragColor;
             ${noise}
             void main(){
               float u=vUv.x,v=vUv.y,head=clamp(uProgress,0.,1.);
-              float wipe=smoothstep(head-.2,head,u)*(1.-smoothstep(head,head+.1,u));
-              float trail=smoothstep(0.,.18,u)*(1.-smoothstep(max(0.,head-.62),max(.02,head-.06),u));
-              float vis=max(wipe,trail*(1.-head*.28));
-              vis*=smoothstep(0.,.14,u)*(1.-smoothstep(.78,1.,u));
-              float n=fbm(vec2(u*6.-head*3.5,v*4.+uTime*.35));
-              vis*=mix(.42,1.18,n);
-              float core=smoothstep(.58,.72,v)*(1.-smoothstep(.9,1.,v));
-              float lead=smoothstep(head-.14,head,u);
-              vec3 col=mix(uColEdge,uColMid,smoothstep(.12,.58,v));
-              col=mix(col,uColCore,core*(.5+.5*lead)+lead*.18);
-              float a=vis*(.32+.7*core+.28*lead);
-              if(a<.02)discard; fragColor=vec4(col,a);
+              float ends=smoothstep(0.,.07,u)*(1.-smoothstep(.93,1.,u));
+              float sweep=1.-smoothstep(head,min(1.001,head+.16),u);
+              float tailFade=smoothstep(head-.95,head-.45,u);
+              float life=1.-smoothstep(.62,1.,head);
+              float inkP=texture(uSlashTex,vec2(u,v)).r;
+              float ink=mix(smoothstep(.42,.78,v)*(1.-smoothstep(.9,1.,v))*.9+.1,inkP,uSlashReady);
+              float nzP=texture(uNoiseTex,vec2(u*1.6-head*.45-uTime*.12,v*.9)).r;
+              float nz=mix(fbm(vec2(u*6.-head*3.5,v*4.+uTime*.35)),nzP,uNoiseReady);
+              float diss=smoothstep(head-.62,head-.18,nz*.75+(1.-u)*.25);
+              float heavy=step(1.5,uStyle);
+              float crackP=texture(uCrackTex,vec2(u,v)).r;
+              float veins=mix(smoothstep(.45,.8,fbm(vec2(u*9.,v*5.))),crackP,uCrackReady);
+              float body=mix(ink,max(ink*.85,veins*.55*smoothstep(.05,.5,v)),heavy*.6);
+              float shape=ends*sweep*tailFade*life*diss;
+              float a=shape*clamp(body*1.25+.04*smoothstep(.0,.3,v),0.,1.);
+              float core=smoothstep(.55,.95,ink);
+              float rim=smoothstep(.015,.09,ink)*(1.-smoothstep(.10,.30,ink));
+              vec3 col=mix(uColEdge,uColMid,smoothstep(.05,.5,ink));
+              col=mix(col,uColCore,core);
+              col*=mix(1.05,1.55,core);
+              col=mix(col,uColEdge*.22,rim*.85*(1.-heavy*.5));
+              col=mix(col,mix(vec3(.95,.16,.02),vec3(1.0,.46,.04),smoothstep(.05,.7,ink))*mix(.9,1.15,veins),heavy); col=mix(col,vec3(1.0,.62,.12),heavy*core*.35);
+              if(a<.012)discard; fragColor=vec4(col,a);
             }`;
           const ribbonGeoShared=ribbonGeo(PI);
           function makeRibbon(){
-            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x0369a1)}},vertexShader:vsBasic,fragmentShader:ribbonFS});
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uStyle:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x0369a1)},uSlashTex:texU.slash,uNoiseTex:texU.noise,uCrackTex:texU.crack,uSlashReady:texReady.slash,uNoiseReady:texReady.noise,uCrackReady:texReady.crack},vertexShader:vsBasic,fragmentShader:ribbonFS});
+            mat.blending=T.NormalBlending; mat.premultipliedAlpha=false;
             const m=mesh(root,ribbonGeoShared,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=14;m.castShadow=m.receiveShadow=false;
-            return {mesh:m,mat,life:0,max:0.28,active:false};
+            return {mesh:m,mat,life:0,max:0.28,active:false,kind:'slash'};
           }
-          const ribbons=Array.from({length:16},makeRibbon);
-          const coneFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+          const ribbons=Array.from({length:16},makeRibbon);ribbonPool.push(...ribbons);
+          const coneFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; uniform sampler2D uNoiseTex; uniform float uNoiseReady; out vec4 fragColor;
             ${noise}
             void main(){
               float u=vUv.x,v=vUv.y,head=clamp(uProgress,0.,1.);
+              vec2 wuv=vec2(u*1.3-head*.6-uTime*.35,v*2.+uTime*.08);
+              float wP=texture(uNoiseTex,wuv).r;
+              float w=mix(fbm(vec2(v*8.-uTime*3.2,u*5.)),wP,uNoiseReady);
               float spiral=sin((v*18.+u*10.-uTime*14.)*1.7);
-              float n=fbm(vec2(v*8.-uTime*3.2,u*5.));
-              float vis=smoothstep(0.,.12,head)* (1.-smoothstep(.72,1.,head));
-              vis*=smoothstep(0.,.08,v)*(1.-smoothstep(.72,1.,v))*(.55+.45*n+.18*spiral);
-              vec3 col=mix(uColEdge,uColMid,v); col=mix(col,uColCore,.35+.4*n);
-              float a=vis*.85; if(a<.02)discard; fragColor=vec4(col,a);
+              float vis=smoothstep(0.,.1,head)*(1.-smoothstep(.7,1.,head));
+              vis*=smoothstep(0.,.06,u)*(1.-smoothstep(.9,1.,u));
+              float streak=smoothstep(.25,.85,w);
+              vis*=.35+.75*streak+.12*spiral;
+              float core=smoothstep(.62,.95,w)*(1.-smoothstep(.75,1.,u)*.4);
+              vec3 col=mix(uColEdge,uColMid,clamp(.3+streak,0.,1.)); col=mix(col,uColCore,core);
+              col*=mix(1.2,2.8,core);
+              float a=clamp(vis,0.,1.)*.9; if(a<.015)discard; fragColor=vec4(col,a);
             }`;
           const coneGeo=new T.CylinderGeometry(.08,.62,2.4,18,1,true);
           const cones=Array.from({length:6},()=>{
-            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xfef08a)},uColMid:{value:hexCol(0x22d3ee)},uColEdge:{value:hexCol(0x0e7490)}},vertexShader:vsBasic,fragmentShader:coneFS});
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xfef08a)},uColMid:{value:hexCol(0x22d3ee)},uColEdge:{value:hexCol(0x0e7490)},uNoiseTex:texU.noise,uNoiseReady:texReady.noise},vertexShader:vsBasic,fragmentShader:coneFS});
             const m=mesh(root,coneGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=13;m.castShadow=m.receiveShadow=false;
-            return {mesh:m,mat,life:0,max:.32,active:false};
+            return {mesh:m,mat,life:0,max:.32,active:false,glb:false};
           });
-          const ringFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+          conePool.push(...cones);
+          const ringFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; uniform sampler2D uSealTex,uNoiseTex; uniform float uSealReady,uNoiseReady; out vec4 fragColor;
             void main(){
-              float r=abs(vUv.y-.5)*2., rim=smoothstep(.55,.82,r)*(1.-smoothstep(.9,1.,r));
-              float fade=1.-clamp(uProgress,0.,1.);
-              vec3 col=mix(uColEdge,uColMid,rim); col=mix(col,uColCore,rim*rim);
-              float a=rim*fade*.9; if(a<.02)discard; fragColor=vec4(col,a);
+              float pr=clamp(uProgress,0.,1.);
+              float fade=1.-pr;
+              vec2 q=vUv-.5;
+              float cs=cos(uTime*.7),sn=sin(uTime*.7);
+              vec2 qr=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs);
+              float sealP=texture(uSealTex,qr+.5).r;
+              float rad=length(q)*2.;
+              float proc=smoothstep(.5,.72,rad)*(1.-smoothstep(.86,1.,rad));
+              float seal=mix(proc,sealP,uSealReady);
+              float flow=mix(1.,.7+.6*texture(uNoiseTex,vec2(rad*.8-pr*.3,atan(q.y,q.x+1e-5)*.159+.5)).r,uNoiseReady);
+              float core=smoothstep(.6,.98,seal);
+              vec3 col=mix(uColEdge,uColMid,smoothstep(.05,.5,seal)); col=mix(col,uColCore,core);
+              col*=mix(1.15,1.9,core);
+              float a=clamp(seal*flow,0.,1.)*fade*1.05; if(a<.012)discard; fragColor=vec4(col,a);
             }`;
-          const ringGeo=new T.TorusGeometry(1,.045,8,36);
+          const ringGeo=(()=>{
+            const seg=72,prof=[.62,.78,.92,1.04,1.14,1.22],pos=[],uv=[],idx=[];
+            for(let j=0;j<prof.length;j++)for(let i=0;i<=seg;i++){
+              const a=i/seg*TAU,r=prof[j];
+              pos.push(cos(a)*r,sin(a)*r,j===prof.length-1?-.03:j===2?.1:0);
+              uv.push(cos(a)*r/2.44+.5,sin(a)*r/2.44+.5);
+            }
+            for(let j=0;j<prof.length-1;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;idx.push(a,a+1,b,a+1,b+1,b)}
+            const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+          })();
           function makeRing(order){
-            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x1d4ed8)}},vertexShader:vsBasic,fragmentShader:ringFS});
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x1d4ed8)},uSealTex:texU.seal,uNoiseTex:texU.noise,uSealReady:texReady.seal,uNoiseReady:texReady.noise},vertexShader:vsBasic,fragmentShader:ringFS});
             const m=mesh(root,ringGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=order||13;m.castShadow=m.receiveShadow=false;
-            return {mesh:m,mat,life:0,max:.42,active:false,grow:1};
+            const it={mesh:m,mat,life:0,max:.42,active:false,grow:1};ringPool.push(it);return it;
           }
           const rings=Array.from({length:12},()=>makeRing(13));
-          const crackFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
+          const crackFS=`precision highp float; in vec2 vUv; uniform float uProgress,uTime; uniform vec3 uColCore,uColMid,uColEdge; uniform sampler2D uCrackTex,uNoiseTex; uniform float uCrackReady,uNoiseReady; out vec4 fragColor;
             ${noise}
             void main(){
               vec2 p=vUv*2.-1.; float r=length(p), ang=r<1e-4?0.:atan(p.y,p.x);
               float jag=fbm(vec2(ang*3.2,r*7.-uTime*1.4));
               float fiss=(1.-smoothstep(.02,.18,abs(sin(ang*7.+jag*4.))*r))*(1.-smoothstep(.12,1.05,r));
-              float rim=(1.-smoothstep(.0,.08,abs(r-(.18+uProgress*.82))))*(1.-uProgress);
-              float fade=1.-clamp(uProgress,0.,1.);
-              vec3 col=mix(uColEdge,uColMid,fiss); col=mix(col,uColCore,rim);
-              float a=(fiss*.85+rim)*fade; if(a<.02||r>1.05)discard; fragColor=vec4(col,a);
+              float texP=texture(uCrackTex,vUv).r;
+              fiss=mix(fiss,texP,uCrackReady);
+              float grow=1.-smoothstep(uProgress*1.25-.12,uProgress*1.25+.08,r*.9);
+              float pulse=.82+.18*texture(uNoiseTex,vec2(vUv.x*1.5+uTime*.05,vUv.y*1.5)).r*uNoiseReady+.18*(1.-uNoiseReady);
+              float rim=(1.-smoothstep(.0,.07,abs(r-(.16+uProgress*.8))))*(1.-uProgress);
+              float fade=1.-smoothstep(.55,1.,clamp(uProgress,0.,1.));
+              float hot=smoothstep(.45,1.,fiss);
+              vec3 col=mix(uColEdge,uColMid,smoothstep(.05,.55,fiss)); col=mix(col,uColCore,max(hot,rim));
+              col=mix(uColEdge*1.2,uColMid*1.45,smoothstep(.04,.5,fiss)); col=mix(col,vec3(1.0,.72,.28)*1.8,hot*.7);
+              float a=clamp((smoothstep(.03,.35,fiss)*1.15*grow*pulse+rim*.9),0.,1.)*fade; if(a<.012||r>1.02)discard; fragColor=vec4(col,min(1.,a*1.15));
             }`;
           const crackGeo=new T.PlaneGeometry(2,2).rotateX(-PI/2);
           const cracks=Array.from({length:6},()=>{
-            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xfff7ed)},uColMid:{value:hexCol(0xf59e0b)},uColEdge:{value:hexCol(0xb91c1c)}},vertexShader:vsBasic,fragmentShader:crackFS});
-            const m=mesh(root,crackGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=12;m.castShadow=m.receiveShadow=false;
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:0},uTime:{value:0},uColCore:{value:hexCol(0xfff7ed)},uColMid:{value:hexCol(0xf59e0b)},uColEdge:{value:hexCol(0xb91c1c)},uCrackTex:texU.crack,uNoiseTex:texU.noise,uCrackReady:texReady.crack,uNoiseReady:texReady.noise},vertexShader:vsBasic,fragmentShader:crackFS});
+            mat.blending=T.NormalBlending; const m=mesh(root,crackGeo,mat);m.visible=false;m.frustumCulled=false;m.renderOrder=12;m.castShadow=m.receiveShadow=false;
             return {mesh:m,mat,life:0,max:.70,active:false,radius:2.4};
           });
           const sphFS=`precision highp float; in vec2 vUv; in vec3 vN; in vec3 vV; uniform float uProgress; uniform vec3 uColCore,uColMid,uColEdge; out vec4 fragColor;
@@ -15029,7 +15111,7 @@ void main(){
               float fres=pow(max(0.,1.-abs(dot(n,v))),2.15);
               float fade=1.-clamp(uProgress,0.,1.);
               vec3 col=mix(uColEdge,uColMid,fres); col=mix(col,uColCore,fres*fres);
-              float a=fres*fade*.95; if(a<.02)discard; fragColor=vec4(col,a);
+              col=mix(uColMid,col,fres); col*=1.35; float a=fres*fade*.38; if(a<.02)discard; fragColor=vec4(col,a);
             }`;
           const sphGeo=new T.SphereGeometry(1,24,16);
           const spheres=Array.from({length:4},()=>{
@@ -15072,19 +15154,23 @@ void main(){
           root.add(sparks);
           const focus=group(root);focus.visible=false;
           function makeFocusRing(){
-            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:.15},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x1d4ed8)}},vertexShader:vsBasic,fragmentShader:ringFS});
+            const mat=new T.ShaderMaterial({...vfxOpts,uniforms:{uProgress:{value:.15},uTime:{value:0},uColCore:{value:hexCol(0xe0ffff)},uColMid:{value:hexCol(0x38bdf8)},uColEdge:{value:hexCol(0x1d4ed8)},uSealTex:texU.seal,uNoiseTex:texU.noise,uSealReady:texReady.seal,uNoiseReady:texReady.noise},vertexShader:vsBasic,fragmentShader:ringFS});
             const m=mesh(focus,ringGeo,mat);m.visible=true;m.frustumCulled=false;m.renderOrder=14;m.castShadow=m.receiveShadow=false;
-            return {mesh:m,mat};
+            const it={mesh:m,mat};ringPool.push(it);return it;
           }
           const focusRings=[makeFocusRing(),makeFocusRing()];
           const shellMat=new T.ShaderMaterial({...vfxOpts,uniforms:{uTime:{value:0},uTier:{value:1}},vertexShader:vsN,fragmentShader:`precision highp float; in vec3 vN; in vec3 vV; uniform float uTime,uTier; out vec4 fragColor;
-            void main(){vec3 n=vN/max(length(vN),1e-5),v=vV/max(length(vV),1e-5); float fres=pow(max(0.,1.-abs(dot(n,v))),1.8); float spin=.5+.5*sin(uTime*(6.+uTier*3.)+vN.y*8.); vec3 col=mix(vec3(.11,.31,.85),vec3(.22,.74,.97),spin); col=mix(col,vec3(.88,1.,1.),fres); float a=fres*(.28+.12*uTier); if(a<.02)discard; fragColor=vec4(col,a);}`});
+            void main(){vec3 n=vN/max(length(vN),1e-5),v=vV/max(length(vV),1e-5); float fres=pow(max(0.,1.-abs(dot(n,v))),1.8); float spin=.5+.5*sin(uTime*(6.+uTier*3.)+vN.y*8.); vec3 col=mix(vec3(.11,.31,.85),vec3(.22,.74,.97),spin); col=mix(col,vec3(.88,1.,1.),fres); float a=fres*(.16+.06*uTier); if(a<.02)discard; fragColor=vec4(col,a);}`});
           const shell=mesh(focus,new T.SphereGeometry(.72,18,12),shellMat);shell.frustumCulled=false;shell.renderOrder=13;shell.castShadow=shell.receiveShadow=false;
           function take(pool){let best=pool[0];for(const it of pool){if(!it.active)return it;if(it.life<best.life)best=it}return best}
           function paint(mat,core,mid,edge){mat.uniforms.uColCore.value.setHex(core);mat.uniforms.uColMid.value.setHex(mid);if(mat.uniforms.uColEdge)mat.uniforms.uColEdge.value.setHex(edge)}
-          function spawnRibbon(x,y,z,dir,scale,tilt,roll,core,mid,edge,life){
+          function spawnRibbon(x,y,z,dir,scale,tilt,roll,core,mid,edge,life,heavy){
             const it=take(ribbons);it.active=true;it.life=it.max=life||.28;
-            it.mesh.visible=true;it.mesh.position.set(x,y+1.12,z);it.mesh.rotation.set(tilt||0,dir,roll||0);it.mesh.scale.setScalar(scale||1.8);
+            it.kind=heavy?'heavy':'slash';
+            const g=heavy?(geoLoaded.heavy||ribbonGeoShared):(geoLoaded.slash||ribbonGeoShared);
+            if(it.mesh.geometry!==g)it.mesh.geometry=g;
+            it.mat.uniforms.uStyle.value=heavy?2:1;
+            it.mesh.visible=true;it.mesh.position.set(x,y+1.12,z);it.mesh.rotation.set((tilt||0)-(heavy?.62:.78),dir,roll||0);it.mesh.scale.setScalar(scale||1.8);
             paint(it.mat,core,mid,edge);it.mat.uniforms.uProgress.value=0;return it;
           }
           function spawnRing(x,y,z,rx,ry,rz,scale,core,mid,edge,life,grow){
@@ -15100,7 +15186,7 @@ void main(){
           function spawnCrack(x,y,z,radius,color){
             const it=take(cracks);it.active=true;it.life=it.max=.70;it.radius=radius||2.4;
             const pal=color==='jade'?[0xeaffff,0x34d399,0x065f46]:color==='cyan'?[0xe0ffff,0x22d3ee,0x0e7490]:[0xfff7ed,0xf59e0b,0xb91c1c];
-            it.mesh.visible=true;it.mesh.position.set(x,(y||0)+.06,z);it.mesh.scale.setScalar(it.radius);
+            it.mesh.visible=true;it.mesh.position.set(x,(y||0)+.09,z);it.mat.depthWrite=false;it.mesh.scale.setScalar(it.radius);
             paint(it.mat,pal[0],pal[1],pal[2]);
           }
           function burstSparks(x,y,z,n,hex,spd,up){
@@ -15131,14 +15217,15 @@ void main(){
             }else if(w===1){
               const cone=take(cones);cone.active=true;cone.life=cone.max=life;
               cone.mesh.visible=true;cone.mesh.position.set(x+sin(dir)*1.15,y+1.18,z+cos(dir)*1.15);
-              cone.mesh.rotation.set(PI/2,dir,0);cone.mesh.scale.set(1,1.15,1);
+              if(geoLoaded.spear&&cone.mesh.geometry!==geoLoaded.spear){cone.mesh.geometry=geoLoaded.spear;cone.glb=true}
+              cone.mesh.rotation.set(cone.glb?0:PI/2,dir,0);cone.mesh.scale.set(1,1.15,1);
               paint(cone.mat,gold?0xfff4c2:0xfef08a,0x22d3ee,0x0e7490);
               for(let i=0;i<3;i++)spawnRing(x+sin(dir)*(.7+i*.55),y+1.15,z+cos(dir)*(.7+i*.55),PI/2,dir,0,.45+i*.12,0xfef08a,0x22d3ee,0x0e7490,.38,1.55);
               const thrust=['thrust','rush','returnThrust','vault'].includes(evt.motion);
               if(!thrust)spawnRibbon(x,y,z,dir,1.55,.12,0,0xfef08a,0x22d3ee,0x0e7490,life*.85);
             }else if(w===2){
-              spawnRibbon(x,y,z,dir,gold?3.25:2.85, -.08, .12,0xfff7ed,0xf59e0b,0xb91c1c,life+.06);
-              spawnRibbon(x,y-.15,z,dir,2.55,.85,0,0xfff7ed,0xf59e0b,0x7f1d1d,life);
+              spawnRibbon(x,y,z,dir,gold?3.25:2.85, -.08, .12,0xfff7ed,0xf59e0b,0xb91c1c,life+.06,true);
+              spawnRibbon(x,y-.15,z,dir,2.55,.85,0,0xfff7ed,0xf59e0b,0x7f1d1d,life,true);
               burstSparks(x+sin(dir)*1.1,y+.4,z+cos(dir)*1.1,16,0xf59e0b,3.1,2.2);
             }else{
               spawnRibbon(x,y,z,dir,1.72,.42,.55,0xf5d0fe,0xa855f7,0x4c1d95,life);
@@ -15154,20 +15241,22 @@ void main(){
               spawnRing(evt.x,(evt.y||0)+.08,evt.z,-PI/2,0,0,.5,0xfff7ed,evt.color==='jade'?0x34d399:evt.color==='cyan'?0x22d3ee:0xf59e0b,0xb91c1c,.55,2.4);
               burstSparks(evt.x,(evt.y||0)+.2,evt.z,22,evt.color==='jade'?0x34d399:evt.color==='cyan'?0x22d3ee:0xf59e0b,3.6,3.4);
             }else if(evt.kind==='focusBurst'){
-              spawnSphere(evt.x,(evt.y||0)+1.15,evt.z,0xe0ffff,0x38bdf8,0x1d4ed8,.35,evt.tier>1?2.6:1.9,.38);
-              spawnRing(evt.x,(evt.y||0)+1.05,evt.z,-PI/2,0,0,.55,0xe0ffff,0x38bdf8,0x1d4ed8,.4,2.1);
+              spawnSphere(evt.x,(evt.y||0)+1.15,evt.z,0x9bdcff,0x2f8dff,0x1d4ed8,.3,evt.tier>1?1.7:1.4,.38);
+              spawnRing(evt.x,(evt.y||0)+.12,evt.z,-PI/2,0,0,1.05,0xe0ffff,0x38bdf8,0x1d4ed8,.46,1.6);
+              spawnRing(evt.x,(evt.y||0)+1.05,evt.z,0,evt.dir||0,0,.95,0xe0ffff,0x38bdf8,0x1d4ed8,.42,1.2);
               burstSparks(evt.x,(evt.y||0)+.8,evt.z,16,0x7dd3fc,2.8,3.2);
             }else if(evt.kind==='parryFlash'){
               spawnRibbon(evt.x,(evt.y||0)+.12,evt.z+0,evt.dir||0,1.15,.15,.78,0xfda4af,0xff2e4c,0x881337,.32);
               spawnRibbon(evt.x,(evt.y||0)+.12,evt.z,evt.dir||0,1.15,-.15,-.78,0xfda4af,0xff2e4c,0x881337,.32);
+              spawnRing(evt.x,(evt.y||0)+1.1,evt.z,0,evt.dir||0,0,1.05,0xffd0d6,0xff2e4c,0x881337,.4,1.1);
             }else if(evt.kind==='counterBurst'){
-              spawnSphere(evt.x,evt.y||1.25,evt.z,0xfff4c2,0xff6b4a,0x881337,.4,4.2,.5);
-              spawnRing(evt.x,(evt.y||1.25)-.1,evt.z,-.4,evt.dir||0,.2,.7,0xfff4c2,0xff6b4a,0x881337,.48,2.6);
+              spawnSphere(evt.x,evt.y||1.25,evt.z,0xffd0a0,0xff4a3a,0x881337,.35,2.4,.5);
+              spawnRing(evt.x,(evt.y||1.25)-.1,evt.z,0,evt.dir||0,0,1.25,0xfff4c2,0xff6b4a,0x881337,.5,1.4);
               spawnRibbon(evt.x,(evt.y||1.25)-1.12,evt.z,evt.dir||0,1.35,.1,.8,0xfff4c2,0xff6b4a,0x881337,.34);
               spawnRibbon(evt.x,(evt.y||1.25)-1.12,evt.z,evt.dir||0,1.35,-.1,-.8,0xfff4c2,0xff2e4c,0x881337,.34);
               burstSparks(evt.x,evt.y||1.25,evt.z,28,0xffe08a,5.2,2.4);
             }else if(evt.kind==='parryBurst'){
-              spawnRing(evt.x,evt.y||1.25,evt.z,0,evt.dir||0,0,.4,0xffffff,0x88ffff,0x0e7490,.32,2.2);
+              spawnRing(evt.x,evt.y||1.25,evt.z,0,evt.dir||0,0,.9,0xffffff,0x88ffff,0x0e7490,.36,1.4);
               spawnHitSlash(evt.x,evt.y||1.25,evt.z,evt.dir||0,true,true);
               burstSparks(evt.x,evt.y||1.25,evt.z,16,0xe0ffff,4.4,1.8);
             }else if(evt.kind==='hit'){
@@ -15246,11 +15335,32 @@ void main(){
               if(sparks.instanceColor)sparks.instanceColor.needsUpdate=true;
               api._sparks=live;
             },
+            assets(){return {textures:v9.textures,meshes:v9.meshes,texNames:v9.texNames.slice(),meshNames:v9.meshNames.slice()}},
             counts(){return {ribbons:api._ribbons||0,cones:api._cones||0,rings:api._rings||0,cracks:api._cracks||0,spheres:api._spheres||0,sparks:api._sparks||0,hitSlash:api._hits||0}},
             resetCursor(){lastVfxId=0},
             hide(){root.visible=false}
           };
           return api;
+        }
+        let composer=null,bloomPass=null,bloomEnabled=false,bloomError=null;
+        const bloomCfg={strength:.6,radius:.5,threshold:2.4};
+        function setupBloom(){
+          composer=null;bloomPass=null;bloomEnabled=false;
+          try{
+            if(!window.THREE_EffectComposer||!window.THREE_RenderPass||!window.THREE_UnrealBloomPass||!window.THREE_OutputPass)throw Error('postprocessing unavailable');
+            const c=new window.THREE_EffectComposer(renderer);
+            c.addPass(new window.THREE_RenderPass(scene,camera));
+            const bp=new window.THREE_UnrealBloomPass(new T.Vector2(Math.max(1,glCanvasEl.width||1),Math.max(1,glCanvasEl.height||1)),bloomCfg.strength,bloomCfg.radius,bloomCfg.threshold);
+            c.addPass(bp);
+            c.addPass(new window.THREE_OutputPass());
+            c.setPixelRatio(1);
+            c.setSize(Math.max(1,glCanvasEl.width||1),Math.max(1,glCanvasEl.height||1));
+            composer=c;bloomPass=bp;bloomEnabled=true;bloomError=null;
+          }catch(err){composer=null;bloomPass=null;bloomEnabled=false;bloomError=String(err&&err.message||err);console.warn('Bloom unavailable, direct render',err)}
+        }
+        function bloomState(){
+          return {enabled:!!bloomEnabled,strength:bloomPass?bloomPass.strength:bloomCfg.strength,radius:bloomPass?bloomPass.radius:bloomCfg.radius,threshold:bloomPass?bloomPass.threshold:bloomCfg.threshold,error:bloomError,
+            textures:combatVfx&&combatVfx.assets?combatVfx.assets().textures:0,meshes:combatVfx&&combatVfx.assets?combatVfx.assets().meshes:0};
         }
         this.init=()=>{
           renderer=new T.WebGLRenderer({canvas:glCanvasEl,antialias:true,alpha:false,
@@ -15262,6 +15372,7 @@ void main(){
           renderer.shadowMap.enabled=true;
           renderer.shadowMap.type=T.PCFShadowMap;
           renderer.info.autoReset=false;
+          setupBloom();
           const pmrem=new T.PMREMGenerator(renderer), room=new window.THREE_RoomEnvironment();
           scene.environment=pmrem.fromScene(room,.04).texture;
           scene.environmentIntensity=.65;
@@ -15299,11 +15410,20 @@ void main(){
               return [(1+v.x)*W/2,(1-v.y)*H/2];
             },
             getCombatVfxCounts:()=>combatVfx?combatVfx.counts():{ribbons:0,cones:0,rings:0,cracks:0,spheres:0,sparks:0,hitSlash:0},
-            emitVfx:evt=>{if(typeof pushVfx==='function')pushVfx(evt)}
+            emitVfx:evt=>{if(typeof pushVfx==='function')pushVfx(evt)},
+            getBloomState:bloomState,
+            getVfxAssets:()=>combatVfx&&combatVfx.assets?combatVfx.assets():{textures:0,meshes:0}
+          };
+          window.__combatVfxV9={
+            get texturesLoaded(){return bloomState().textures},
+            get meshesLoaded(){return bloomState().meshes},
+            get bloomEnabled(){return !!bloomEnabled},
+            state:bloomState
           };
         };
         this.resize=(gw,gh)=>{
           renderer.setSize(gw,gh,false);
+          if(composer){try{composer.setSize(Math.max(1,gw||1),Math.max(1,gh||1))}catch(err){bloomEnabled=false;bloomError=String(err&&err.message||err)}}
           camera.fov=2*Math.atan(H/(2*F))*180/PI;
           camera.aspect=W/H;
           camera.updateProjectionMatrix();
@@ -15337,7 +15457,9 @@ void main(){
           smoke(glAlphaBuf,model?0:glAlphaN);
           visibleStatic=0;
           renderer.info.reset();
-          renderer.render(scene,camera);
+          if(bloomEnabled&&composer&&glCanvasEl.width>0&&glCanvasEl.height>0){
+            try{composer.render()}catch(err){bloomEnabled=false;bloomError=String(err&&err.message||err);console.warn('Bloom frame failed, direct render',err);renderer.render(scene,camera)}
+          }else renderer.render(scene,camera);
           const info=renderer.info.render;
           stats.draws=info.calls;
           stats.tris=info.triangles;
@@ -15351,7 +15473,11 @@ void main(){
           window.__combatVfxActive=false;
           combatVfx?.hide?.();
           combatVfx=null;
+          bloomEnabled=false;
+          try{composer?.dispose?.()}catch(err){}
+          composer=null;bloomPass=null;
           delete window.__threeDebug;
+          delete window.__combatVfxV9;
           if(renderer){
             renderer.resetState();
             renderer.dispose();
