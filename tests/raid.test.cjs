@@ -3911,3 +3911,762 @@ test('R2: WebGL2 buildDynamicFrameData stays finite and non-empty with active ai
   assert.ok(res.postKill.solidCount>0);
   assert.ok(res.postKill.vfxCount>0);
 });
+
+test('R3: enemy postureCap, addPosture, breakPosture, 1.25x vulnerability, fixed counter/finisher damage, expiry reset, and regen decay',()=>{
+  const res=run(`
+    start();forge=0;
+    const sword=actor(p.x,p.z-2,0,94);
+    const archer=actor(p.x,p.z-2,1,67);
+    const heavy=actor(p.x,p.z-2,2,200);
+    const convoyLead=actor(p.x,p.z-2,2,240);convoyLead.convoyLead=true;
+    const boss=actor(p.x,p.z-2,2,290);boss.boss=true;
+    const caps=[postureCap(sword),postureCap(archer),postureCap(heavy),postureCap(convoyLead),postureCap(boss),postureCap(null)];
+
+    // Posture accumulates, holds during postureRegen, and decays slowly after regen expires.
+    heavy.home={x:heavy.x,z:heavy.z};heavy.cool=99;
+    enemies=[heavy];
+    const addMid=addPosture(heavy,60);
+    const afterAdd=[heavy.posture,heavy.postureRegen,heavy.postureBreak];
+    sim(1.2);
+    const duringRegen=heavy.posture;
+    sim(1.4); // crosses 2.4s regen delay -> ~0.2s of decay at cap*0.16/s
+    const afterDecay=heavy.posture;
+    const decayed=afterDecay<duringRegen&&afterDecay>0;
+
+    // Reaching cap triggers breakPosture: postureBreak>0, exec>0, finishable() finds it.
+    heavy.wind=0.5;heavy.focus=true;heavy.evade=0.2;
+    const broke=addPosture(heavy,120);
+    const breakState={
+      broke,
+      posture:heavy.posture,
+      postureBreak:heavy.postureBreak,
+      exec:heavy.exec,
+      stun:heavy.stun,
+      wind:heavy.wind,
+      focus:heavy.focus,
+      evade:heavy.evade,
+      foundFinishable:finishable()===heavy,
+      reBreakBlocked:breakPosture(heavy)
+    };
+
+    // Normal damage gets +25% vulnerability while postureBreak>0.
+    const hp0=heavy.hp;
+    damage(heavy,20);
+    const normalBreakDmg=hp0-heavy.hp;
+
+    // triggerCounter and finisherStrike keep fixed damage (no +25% posture vulnerability).
+    const hp1=heavy.hp;
+    triggerCounter(heavy);
+    const counterBreakDmg=hp1-heavy.hp;
+
+    // Restore postureBreak to verify finisherStrike(noVuln=true) ignores +25%.
+    heavy.postureBreak=2.5;
+    const hp2=heavy.hp;
+    finisherStrike({target:heavy,art:finisherArts[0]},0);
+    const finisherBreakDmg=hp2-heavy.hp;
+
+    // When postureBreak timer expires, e.posture resets to 0.
+    heavy.hp=200;heavy.posture=120;heavy.postureBreak=0.3;heavy.stun=0.3;heavy.cool=99;
+    sim(0.45);
+    const afterExpiry=[heavy.postureBreak,heavy.posture];
+
+    // Boss breakPosture uses 2.4s hold and executeFinisher clears postureBreak & posture.
+    boss.home={x:boss.x,z:boss.z};boss.cool=99;boss.special=99;
+    enemies=[boss];
+    const bossBroke=addPosture(boss,180);
+    const bossHold=boss.postureBreak;
+    executeFinisher(boss);
+    const afterExecStart=[boss.postureBreak,boss.posture,boss.exec];
+
+    return {caps,addMid,afterAdd,duringRegen,afterDecay,decayed,breakState,normalBreakDmg,counterBreakDmg,finisherBreakDmg,afterExpiry,bossBroke,bossHold,afterExecStart};
+  `);
+  assert.deepEqual(res.caps,[80,60,120,140,180,80]);
+  assert.equal(res.addMid,false);
+  assert.deepEqual(res.afterAdd,[60,2.4,0]);
+  assert.equal(res.duringRegen,60);
+  assert.equal(res.decayed,true);
+  assert.deepEqual(res.breakState,{
+    broke:true,
+    posture:120,
+    postureBreak:3.2,
+    exec:3.2,
+    stun:3.2,
+    wind:0,
+    focus:false,
+    evade:0,
+    foundFinishable:true,
+    reBreakBlocked:false
+  });
+  assert.equal(res.normalBreakDmg,25);
+  assert.equal(res.counterBreakDmg,28);
+  assert.equal(res.finisherBreakDmg,40);
+  assert.deepEqual(res.afterExpiry,[0,0]);
+  assert.equal(res.bossBroke,true);
+  assert.equal(res.bossHold,2.4);
+  assert.deepEqual(res.afterExecStart,[0,0,0]);
+});
+
+test('R3: elite comboChain compresses white-to-blue cooldown while preserving [atk, focus] cadence, and elites sidestep while mobs do not',()=>{
+  const res=run(`
+    function testComboAndCadence(setupFn,count){
+      start();
+      const e=setupFn();
+      e.home={x:e.x,z:e.z};e.cool=0;e.special=99;
+      enemies=[e];
+      const seq=[],postWhite=[],postBlue=[];
+      let prevWind=0,prevFocus=false;
+      for(let step=0;step<2400&&seq.length<count;step++){
+        p.inv=5;p.hp=100;
+        e.x=p.x;e.z=p.z-1.6;e.home.x=e.x;e.home.z=e.z;
+        if(e.boss)e.special=99;
+        sim(1/60);
+        if(prevWind<=0&&e.wind>0)seq.push([e.atk,!!e.focus]);
+        if(prevWind>0&&e.wind<=0){
+          if(!prevFocus)postWhite.push([e.comboChain,Number(e.cool.toFixed(2))]);
+          else postBlue.push([e.comboChain,Number(e.cool.toFixed(2))]);
+        }
+        prevWind=e.wind;prevFocus=!!e.focus;
+      }
+      return {seq,postWhite,postBlue};
+    }
+
+    const heavyChain=testComboAndCadence(()=>{const e=actor(p.x,p.z-1.6,2,200);e.hp=160;return e},4);
+    const bossChain=testComboAndCadence(()=>{const e=actor(p.x,p.z-1.6,2,290);e.boss=true;e.hp=240;return e},4);
+    const convoyChain=testComboAndCadence(()=>{const e=actor(p.x,p.z-1.6,2,240);e.convoyLead=true;e.convoyRole='lead';return e},4);
+
+    // Sidestep counter: heavy elite triggers evade after 3 ground hits when player attacks.
+    start();combatCallouts=[];
+    const elite=actor(p.x,p.z-2.2,2,240);
+    elite.home={x:elite.x,z:elite.z};elite.cool=1.2;elite.wind=0;
+    enemies=[elite];
+    damage(elite,10);damage(elite,10);damage(elite,10);
+    const hitsBefore=elite.evadeHits;
+    elite.stun=0;elite.cool=0.8;elite.wind=0;
+    const x0=elite.x,z0=elite.z;
+    p.slash=0.25;
+    sim(1/60);
+    const triggeredEvade={
+      hitsBefore,
+      evade:elite.evade,
+      evadeCd:elite.evadeCd,
+      evadeHitsAfter:elite.evadeHits,
+      coolAfter:elite.cool,
+      callout:combatCallouts.some(c=>c.text.includes('侧闪反击'))
+    };
+    sim(0.12);
+    const movedDist=Math.hypot(elite.x-x0,elite.z-z0);
+
+    // Swordsman (kind=0) and archer (kind=1) must NOT accumulate evadeHits or sidestep.
+    start();
+    const mob0=actor(p.x,p.z-2.0,0,200);mob0.home={x:mob0.x,z:mob0.z};mob0.cool=0.8;
+    const mob1=actor(p.x+1.2,p.z-2.0,1,200);mob1.home={x:mob1.x,z:mob1.z};mob1.cool=0.8;
+    enemies=[mob0,mob1];
+    for(let i=0;i<4;i++){damage(mob0,5);damage(mob1,5)}
+    mob0.stun=mob1.stun=0;mob0.cool=mob1.cool=0.8;p.slash=0.25;
+    sim(0.08);
+    const mobEvade=[mob0.evadeHits,mob0.evade,mob1.evadeHits,mob1.evade];
+
+    return {heavyChain,bossChain,convoyChain,triggeredEvade,movedDist,mobEvade};
+  `);
+  assert.deepEqual(res.heavyChain.seq,[[1,false],[2,true],[3,false],[4,true]]);
+  assert.deepEqual(res.bossChain.seq,[[1,false],[2,true],[3,false],[4,true]]);
+  assert.deepEqual(res.convoyChain.seq,[[1,false],[2,true],[3,false],[4,true]]);
+  assert.equal(res.heavyChain.postWhite[0][0],1);
+  assert.ok(res.heavyChain.postWhite[0][1]<=0.45,'heavy chain cool '+res.heavyChain.postWhite[0][1]);
+  assert.equal(res.heavyChain.postBlue[0][0],0);
+  assert.ok(res.heavyChain.postBlue[0][1]>=1.2);
+  assert.equal(res.bossChain.postWhite[0][0],1);
+  assert.ok(res.bossChain.postWhite[0][1]<=0.36,'boss chain cool '+res.bossChain.postWhite[0][1]);
+  assert.equal(res.convoyChain.postWhite[0][0],1);
+  assert.ok(res.convoyChain.postWhite[0][1]<=0.45);
+  assert.equal(res.triggeredEvade.hitsBefore,3);
+  assert.ok(res.triggeredEvade.evade>0);
+  assert.ok(res.triggeredEvade.evadeCd>0);
+  assert.equal(res.triggeredEvade.evadeHitsAfter,0);
+  assert.ok(res.triggeredEvade.coolAfter<=0.13);
+  assert.equal(res.triggeredEvade.callout,true);
+  assert.ok(res.movedDist>0.2,'movedDist '+res.movedDist);
+  assert.deepEqual(res.mobEvade,[0,0,0,0]);
+});
+
+test('R3: blue focus <=0.36s sets focusChimed and counter callout, cues are safe without AudioContext, and streak callouts fire',()=>{
+  const res=run(`
+    const noAudioCtx=typeof AudioContext==='undefined';
+    enemyCounterWindowCue(false);
+    enemyCounterWindowCue(true);
+    postureBreakSound();
+
+    start();combatCallouts=[];
+    const e=actor(p.x,p.z-2.5,2,500);
+    e.home={x:e.x,z:e.z};e.focus=true;e.focusChimed=false;e.wind=0.42;e.total=1.28;e.lock=angle(e,p);
+    enemies=[e];
+    sim(0.02); // wind ~0.40 > 0.36
+    const beforeWindow=[e.focusChimed,combatCallouts.length];
+    sim(0.08); // wind ~0.32 <= 0.36
+    const inWindow=[e.focusChimed,combatCallouts.map(c=>c.text)];
+    sim(0.05); // still <= 0.36, must not duplicate callout
+    const noDupCount=combatCallouts.filter(c=>c.text==='★ 可振刀 [Z] ★').length;
+
+    // Streak milestone callouts (3, 5, 8, 12) + HUD streak text + queue cap <= 3.
+    combatCallouts=[];streak=0;lastHit=clock;
+    const seenMilestones=[];
+    for(let i=1;i<=12;i++){
+      e.hp=500;e.posture=0;e.postureBreak=0;
+      damage(e,5);
+      const hitCallout=combatCallouts.at(-1)?.text;
+      if(hitCallout&&!seenMilestones.includes(hitCallout))seenMilestones.push(hitCallout);
+    }
+    const maxCapOk=combatCallouts.length<=3;
+    hudExtra(true);
+    const hudStreak=$('streak').textContent;
+    sim(1.5);
+    const expiredLen=combatCallouts.length;
+
+    return {noAudioCtx,beforeWindow,inWindow,noDupCount,seenMilestones,maxCapOk,hudStreak,expiredLen};
+  `);
+  assert.equal(res.noAudioCtx,true);
+  assert.deepEqual(res.beforeWindow,[false,0]);
+  assert.deepEqual(res.inWindow,[true,['★ 可振刀 [Z] ★']]);
+  assert.equal(res.noDupCount,1);
+  assert.deepEqual(res.seenMilestones,['连斩 ×3','连斩 ×5','连斩 ×8','连斩 ×12']);
+  assert.equal(res.maxCapOk,true);
+  assert.equal(res.hudStreak,'连斩 ×12');
+  assert.equal(res.expiredLen,0);
+});
+
+test('R3: enemy posture bar and status labels render safely in draw(), overlayFX(), and WebGL2 buildDynamicFrameData(false)',()=>{
+  const res=run(`
+    const texts=[],rects=[];
+    const stub2d=(g,record)=>Object.assign(g,{
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      createLinearGradient:()=>({addColorStop(){}}),
+      createRadialGradient:()=>({addColorStop(){}}),
+      fillRect(x,y,w,h){if(record)rects.push([x,y,w,h])},
+      strokeRect(){},clearRect(){},putImageData(){},drawImage(){},
+      save(){},restore(){},translate(){},rotate(){},scale(){},
+      beginPath(){},closePath(){},moveTo(){},lineTo(){},arc(){},ellipse(){},rect(){},roundRect(){},
+      quadraticCurveTo(){},bezierCurveTo(){},clip(){},fill(){},stroke(){},
+      fillText(t){if(record)texts.push(String(t))},
+      strokeText(t){if(record)texts.push(String(t))},
+      setLineDash(){}
+    });
+    const origCreate=document.createElement;
+    document.createElement=(...a)=>{const el=origCreate(...a);const g=stub2d({},false);el.getContext=()=>g;return el};
+    stub2d(ctx,true);stub2d(sky,false);
+    const mapCtx=stub2d({},false);$('map').getContext=()=>mapCtx;
+
+    resize();depart();start();
+    // Place 4 foes directly in front of camera (yaw=0 -> looking toward -z).
+    orbit=0;orbitBias=0;
+    const eHot=actor(p.x-1.2,p.z-4.0,2,132);
+    eHot.home={x:eHot.x,z:eHot.z};eHot.focus=true;eHot.wind=0.25;eHot.total=1.28;eHot.lock=0;eHot.posture=90;
+
+    const eCharge=actor(p.x+1.2,p.z-4.2,2,132);
+    eCharge.home={x:eCharge.x,z:eCharge.z};eCharge.focus=true;eCharge.wind=0.8;eCharge.total=1.28;eCharge.lock=0;eCharge.posture=40;
+
+    const eBroken=actor(p.x,p.z-3.5,2,132);
+    eBroken.home={x:eBroken.x,z:eBroken.z};eBroken.posture=120;eBroken.postureBreak=2.5;eBroken.exec=2.5;eBroken.stun=2.5;
+
+    const eEvade=actor(p.x+0.4,p.z-5.0,2,132);
+    eEvade.home={x:eEvade.x,z:eEvade.z};eEvade.evade=0.2;eEvade.posture=50;
+
+    enemies=[eHot,eCharge,eBroken,eEvade];
+    pushCallout('定力破防 · 可处决！','#fbbf24',1.35,1.15);
+
+    draw();
+    overlayFX();
+    const dyn=window.__glTest.buildDynamicFrameData(false);
+
+    return {
+      hasCounterLabel:texts.includes('★ 可振刀 [Z] ★'),
+      hasChargeLabel:texts.includes('蓝霸体蓄力'),
+      hasBreakExecLabel:texts.includes('破防 · [F] 处决'),
+      hasEvadeLabel:texts.includes('侧闪'),
+      hasCalloutText:texts.includes('定力破防 · 可处决！'),
+      postureBarCount:rects.filter(r=>r[3]===3).length,
+      gl:{
+        solidFinite:window.__glTest.checkFinite(dyn.solidVerts),
+        doubleFinite:window.__glTest.checkFinite(dyn.doubleVerts),
+        vfxFinite:window.__glTest.checkFinite(dyn.vfxVerts),
+        solidCount:dyn.solidCount,
+        doubleCount:dyn.doubleCount,
+        vfxCount:dyn.vfxCount
+      }
+    };
+  `);
+  assert.equal(res.hasCounterLabel,true);
+  assert.equal(res.hasChargeLabel,true);
+  assert.equal(res.hasBreakExecLabel,true);
+  assert.equal(res.hasEvadeLabel,true);
+  assert.equal(res.hasCalloutText,true);
+  assert.ok(res.postureBarCount>=4,'postureBarCount '+res.postureBarCount);
+  assert.equal(res.gl.solidFinite,true);
+  assert.equal(res.gl.doubleFinite,true);
+  assert.equal(res.gl.vfxFinite,true);
+  assert.ok(res.gl.solidCount>0);
+  assert.ok(res.gl.vfxCount>0);
+});
+
+test('R3: season epilogue stays locked before ch6 claim, preserves ch1-6 contract after ch6, and defines ch7-8 with higher rewards',()=>{
+  const res=run(`
+    const baseLen=SEASON_MISSIONS.length;
+    season=seasonBlank();seasonEp=seasonEpBlank();
+    const freshLock=[seasonEpUnlocked(),seasonEpActive(),seasonEpProgress().unlocked,seasonEpWaypoint()];
+
+    // Ch1-5 claimed, Ch6 done but NOT yet claimed: epilogue still locked and ignores events.
+    for(let i=0;i<5;i++){season.done[i]=1;season.claimed[i]=1}
+    season.done[5]=1;
+    seasonEpEvent('postureBreak');
+    const preClaimLock=[seasonEpUnlocked(),seasonEpActive(),seasonEp.p.breaks];
+
+    // Claim Ch6 -> Ch1-6 contract intact, epilogue unlocked at active=0.
+    const ch6Claimed=claimSeasonReward();
+    const baseAfterCh6={
+      active:seasonActive(),
+      complete:seasonProgress().complete,
+      title:seasonProgress().title,
+      waypoint:seasonWaypoint()
+    };
+    const epAfterCh6={
+      unlocked:seasonEpUnlocked(),
+      active:seasonEpActive(),
+      count:SEASON_EPILOGUE_MISSIONS.length,
+      chapters:SEASON_EPILOGUE_MISSIONS.map(m=>m.chapterNo),
+      rewards:SEASON_EPILOGUE_MISSIONS.map(m=>m.reward),
+      ch6Reward:SEASON_MISSIONS[5].reward,
+      wp:seasonEpWaypoint()
+    };
+
+    return {baseLen,freshLock,preClaimLock,ch6Claimed,baseAfterCh6,epAfterCh6};
+  `);
+  assert.equal(res.baseLen,6);
+  assert.deepEqual(res.freshLock,[false,-1,false,null]);
+  assert.deepEqual(res.preClaimLock,[false,-1,0]);
+  assert.equal(res.ch6Claimed,true);
+  assert.deepEqual(res.baseAfterCh6,{active:6,complete:true,title:'云岚踏风客',waypoint:null});
+  assert.equal(res.epAfterCh6.unlocked,true);
+  assert.equal(res.epAfterCh6.active,0);
+  assert.equal(res.epAfterCh6.count,2);
+  assert.deepEqual(res.epAfterCh6.chapters,[7,8]);
+  assert.deepEqual(res.epAfterCh6.rewards,[520,680]);
+  assert.ok(res.epAfterCh6.rewards[0]>res.epAfterCh6.ch6Reward);
+  assert.ok(res.epAfterCh6.rewards[1]>res.epAfterCh6.rewards[0]);
+  assert.ok(res.epAfterCh6.wp&&Number.isFinite(res.epAfterCh6.wp.x)&&Math.abs(res.epAfterCh6.wp.x)<=64);
+  assert.ok(Number.isFinite(res.epAfterCh6.wp.z)&&Math.abs(res.epAfterCh6.wp.z)<=64);
+});
+
+test('R3: season epilogue ch7 and ch8 progress sequentially, award 520/680 silver, jade bonus, and unlock title 云岚破风尊',()=>{
+  const res=run(`
+    season=seasonBlank();
+    for(let i=0;i<6;i++){season.done[i]=1;season.claimed[i]=1}
+    seasonEp=seasonEpBlank();
+    hideout.unlockedJades=[];
+    bank=0;
+
+    // Ch7 path A: 1 counter + 1 postureBreak + convoy -> claimable.
+    seasonEvent('counter');
+    seasonEpEvent('postureBreak');
+    const mid7=[seasonEpProgress().progress.cur,seasonEpProgress().claimable];
+    seasonEpEvent('convoy');
+    const ready7=[seasonEpProgress().active,seasonEpProgress().progress.label,seasonEpProgress().claimable];
+
+    // Ch8 events must be gated while Ch7 is unclaimed.
+    seasonEpEvent('airdrop');seasonEpEvent('bounty');seasonEvent('extract',{kind:'normal',haul:2000,safe:[]});
+    const gated8=[seasonEp.p.airdropOrRed,seasonEp.p.bounty,seasonEp.p.bigExtract];
+
+    // Claim Ch7 -> +520 bank + 1 jade unlocked, moves to Ch8.
+    const claimed7=claimSeasonEpReward();
+    const after7={
+      claimed7,
+      bank,
+      jades:hideout.unlockedJades.length,
+      active:seasonEpActive(),
+      claimable:seasonEpProgress().claimable,
+      wp8:seasonEpWaypoint()
+    };
+
+    // Ch8: airdrop + bounty + haul>=1600 extract (1599 must not satisfy).
+    seasonEpEvent('airdrop');
+    seasonEpEvent('bounty');
+    seasonEvent('extract',{kind:'normal',haul:1599,safe:[]});
+    const shortHaul=seasonEpProgress().claimable;
+    seasonEvent('extract',{kind:'normal',haul:1600,safe:[]});
+    const ready8=[seasonEpProgress().active,seasonEpProgress().progress.label,seasonEpProgress().claimable];
+
+    const bankBefore8=bank;
+    const claimed8=claimSeasonEpReward();
+    const dupClaim8=claimSeasonEpReward();
+    const after8={
+      claimed8,
+      dupClaim8,
+      reward8:bank-bankBefore8,
+      active:seasonEpActive(),
+      complete:seasonEpProgress().complete,
+      title:seasonEpProgress().title,
+      wpDone:seasonEpWaypoint()
+    };
+
+    // Alternate paths: Ch7 via bounty (+ all jades unlocked gives +180 bonus), Ch8 via red item.
+    seasonEp=seasonEpBlank();
+    hideout.unlockedJades=SOULJADES.map(j=>j.id);
+    bank=0;
+    seasonEpEvent('postureBreak');seasonEpEvent('postureBreak');seasonEpEvent('bounty');
+    const alt7Ready=seasonEpProgress().claimable;
+    claimSeasonEpReward();
+    const alt7BankWithFullJades=bank;
+    seasonEvent('item',{name:'云岚传国玉玺',price:1200,rarity:4});
+    seasonEpEvent('bounty');
+    seasonEvent('extract',{kind:'lever',haul:1600,safe:[]});
+    const alt8Ready=seasonEpProgress().claimable;
+
+    return {mid7,ready7,gated8,after7,shortHaul,ready8,after8,alt7Ready,alt7BankWithFullJades,alt8Ready};
+  `);
+  assert.deepEqual(res.mid7,[2,false]);
+  assert.deepEqual(res.ready7,[0,'3/3',true]);
+  assert.deepEqual(res.gated8,[0,0,0]);
+  assert.equal(res.after7.claimed7,true);
+  assert.equal(res.after7.bank,520);
+  assert.equal(res.after7.jades,1);
+  assert.equal(res.after7.active,1);
+  assert.equal(res.after7.claimable,false);
+  assert.ok(res.after7.wp8&&Number.isFinite(res.after7.wp8.x)&&Number.isFinite(res.after7.wp8.z));
+  assert.equal(res.shortHaul,false);
+  assert.deepEqual(res.ready8,[1,'3/3',true]);
+  assert.deepEqual(res.after8,{
+    claimed8:true,
+    dupClaim8:false,
+    reward8:680,
+    active:2,
+    complete:true,
+    title:'云岚破风尊',
+    wpDone:null
+  });
+  assert.equal(res.alt7Ready,true);
+  assert.equal(res.alt7BankWithFullJades,700);
+  assert.equal(res.alt8Ready,true);
+});
+
+test('R3: season epilogue persists under yunlan-season-s1-ep, handles corrupted JSON, and migrates legacy saves cleanly',()=>{
+  const legacyStorage={
+    'yunlan-season-s1':JSON.stringify({v:1,active:6,done:[1,1,1,1,1,1],claimed:[1,1,1,1,1,1],title:'云岚踏风客',p:{}})
+  };
+  // Legacy save with no epilogue key unlocks ch7 cleanly on boot.
+  const migrated=run(`
+    const key=SEASON_EP_KEY;
+    const boot={
+      activeBase:seasonActive(),
+      epUnlocked:seasonEpUnlocked(),
+      epActive:seasonEpActive(),
+      epBreaks:seasonEp.p.breaks,
+      claimable:seasonEpProgress().claimable
+    };
+    seasonEpEvent('postureBreak');
+    seasonEpEvent('counter');
+    saveSeasonEp();
+    return {key,boot,afterEvents:seasonEp.p.breaks};
+  `,{storage:legacyStorage});
+  assert.equal(migrated.key,'yunlan-season-s1-ep');
+  assert.deepEqual(migrated.boot,{activeBase:6,epUnlocked:true,epActive:0,epBreaks:0,claimable:false});
+  assert.equal(migrated.afterEvents,2);
+  assert.equal(Object.hasOwn(legacyStorage,'yunlan-season-s1-ep'),true);
+
+  // Reload restores persisted epilogue progress.
+  const reloaded=run(`
+    const onBoot=[seasonEpActive(),seasonEp.p.breaks,seasonEpProgress().claimable];
+    seasonEp=seasonEpBlank();
+    loadSeasonEp();
+    const afterLoad=[seasonEpActive(),seasonEp.p.breaks,seasonEpProgress().claimable];
+    seasonEpEvent('convoy');
+    claimSeasonEpReward();
+    return {onBoot,afterLoad,nextActive:seasonEpActive()};
+  `,{storage:legacyStorage});
+  assert.deepEqual(reloaded.onBoot,[0,2,false]);
+  assert.deepEqual(reloaded.afterLoad,[0,2,false]);
+  assert.equal(reloaded.nextActive,1);
+
+  // Corrupted / malformed JSON values fall back safely.
+  for(const bad of ['{broken','null','[]','"str"']){
+    const safe=run(`
+      return [seasonEpActive(),seasonEp.done,seasonEp.claimed,seasonEp.p.breaks,seasonEp.title];
+    `,{storage:{'yunlan-season-s1':legacyStorage['yunlan-season-s1'],'yunlan-season-s1-ep':bad}});
+    assert.deepEqual(safe,[0,[0,0],[0,0],0,'']);
+  }
+  const clamped=run(`
+    return [seasonEp.p.breaks,seasonEp.p.convoyOrBounty,seasonEp.title];
+  `,{storage:{
+    'yunlan-season-s1':legacyStorage['yunlan-season-s1'],
+    'yunlan-season-s1-ep':JSON.stringify({done:[0,0],claimed:[0,0],title:'伪称号',p:{breaks:999,convoyOrBounty:'NaN'}})
+  }});
+  assert.deepEqual(clamped,[2,0,'']);
+});
+
+test('R3: rollBounty deterministically generates all 4 contracts by index or id, depart spawns active bounty, and clearHunt/reset/training clear it',()=>{
+  const res=run(`
+    depart();
+    const onDepart={exists:!!bounty,status:bounty?.status,cur:bounty?.cur,leftEqMax:bounty?.left===bounty?.maxTime&&(bounty?.maxTime||0)>0};
+
+    const byIndex=[0,1,2,3].map(i=>{const b=rollBounty(i);return {id:b.id,need:b.need,reward:b.reward,time:b.maxTime,status:b.status}});
+    const wrapped=[rollBounty(-1).id,rollBounty(4).id];
+    const byId=['elite_hunt','counter_master','vault_relic','finisher_trial'].map(id=>rollBounty(id).id);
+    const fallbackId=rollBounty('nonexistent_id').id;
+
+    clearHunt();
+    const afterClearHunt=[bounty,bountyEarned];
+
+    depart();
+    reset();
+    const afterReset=[bounty,bountyEarned];
+
+    depart();
+    training();
+    const inTraining=[bounty,rollBounty(0),bountyEvent('finish')];
+
+    resetDrill();
+    const afterResetDrill=[bounty,bountyEarned];
+
+    return {onDepart,byIndex,wrapped,byId,fallbackId,afterClearHunt,afterReset,inTraining,afterResetDrill};
+  `);
+  assert.deepEqual(res.onDepart,{exists:true,status:'active',cur:0,leftEqMax:true});
+  assert.deepEqual(res.byIndex,[
+    {id:'elite_hunt',need:1,reward:240,time:120,status:'active'},
+    {id:'counter_master',need:2,reward:220,time:120,status:'active'},
+    {id:'vault_relic',need:1,reward:260,time:150,status:'active'},
+    {id:'finisher_trial',need:1,reward:200,time:120,status:'active'}
+  ]);
+  assert.deepEqual(res.wrapped,['finisher_trial','elite_hunt']);
+  assert.deepEqual(res.byId,['elite_hunt','counter_master','vault_relic','finisher_trial']);
+  assert.equal(res.fallbackId,'elite_hunt');
+  assert.deepEqual(res.afterClearHunt,[null,0]);
+  assert.deepEqual(res.afterReset,[null,0]);
+  assert.deepEqual(res.inTraining,[null,null,false]);
+  assert.deepEqual(res.afterResetDrill,[null,0]);
+});
+
+test('R3: all 4 bounty contracts pay instant bank silver without mutating prize(), stay idempotent, and reject outer-mob / non-vault false triggers',()=>{
+  const res=run(`
+    // 1) elite_hunt: outer normal mobs (and outer heavy) must NOT trigger; vault heavy triggers +240.
+    depart();start();bank=0;
+    rollBounty('elite_hunt');
+    const pBefore1=prize();
+    const outerSword=actor(0,15,0,20);
+    const outerArcher=actor(1,15,1,20);
+    const outerHeavy=actor(2,15,2,20);
+    enemies=[outerSword,outerArcher,outerHeavy];
+    damage(outerSword,99);damage(outerArcher,99);
+    const afterOuterMobs=[bounty.status,bounty.cur,bank];
+    kills=0; // keep kills < 3 so prize() stays isolated
+    damage(outerHeavy,99);
+    const afterOuterHeavy=[bounty.status,bounty.cur,bank];
+    kills=0;
+    const vaultHeavy=actor(LOOT_ZONES[0].x,LOOT_ZONES[0].z,2,20);
+    enemies=[vaultHeavy];
+    damage(vaultHeavy,99);
+    const eliteDone={status:bounty.status,bank,earned:bountyEarned,prizeSame:prize()===pBefore1,dup:completeBounty(),bankAfterDup:bank};
+
+    // 2) counter_master: 1 counter + 1 postureBreak -> +220, prize() unchanged, idempotent.
+    depart();start();bank=0;
+    rollBounty('counter_master');
+    const pBefore2=prize();
+    const foe=actor(p.x,p.z-1.8,2,300);foe.home={x:foe.x,z:foe.z};enemies=[foe];
+    triggerCounter(foe);
+    const cmMid=[bounty.cur,bounty.status,bank];
+    addPosture(foe,120); // triggers breakPosture -> bountyEvent('postureBreak')
+    const cmDone={status:bounty.status,bank,prizeSame:prize()===pBefore2,dupEvt:bountyEvent('counter'),dupDone:completeBounty(),bankAfterDup:bank};
+
+    // 3) vault_relic: outer non-vault items (even gold rarity=3) must NOT trigger; vault gold and any red trigger +260.
+    depart();start();bank=0;lootZone=null;lootChest=null;
+    rollBounty('vault_relic');
+    const pBefore3=prize();
+    stow({name:'松烟墨',price:50,rarity:0});
+    stow({name:'紫电剑鞘',price:320,rarity:2});
+    stow({name:'玄铁重剑谱',price:550,rarity:3});
+    // Also test takeToSafe on an outer chest (zoneTier=0).
+    lootChest={x:1.15,z:17.7,zoneTier:0,items:[{name:'龙渊古剑匣',price:600,rarity:3,shown:true,taken:false}],meds:0,armor:0};
+    takeToSafe(0);
+    const afterOuterLoot=[bounty.status,bounty.cur,bank];
+    // Now loot gold inside a vault chest (zoneTier=2).
+    lootChest={x:0,z:-22,zoneTier:2,items:[{name:'镇山虎符印',price:620,rarity:3,shown:true,taken:false}],meds:0,armor:0};
+    stow(lootChest.items[0]);
+    const vaultDone={status:bounty.status,bank,prizeSame:prize()===pBefore3,dup:completeBounty(),bankAfterDup:bank};
+    // Any red item (rarity=4) triggers vault_relic even outside a vault.
+    depart();start();bank=0;lootZone=null;lootChest=null;
+    rollBounty('vault_relic');
+    stow({name:'云岚传国玉玺',price:1200,rarity:4});
+    const redDone=[bounty.status,bank];
+
+    // 4) finisher_trial: executeFinisher completes +200, prize() unchanged, idempotent.
+    depart();start();bank=0;
+    rollBounty('finisher_trial');
+    const pBefore4=prize();
+    const fTarget=actor(p.x,p.z-1.8,2,200);fTarget.home={x:fTarget.x,z:fTarget.z};fTarget.exec=3;enemies=[fTarget];
+    executeFinisher(fTarget);
+    const finDone={status:bounty.status,bank,prizeSame:prize()===pBefore4,dupEvt:bountyEvent('finish'),bankAfterDup:bank};
+
+    return {afterOuterMobs,afterOuterHeavy,eliteDone,cmMid,cmDone,afterOuterLoot,vaultDone,redDone,finDone};
+  `);
+  assert.deepEqual(res.afterOuterMobs,['active',0,0]);
+  assert.deepEqual(res.afterOuterHeavy,['active',0,0]);
+  assert.deepEqual(res.eliteDone,{status:'done',bank:240,earned:240,prizeSame:true,dup:false,bankAfterDup:240});
+  assert.deepEqual(res.cmMid,[1,'active',0]);
+  assert.deepEqual(res.cmDone,{status:'done',bank:220,prizeSame:true,dupEvt:false,dupDone:false,bankAfterDup:220});
+  assert.deepEqual(res.afterOuterLoot,['active',0,0]);
+  assert.deepEqual(res.vaultDone,{status:'done',bank:260,prizeSame:true,dup:false,bankAfterDup:260});
+  assert.deepEqual(res.redDone,['done',260]);
+  assert.deepEqual(res.finDone,{status:'done',bank:200,prizeSame:true,dupEvt:false,bankAfterDup:200});
+});
+
+test('R3: bounty countdown ticks in advanceRaid/stepBounty, pauses outside run mode, fails on expiry, and blocks later rewards',()=>{
+  const res=run(`
+    depart();start();bank=0;
+    rollBounty('finisher_trial');
+    const t0=bounty.left;
+    sim(3);
+    const tAfterSim=bounty.left;
+
+    // Paused mode freezes bounty timer.
+    pause('pause');
+    sim(3);
+    const tWhilePaused=bounty.left;
+
+    // Resume and advance via stepBounty past expiry.
+    mode='run';
+    stepBounty(bounty.left+1);
+    const expired={left:bounty.left,status:bounty.status};
+
+    // Subsequent events must NOT award bank silver.
+    const lateEvt=bountyEvent('finish');
+    const lateComplete=completeBounty();
+    return {t0,tAfterSim,tWhilePaused,expired,lateEvt,lateComplete,bank};
+  `);
+  assert.equal(res.t0,120);
+  assert.ok(res.tAfterSim<117.1&&res.tAfterSim>116.8,'tAfterSim '+res.tAfterSim);
+  assert.equal(res.tWhilePaused,res.tAfterSim);
+  assert.deepEqual(res.expired,{left:0,status:'failed'});
+  assert.equal(res.lateEvt,false);
+  assert.equal(res.lateComplete,false);
+  assert.equal(res.bank,0);
+});
+
+test('R3: updateBountyHud renders and toggles safely on DOM stub, and raidReport embeds repBounty for won and lost',()=>{
+  const res=run(`
+    depart();start();
+    rollBounty('finisher_trial');
+    const bHud=$('bountyHud');
+    const textOf=el=>el.children.map(c=>c.textContent).join(' | ');
+
+    updateBountyHud(false);
+    const hiddenOffLive=bHud.hidden;
+
+    updateBountyHud(true);
+    const activeHud={hidden:bHud.hidden,state:bHud.dataset.state,text:textOf(bHud)};
+    const repWonActive=raidReport('won','空');
+    const repLostActive=raidReport('lost','空');
+
+    completeBounty();
+    updateBountyHud(true);
+    const doneHud={hidden:bHud.hidden,state:bHud.dataset.state,text:textOf(bHud)};
+    const repWonDone=raidReport('won','空');
+    const repLostDone=raidReport('lost','空');
+
+    rollBounty('elite_hunt');
+    stepBounty(999);
+    updateBountyHud(true);
+    const failedHud={hidden:bHud.hidden,state:bHud.dataset.state,text:textOf(bHud)};
+    const repWonFailed=raidReport('won','空');
+    const repLostFailed=raidReport('lost','空');
+
+    depart();
+    training();
+    updateBountyHud(true);
+    const hiddenInDojo=bHud.hidden;
+    const repNoBounty=raidReport('won','空');
+
+    return {hiddenOffLive,activeHud,doneHud,failedHud,hiddenInDojo,repWonActive,repLostActive,repWonDone,repLostDone,repWonFailed,repLostFailed,repNoBounty};
+  `);
+  assert.equal(res.hiddenOffLive,true);
+  assert.equal(res.activeHud.hidden,false);
+  assert.equal(res.activeHud.state,'active');
+  assert.ok(res.activeHud.text.includes('绝影处决')&&res.activeHud.text.includes('进度 0/1'));
+  assert.equal(res.doneHud.hidden,false);
+  assert.equal(res.doneHud.state,'done');
+  assert.ok(res.doneHud.text.includes('已完成 +200两'));
+  assert.equal(res.failedHud.hidden,false);
+  assert.equal(res.failedHud.state,'failed');
+  assert.ok(res.failedHud.text.includes('已超时'));
+  assert.equal(res.hiddenInDojo,true);
+
+  for(const html of [res.repWonActive,res.repLostActive]){
+    assert.ok(html.includes('repBounty')&&html.includes('绝影处决')&&html.includes('未完成（0/1）'));
+  }
+  for(const html of [res.repWonDone,res.repLostDone]){
+    assert.ok(html.includes('repBounty')&&html.includes('绝影处决')&&html.includes('已达成（即时入库 +200 两）'));
+  }
+  for(const html of [res.repWonFailed,res.repLostFailed]){
+    assert.ok(html.includes('repBounty')&&html.includes('禁地斩将')&&html.includes('已超时（0/1）'));
+  }
+  assert.equal(res.repNoBounty.includes('repBounty'),false);
+});
+
+test('R3: seasonHudLine, renderSeasonPanel (8 items), and seasonClaim onclick transition seamlessly through epilogue chapters 7 and 8',()=>{
+  const res=run(`
+    interactiveLoot=true;
+    season=seasonBlank();seasonEp=seasonEpBlank();
+    hideout.unlockedJades=[];bank=0;
+    for(let i=0;i<5;i++){season.done[i]=1;season.claimed[i]=1}
+    season.done[5]=1;
+
+    renderSeasonPanel();
+    const preCh6List=$('seasonList').children.map(li=>[li.children[0].textContent,li.dataset.state]);
+
+    // Click seasonClaim on ch6 -> dispatches to claimSeasonReward() and unlocks ch7.
+    $('seasonClaim').onclick();
+    const hudCh7Start=seasonHudLine();
+    renderSeasonPanel();
+    const ch7ListLen=$('seasonList').children.length;
+    const ch7States=[$('seasonList').children[6].dataset.state,$('seasonList').children[7].dataset.state];
+    const ch7BtnDisabled=$('seasonClaim').disabled;
+
+    // Complete ch7 -> HUD shows 可领取 and data-claim="1"; clicking seasonClaim dispatches to claimSeasonEpReward().
+    seasonEpEvent('postureBreak');seasonEpEvent('counter');seasonEpEvent('bounty');
+    const hudCh7Ready=seasonHudLine();
+    updateSeasonHud(true);
+    const hudClaimAttr=$('seasonHud').dataset.claim;
+    renderSeasonPanel();
+    const ch7BtnEnabled=!$('seasonClaim').disabled;
+    const bankBefore7=bank;
+    $('seasonClaim').onclick();
+    const bankGain7=bank-bankBefore7;
+    const hudCh8Start=seasonHudLine();
+
+    // Complete ch8 -> clicking seasonClaim awards 680 and unlocks 云岚破风尊.
+    seasonEpEvent('airdrop');seasonEpEvent('bounty');seasonEvent('extract',{kind:'normal',haul:1600,safe:[]});
+    const bankBefore8=bank;
+    $('seasonClaim').onclick();
+    const bankGain8=bank-bankBefore8;
+    const hudAllDone=seasonHudLine();
+    renderSeasonPanel();
+    const allClaimed=$('seasonList').children.every(li=>li.dataset.state==='claimed');
+    const finalBtn=[$('seasonClaim').disabled,$('seasonClaim').textContent];
+
+    return {preCh6List,hudCh7Start,ch7ListLen,ch7States,ch7BtnDisabled,hudCh7Ready,hudClaimAttr,ch7BtnEnabled,bankGain7,hudCh8Start,bankGain8,hudAllDone,allClaimed,finalBtn};
+  `);
+  assert.equal(res.preCh6List.length,8);
+  assert.equal(res.preCh6List[6][1],'locked');
+  assert.equal(res.preCh6List[7][1],'locked');
+  assert.ok(res.preCh6List[6][0].includes('第七幕')&&res.preCh6List[6][0].includes('续章'));
+  assert.ok(res.preCh6List[7][0].includes('第八幕')&&res.preCh6List[7][0].includes('续章'));
+  assert.ok(res.hudCh7Start.includes('第七幕 · 截镖破势')&&res.hudCh7Start.includes('0/3'));
+  assert.equal(res.ch7ListLen,8);
+  assert.deepEqual(res.ch7States,['active','locked']);
+  assert.equal(res.ch7BtnDisabled,true);
+  assert.ok(res.hudCh7Ready.includes('第七幕 · 截镖破势')&&res.hudCh7Ready.includes('可领取'));
+  assert.equal(res.hudClaimAttr,'1');
+  assert.equal(res.ch7BtnEnabled,true);
+  assert.equal(res.bankGain7,520);
+  assert.ok(res.hudCh8Start.includes('第八幕 · 天降逐鹿')&&res.hudCh8Start.includes('0/3'));
+  assert.equal(res.bankGain8,680);
+  assert.equal(res.hudAllDone,'赛季全章完成 · 云岚破风尊');
+  assert.equal(res.allClaimed,true);
+  assert.deepEqual(res.finalBtn,[true,'赛季已完成']);
+});

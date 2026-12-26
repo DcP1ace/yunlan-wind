@@ -436,6 +436,13 @@
 #brief button:hover{color:#ffdf99}
 #brief #evac{color:#a1f4d5;border-color:#74cba8}
 #brief #evac:disabled{color:#c7cec5;cursor:default}
+#bountyHud{max-width:min(216px,28vw);padding:6px 10px;border:1px solid #e0c07a55;border-right:3px solid #fbbf24;border-radius:8px 0 0 8px;background:linear-gradient(90deg,#0c1418aa,#121c26f2);text-align:right;font-size:11px;color:#f3e2b8;line-height:1.35}
+#bountyHud[data-state="done"]{border-color:#4ade80;border-right-color:#4ade80;color:#bbf7d0}
+#bountyHud[data-state="failed"]{opacity:.62}
+#bountyHud b{display:block;font-size:12px;color:#fde68a}
+#bountyHud small{display:block;color:#cbd5e1}
+#bountyHud i{display:block;height:3px;margin-top:4px;background:#fbbf24;border-radius:2px}
+#bountyHud[data-state="done"] i{background:#4ade80}
 #order{display:block;font-weight:500;margin-top:4px}
 #streak{font:italic bold 28px KaiTi,serif;color:#ffdb84;margin:12px}
 #bossBar{position:absolute;left:50%;transform:translateX(-50%);top:12%;text-align:center;font-size:14px;color:#ffe9bb}
@@ -479,6 +486,7 @@
 @media(max-width:670px){
  #radar{top:81px;padding:3px}#radar #map{width:89px}#radar small{display:none}
  #brief{top:81px}#brief button{max-width:34vw;font-size:11px}#streak{font-size:18px}
+ #bountyHud{max-width:34vw;font-size:10px;padding:4px 7px}
  #atlas section{padding:10px}
  .chartBody{display:grid;justify-items:center;gap:10px}
  #bigMap{width:min(78vw,42vh);max-height:42vh}
@@ -852,6 +860,7 @@ button{border-radius:1px;background:#091922a6}
       #info .repPill.on.r3{color:#fbbf24;border-color:#fbbf24;box-shadow:0 0 8px #fbbf2444}#info .repPill.on.r4{color:#ef4444;border-color:#ef4444;box-shadow:0 0 12px #ef444477;font-weight:700}
       #info .repLine{margin:4px 0;padding:4px 8px;font-size:12px;line-height:1.6;border-left:3px solid #dfb77266;background:#09151fcc}
       #info .repSafe{border-left-color:#fbbf24}#info .repDrop{border-left-color:#38bdf8;color:#7dd3fc}
+      #info .repBounty{border-left-color:#fbbf24;color:#fde68a}
       @media(max-width:520px){#lootList{grid-template-columns:repeat(2,minmax(0,1fr))}#info .repGrid{grid-template-columns:1fr}}
       .lootArt{display:block;flex:1 0 auto;width:100%;height:62px;min-height:0;object-fit:contain;filter:drop-shadow(0 4px 5px #000b);pointer-events:none;user-select:none}
       .lootCell.h2 .lootArt{height:120px}.lootCell.w2.h2 .lootArt{height:164px}
@@ -1000,6 +1009,12 @@ button{border-radius:1px;background:#091922a6}
       }
       #brief #evac{color:#9af0d0;border-right-color:#74cba8!important}
       #streak{font:800 26px KaiTi,serif;color:#f0d59a;margin:4px 0 0}
+      #bountyHud{max-width:min(216px,28vw);padding:6px 10px;border:1px solid #e0c07a55;border-right:3px solid #fbbf24;border-radius:8px 0 0 8px;background:linear-gradient(90deg,#0c1418aa,#121c26f2);text-align:right;font-size:11px;color:#f3e2b8;line-height:1.35}
+      #bountyHud[data-state="done"]{border-color:#4ade80;border-right-color:#4ade80;color:#bbf7d0}
+      #bountyHud[data-state="failed"]{opacity:.62}
+      #bountyHud b{display:block;font-size:12px;color:#fde68a}
+      #bountyHud small{display:block;color:#cbd5e1}
+      #bountyHud i{display:block;height:3px;margin-top:4px;background:#fbbf24;border-radius:2px}
 
       #seasonHud{
         top:clamp(54px,8vh,78px);max-width:min(340px,38vw);padding:6px 14px;border-radius:999px;
@@ -1459,6 +1474,7 @@ button{border-radius:1px;background:#091922a6}
       <div id="brief" hidden>
  <button id="unfold"><small>山 谷 悬 赏</small><b id="order"></b></button>
  <button id="evac"></button>
+ <div id="bountyHud" hidden></div>
  <strong id="streak"></strong>
 </div>
 <div id="bossBar" hidden><span id="bossName"></span><div><i id="bossHp"></i></div></div>
@@ -3484,6 +3500,14 @@ const CONVOY_WAYPOINTS=[
  {x:12,z:-22},{x:11,z:-38},{x:-2,z:-41},{x:-11,z:-36},{x:11,z:-20},
  {x:29,z:-8},{x:35,z:18},{x:36,z:38},{x:28,z:12}
 ];
+const BOUNTY_POOL=[
+ {id:'elite_hunt',name:'禁地斩将',time:120,need:1,reward:240,desc:'限时击杀 1 名禁区重甲 / 金衣镖头 / 镇山将'},
+ {id:'counter_master',name:'听刃破势',time:120,need:2,reward:220,desc:'限时完成 2 次红光振刀或定力破防'},
+ {id:'vault_relic',name:'禁区鉴宝',time:150,need:1,reward:260,desc:'限时在禁区搜获 1 件金品+ 或任意绝世红品'},
+ {id:'finisher_trial',name:'绝影处决',time:120,need:1,reward:200,desc:'限时完成 1 次处决终结'}
+];
+let bounty=null,bountyEarned=0,bountyHudKey='';
+let combatCallouts=[];
 let airdrop=null,airdropDone=false,convoy=null,convoyDone=false,convoyKills=0,zoneBannerDur=2.8,chargeFollow=null,starFX=[];
 const exits=[
  {x:-21,z:19,name:'西渡口',gate:true}, {x:22,z:-21,name:'北山门',gate:true},
@@ -4549,6 +4573,7 @@ function clearHunt(){
  lever.phase='idle';lever.timer=0;lastExtract='normal';dropped=[];safeMsg='';
  airdrop=null;airdropDone=false;convoy=null;convoyDone=false;convoyKills=0;zoneBannerDur=2.8;
  chargeFollow=null;starFX=[];
+ bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];
 }
 function buildHunt(){
  for(let [x,z,tier] of stations){
@@ -4810,6 +4835,7 @@ function depart(){
  // interactiveLoot is read here only: tests flip it after depart() and still expect bare HP.
  applyStartArmor();grappleSpools=spoolMax();
  equippedJades=hideout.loadoutJades.slice(0,jadeSlotCap());jadeBag=[];jadeWaves=[];swiftTimer=0;bedrockCd=0;
+ bountyEarned=0;rollBounty();
  say('M 查看地图 · 绿框撤离',1.7);
 }
 function cost(){return 160*(rank+1)}
@@ -5217,7 +5243,7 @@ function paintMap(m,large){
   }
  }
  if(large){
-  let wp=typeof seasonWaypoint==='function'?seasonWaypoint():null;
+  let wp=(typeof seasonWaypoint==='function'?seasonWaypoint():null)||(typeof seasonEpWaypoint==='function'?seasonEpWaypoint():null);
   if(wp){
    let x=120+wp.x*SCALE,y=120+wp.z*SCALE,pulse=.55+.45*sin(mapNow()*4.2),rr=7+4*pulse;
    if(mapHas(m,'beginPath')){
@@ -5232,7 +5258,7 @@ function paintMap(m,large){
     m.restore();
    }
    if(mapHas(m,'fillText')){
-    let i=seasonActive(),title=i<6?SEASON_MISSIONS[i].title.replace(/^第.幕 · /,''):'赛季任务';
+    let i=seasonActive(),title=i<6?SEASON_MISSIONS[i].title.replace(/^第.幕 · /,''):(typeof seasonEpProgress==='function'&&seasonEpProgress().chapter?seasonEpProgress().chapter.title.replace(/^第.幕 · /,''):'赛季任务');
     m.textAlign='left';m.font='bold 8px KaiTi,serif';
     m.textAlign='right';mapText(m,'! '+title,x-11,y+4,'#fde68a');
    }
@@ -5280,7 +5306,7 @@ function showMap(){
  $('atlas').hidden=false;
  $('chartTitle').textContent=(lootZone?lootZone.name:zone())+'　·　'+Math.ceil(deadline-clock)+' 秒';
  safeMsg='';renderMapInventory();
- $('orders').textContent='开箱 '+min(opened,2)+'/2　击败 '+min(kills,3)+'/3　镇山将 '+(wanted?.hp>0?'在守':'已击败')+'　·　风印 '+collected+'　·　撤离额外 +'+prize()+' 两';
+ $('orders').textContent='开箱 '+min(opened,2)+'/2　击败 '+min(kills,3)+'/3　镇山将 '+(wanted?.hp>0?'在守':'已击败')+'　·　风印 '+collected+'　·　撤离额外 +'+prize()+' 两'+(bounty?'　·　悬赏 '+bounty.name+' '+(bounty.status==='done'?'已达成':bounty.status==='failed'?'已超时':bounty.cur+'/'+bounty.need):'');
  $('exitRoute').textContent='前往'+closest(exits).name+' · '+Math.ceil(dist(p,closest(exits)))+' 米';
  $('lootRoute').disabled=!chests.some(c=>!c.used);
  $('huntRoute').disabled=!wanted||wanted.hp<=0;
@@ -5321,7 +5347,7 @@ function clearMapPing(e){
 function hudExtra(live){
  $('brief').hidden=!live;
  $('bossBar').hidden=!live||!wanted||wanted.hp<=0||dist(p,wanted)>10;
- if(!live)return;
+ if(!live){if(typeof updateBountyHud==='function')updateBountyHud(false);return}
  if(!$('bossBar').hidden){
   $('bossHp').style.width=100*wanted.hp/wanted.maxhp+'%';
   $('bossName').textContent='镇山将　'+wanted.hp+' / '+wanted.maxhp+(wanted.hp<wanted.maxhp/2?'　狂怒':'');
@@ -5332,7 +5358,10 @@ function hudExtra(live){
  $('evac').disabled=!canExtract();
  $('north').textContent=route?'停步 · '+Math.ceil(dist(p,route))+' 米':'M　地图与背包';
  $('bag').textContent='背包 '+bag.length+'/'+(4+rank)+' · '+total()+' 两';
- $('streak').textContent=streak>1&&clock-lastHit<1.7?streak+' 连击':'';
+ let showStreak=streak>1&&clock-lastHit<1.7;
+ $('streak').textContent=showStreak?'连斩 ×'+streak:'';
+ if($('streak')&&$('streak').style)$('streak').style.color=showStreak?(streak>=8?'#7de8c8':streak>=5?'#fbbf24':'#f0d59a'):'';
+ if(typeof updateBountyHud==='function')updateBountyHud(live);
 }
 $('north').onclick=()=>{if(route)route=null;else showMap()};
 $('map').onclick=showMap;
@@ -5464,6 +5493,10 @@ function raidReport(t,list){
  let cell=(label,v)=>'<span><small>'+label+'</small><b>'+v+'</b></span>';
  let lostDrop=won&&lastExtract==='drop'&&dropped.length;
  let news=lastNewCodex.length?'<span class="repLine repCodex"><span class="repCodexBadge">新入藏 ×'+lastNewCodex.length+'</span> '+lastNewCodex.join(' · ')+' <button type="button" id="repCodexBtn">观阁</button></span>':'';
+ let bLine=bounty?'<span class="repLine repBounty">◆ 悬赏合约 · '+bounty.name+'：'
+   +(bounty.status==='done'?'已达成（即时入库 +'+bounty.reward+' 两）'
+     :bounty.status==='failed'?'已超时（'+bounty.cur+'/'+bounty.need+'）'
+     :'未完成（'+bounty.cur+'/'+bounty.need+'）')+'</span>':'';
  return '<span class="repTop"><span class="repGrade g'+grade+'">'+grade+'</span><span class="repMeta"><b>'+how+'</b><small>'+head+'</small></span></span>'
   +'<span class="repGrid">'+(won?cell('撤出物资总值',haulTotal()+' 两'):cell('遗失背包',total()+' 两'))
   +cell('安全箱保护',safe+' 两')+cell(won?'本局入库':'保底入库',earned+' 两')+'</span>'
@@ -5473,6 +5506,7 @@ function raidReport(t,list){
   +(lostDrop?'<span class="repLine repDrop">丢包舍弃 '+dropped.reduce((a,b)=>a+b.price,0)+' 两：'+itemsHTML(dropped)+'</span>':'')
   +'<span class="repLine"><b>'+(won?'背包：':'遗失背包：')+'</b>'+list+'</span>'
   +(won&&lastNewJades.length?'<span class="repLine">新解锁魂玉 · '+lastNewJades.map(id=>(jadeDef(id)||{name:id}).name).join(' · ')+'</span>':'')
+  +bLine
   +news
   +(saved?'':'<span class="repLine">浏览器未开启存储，银库仅本次有效</span>');
 }
@@ -5483,15 +5517,20 @@ function bagHTML(){
  return items.length?head.join('　')+'<br>'+items.join(' · '):'空';
 }
 // Put an item in the bag. A full bag swaps out its cheapest item when the new one is worth more.
+function noteBountyLoot(it,chest){
+ if(!raid||!it||typeof bountyEvent!=='function')return;
+ bountyEvent('loot',{rarity:it.rarity||0,zoneTier:(chest&&chest.zoneTier)||(lootZone&&lootZone.tier)||0});
+}
 function stow(it){
  let obj={name:it.name,price:it.price,rarity:it.rarity};
- if(bag.length<4+rank){bag.push(obj);seasonGot(obj);return {gain:it.price,out:null}}
+ if(bag.length<4+rank){bag.push(obj);seasonGot(obj);noteBountyLoot(obj,lootChest);return {gain:it.price,out:null}}
  let low=0;
  for(let i=1;i<bag.length;i++)if(bag[i].price<bag[low].price)low=i;
  let out=bag[low];
  if(it.price<=out.price)return null;
  bag[low]=obj;
  seasonGot(obj);
+ noteBountyLoot(obj,lootChest);
  return {gain:it.price-out.price,out};
 }
 // Safe box: two slots kept through death, banked with the bag on any extraction.
@@ -5532,7 +5571,7 @@ function takeToSafe(i){
   safeBox[low]=obj;
   c.items[i]={name:out.name,price:out.price,rarity:out.rarity||0,shown:true,taken:false};
  }else{safeBox.push(obj);it.taken=true}
- seasonGot(obj);seasonEvent('safe',obj);
+ seasonGot(obj);seasonEvent('safe',obj);noteBountyLoot(obj,c);
  safeClink();
  lootHint('🔒 '+it.name+' 锁入安全箱'+(out?' · '+out.name+' 退回箱中':'')+' · 阵亡亦不丢失',it.rarity>=3?'r'+it.rarity:'');
  if(!settleChest(c))renderLoot();
@@ -5657,6 +5696,26 @@ function focusChime(tier){
 function enemyFocusChime(boss){
  let f=boss?740:980;
  noteAt(0,f,f*1.72,.26,.06,'triangle');noteAt(.06,f*1.5,f*1.56,.28,.042);burstSound(4600,.18,.1,true);
+}
+function enemyCounterWindowCue(boss){
+ noteAt(0,boss?1175:1396,boss?1568:1760,.12,.055,'triangle');burstSound(5400,.09,.09,true);
+}
+function postureBreakSound(){
+ tone(280,72,.32,.095,'sawtooth');
+ noteAt(0,1175,880,.24,.065,'triangle');
+ noteAt(.04,1760,1318,.28,.05,'sine');
+ burstSound(3800,.24,.2,true);
+}
+function pushCallout(text,color='#ffd27a',dur=1.15,scale=1){
+ if(!text)return;
+ combatCallouts.push({text,color,life:dur,maxLife:dur,scale});
+ if(combatCallouts.length>3)combatCallouts.shift();
+}
+function postureCap(e){
+ if(!e)return 80;
+ if(e.boss)return 180;
+ if(e.convoyLead)return 140;
+ return e.kind===2?120:e.kind===1?60:80;
 }
 function counterClang(){
  tone(2093,2030,.56,.085,'triangle');
@@ -5970,7 +6029,7 @@ $('lootModal').onclick=e=>{if(e.target===$('lootModal'))closeLoot()};
 $('seasonBtn').onclick=()=>toggleSeasonPanel();
 $('seasonHud').onclick=()=>openSeasonPanel();
 $('seasonClose').onclick=()=>closeSeasonPanel();
-$('seasonClaim').onclick=()=>claimSeasonReward();
+$('seasonClaim').onclick=()=>{if(seasonActive()<6)claimSeasonReward();else if(typeof claimSeasonEpReward==='function')claimSeasonEpReward()};
  $('seasonPanel').onclick=e=>{if(e.target===$('seasonPanel'))closeSeasonPanel()};
 if($('mapSeason'))$('mapSeason').onclick=()=>openSeasonPanel();
 function zoneWatch(dt){
@@ -6060,6 +6119,7 @@ function seasonGot(it){
 }
 function seasonEvent(type,data){
  if(!season||typeof season!=='object')loadSeason();
+ if(typeof seasonEpUnlocked==='function'&&seasonEpUnlocked()&&typeof seasonEpEvent==='function')seasonEpEvent(type,data);
  let i=seasonActive();
  if(i>=6||season.claimed[i]||season.done[i])return;
  let p=season.p;
@@ -6153,7 +6213,16 @@ function seasonWaypoint(){
 }
 function seasonHudLine(){
  let i=seasonActive();
- if(i>=6)return '赛季完成 · 云岚踏风客';
+ if(i>=6){
+  if(typeof seasonEpProgress!=='function')return '赛季完成 · 云岚踏风客';
+  let ep=seasonEpProgress();
+  if(!ep.unlocked)return '赛季完成 · 云岚踏风客';
+  if(ep.complete)return '赛季全章完成 · 云岚破风尊';
+  let m=SEASON_EPILOGUE_MISSIONS[ep.active];
+  if(!m)return '赛季完成 · 云岚踏风客';
+  if(seasonEp.done[ep.active])return m.title+'　可领取　·　N 赛季秘卷';
+  return m.title+'　'+ep.progress.label+'　·　N 赛季秘卷';
+ }
  let m=SEASON_MISSIONS[i],p=season.p,label='';
  if(season.done[i])return m.title+'　可领取　·　N 赛季秘卷';
  if(i===0)label=(p.extracted?2:min(2,p.chests))+'/2';
@@ -6171,13 +6240,42 @@ function updateSeasonHud(live){
  if(!show)return;
  let t=seasonHudLine();
  if(seasonHudText!==t){seasonHudText=t;el.textContent=t}
- let claim=seasonActive()<6&&season.done[season.active]?'1':'0';
- if(el.dataset.claim!==claim)el.dataset.claim=claim;
+ let claim='0';
+ if(seasonActive()<6&&season.done[season.active])claim='1';
+ else if(seasonActive()>=6&&typeof seasonEpProgress==='function'&&seasonEpProgress().claimable)claim='1';
+ if(el.dataset&&el.dataset.claim!==claim)el.dataset.claim=claim;
 }
 function seasonFillLetter(){
  let box=$('seasonLetter');if(!box)return;
- box.replaceChildren();
+ box.replaceChildren?.();
  let s=seasonProgress(),i=s.active,m=SEASON_MISSIONS[min(i,5)];
+ if(i>=6&&typeof seasonEpProgress==='function'){
+  let ep=seasonEpProgress();
+  if(ep.complete){
+   box.appendChild(elt('h3','','赛季全章完成 · 云岚破风尊'));
+   box.appendChild(elt('p','',SEASON_EPILOGUE_MISSIONS[1].epi));
+   box.appendChild(elt('p','','称号已解锁：「云岚破风尊」'));
+  }else if(ep.chapter){
+   let show=ep.chapter;
+   box.appendChild(elt('h3','',show.title));
+   box.appendChild(elt('p','',show.brief));
+   if(seasonEp.done[ep.active])box.appendChild(elt('p','',show.epi));
+   let obj=elt('div','seasonObj');
+   obj.appendChild(elt('b','','目标 · '+ep.progress.label));
+   for(const line of show.objs)obj.appendChild(elt('div','',line));
+   let bar=elt('div','seasonBar');bar.id='seasonBar';
+   let fill=elt('i','');fill.style.width=Math.round(100*ep.progress.cur/max(1,ep.progress.need))+'%';
+   bar.appendChild(fill);obj.appendChild(bar);box.appendChild(obj);
+   box.appendChild(elt('div','seasonReward','奖励　'+show.reward+' 两'+(show.titleUnlock?'　·　称号「'+show.titleUnlock+'」':'')+(show.jadeBonus?'　·　魂玉一枚':'')));
+  }else{
+   box.appendChild(elt('h3','','赛季完成 · 云岚踏风客'));
+   box.appendChild(elt('p','',SEASON_MISSIONS[5].epi));
+   box.appendChild(elt('p','','称号已解锁：「云岚踏风客」'));
+  }
+  box.appendChild(elt('div','','沈清辞'));
+  let seal=elt('div','','沈清辞');seal.id='seasonSeal';box.appendChild(seal);
+  return;
+ }
  let show=i>=6?SEASON_MISSIONS[5]:m;
  box.appendChild(elt('h3','',i>=6?'赛季完成 · 云岚踏风客':show.title));
  box.appendChild(elt('p','',i>=6?SEASON_MISSIONS[5].epi:show.brief));
@@ -6197,22 +6295,42 @@ function seasonFillLetter(){
 }
 function renderSeasonPanel(){
  let list=$('seasonList');if(!list)return;
- list.replaceChildren();
+ list.replaceChildren?.();
  let s=seasonProgress();
  SEASON_MISSIONS.forEach((m,i)=>{
   let state=season.claimed[i]?'claimed':season.done[i]?'done':i===s.active?'active':i<s.active?'claimed':'locked';
-  let li=elt('li','');li.dataset.state=state;
+  let li=elt('li','');if(li.dataset)li.dataset.state=state;
   li.appendChild(elt('b','',m.title));
   li.appendChild(elt('small','',state==='locked'?'未启':state==='active'?(season.done[i]?'可领取':'进行中'):state==='done'?'可领取':'已领取'));
   list.appendChild(li);
  });
+ if(typeof SEASON_EPILOGUE_MISSIONS!=='undefined'){
+  let ep=typeof seasonEpProgress==='function'?seasonEpProgress():null;
+  SEASON_EPILOGUE_MISSIONS.forEach((m,i)=>{
+   let unlocked=ep&&ep.unlocked;
+   let state=!unlocked?'locked':seasonEp.claimed[i]?'claimed':seasonEp.done[i]?'done':i===ep.active?'active':i<ep.active?'claimed':'locked';
+   let li=elt('li','');if(li.dataset)li.dataset.state=state;
+   li.appendChild(elt('b','',m.title+' · 续章'));
+   li.appendChild(elt('small','',state==='locked'?'未启':state==='active'?(seasonEp.done[i]?'可领取':'进行中'):state==='done'?'可领取':'已领取'));
+   list.appendChild(li);
+  });
+ }
  seasonFillLetter();
  let btn=$('seasonClaim');
  if(btn){
-  let ready=s.claimable;
-  btn.disabled=!ready;
-  btn.className=ready?'on':'';
-  btn.textContent=s.complete?'赛季已完成':ready?(s.active===5?'领取奖励 / 解锁称号':'领取奖励 / 开启下一幕'):'领取奖励 / 开启下一幕';
+  if(s.active<6){
+   let ready=s.claimable;
+   btn.disabled=!ready;
+   btn.className=ready?'on':'';
+   btn.textContent=ready?(s.active===5?'领取奖励 / 解锁称号':'领取奖励 / 开启下一幕'):'领取奖励 / 开启下一幕';
+  }else if(typeof seasonEpProgress==='function'){
+   let ep=seasonEpProgress();
+   btn.disabled=!ep.claimable;
+   btn.className=ep.claimable?'on':'';
+   btn.textContent=ep.complete?'赛季已完成':ep.claimable?(ep.active===1?'领取奖励 / 解锁称号':'领取奖励 / 开启下一幕'):'领取奖励 / 开启下一幕';
+  }else{
+   btn.disabled=true;btn.className='';btn.textContent='赛季已完成';
+  }
  }
 }
 function openSeasonPanel(){
@@ -6233,6 +6351,118 @@ function closeSeasonPanel(){
 }
 function toggleSeasonPanel(){seasonOpen?closeSeasonPanel():openSeasonPanel()}
 loadSeason();
+const SEASON_EP_KEY='yunlan-season-s1-ep';
+const SEASON_EPILOGUE_MISSIONS=[
+ {chapterNo:7,title:'第七幕 · 截镖破势',reward:520,jadeBonus:true,
+  objs:['累计完成 2 次定力破防或红光振刀','截杀金衣镖头夺取押镖密匣，或完成 1 次局内悬赏合约'],
+  brief:'沈清辞压低烛火，推过一封加急暗笺：踏风问鼎之后，谷中反倒更不安生。北道金衣镖队借夜雾押运前朝秘宝穿行三禁地，重甲精锐皆已习得连环蓄力与侧闪拆招。先破其定力、再截其镖匣或履一桩局内悬赏，让这山谷知道，踏风阁的刀从未入鞘。',
+  epi:'沈清辞将半块断镖印压在青石上：镖队已溃，重甲定力也挡不住你。谷心上空将有异象——真正的大局，在下一幕。'},
+ {chapterNo:8,title:'第八幕 · 天降逐鹿',reward:680,titleUnlock:'云岚破风尊',
+  objs:['启封 1 次天降秘匣，或搜获 1 件绝世红品宝物','完成 1 次局内悬赏合约','单局携带总值达到 1600 两并成功撤离'],
+  brief:'终章密卷无印，唯有一道朱砂风纹。天降秘匣坠落三禁地，烽烟所指便是群雄逐鹿之地。老朽要你亲赴绝险：夺天降秘匣或绝世大红，履一纸悬赏合约，再携一千六百两以上重宝安然出山。此役既成，踏风阁金令相授，尊号「云岚破风尊」。',
+  epi:'沈清辞起身长揖，风卷珠帘：八幕尽毕，云岚劫已定。昔日落霞台前问路之客，今日已是云岚破风尊。山海苍茫，后会有期。'}
+];
+function seasonEpBlank(){
+ return {v:1,done:[0,0],claimed:[0,0],title:'',
+  p:{breaks:0,convoyOrBounty:0,airdropOrRed:0,bounty:0,bigExtract:0}};
+}
+let seasonEp=seasonEpBlank();
+function loadSeasonEp(){
+ seasonEp=seasonEpBlank();
+ try{
+  let raw=JSON.parse(localStorage.getItem(SEASON_EP_KEY)||'null');
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return seasonEp;
+  let d=seasonEpBlank();
+  for(let i=0;i<2;i++){d.done[i]=raw.done&&raw.done[i]?1:0;d.claimed[i]=raw.claimed&&raw.claimed[i]?1:0}
+  d.title=raw.title==='云岚破风尊'?'云岚破风尊':'';
+  if(raw.p&&typeof raw.p==='object'){
+   d.p.breaks=clamp(seasonInt(raw.p.breaks),0,2);
+   d.p.convoyOrBounty=seasonInt(raw.p.convoyOrBounty)?1:0;
+   d.p.airdropOrRed=seasonInt(raw.p.airdropOrRed)?1:0;
+   d.p.bounty=seasonInt(raw.p.bounty)?1:0;
+   d.p.bigExtract=seasonInt(raw.p.bigExtract)?1:0;
+  }
+  let n=0;while(n<2&&d.claimed[n])n++;
+  if(n>=2)d.title='云岚破风尊';
+  seasonEp=d;
+ }catch{seasonEp=seasonEpBlank()}
+ return seasonEp;
+}
+function saveSeasonEp(){
+ try{localStorage.setItem(SEASON_EP_KEY,JSON.stringify(seasonEp))}catch{}
+}
+function seasonEpUnlocked(){return seasonActive()>=6}
+function seasonEpActive(){
+ if(!seasonEpUnlocked())return -1;
+ let i=0;while(i<2&&seasonEp.claimed[i])i++;
+ return i;
+}
+function seasonEpMark(){
+ let i=seasonEpActive();
+ if(i<0||i>=2||seasonEp.done[i]||seasonEp.claimed[i])return;
+ let p=seasonEp.p,ok=false;
+ if(i===0)ok=p.breaks>=2&&p.convoyOrBounty>=1;
+ else ok=!!(p.airdropOrRed&&p.bounty&&p.bigExtract);
+ if(!ok)return;
+ seasonEp.done[i]=1;saveSeasonEp();
+ if(interactiveLoot)say('赛季秘卷 · '+SEASON_EPILOGUE_MISSIONS[i].title+' 可领取',2.2,'#fde68a');
+}
+function seasonEpEvent(type,data){
+ if(!seasonEp||typeof seasonEp!=='object')loadSeasonEp();
+ if(!seasonEpUnlocked())return;
+ let i=seasonEpActive();
+ if(i<0||i>=2||seasonEp.done[i]||seasonEp.claimed[i])return;
+ let p=seasonEp.p;
+ if(i===0){
+  if(type==='counter'||type==='postureBreak')p.breaks=min(2,(p.breaks||0)+1);
+  if(type==='convoy'||type==='bounty')p.convoyOrBounty=1;
+ }else if(i===1){
+  if(type==='airdrop'||(type==='item'&&(data?.rarity||0)>=4))p.airdropOrRed=1;
+  if(type==='bounty')p.bounty=1;
+  if(type==='extract'&&(data?.haul||0)>=1600)p.bigExtract=1;
+ }
+ saveSeasonEp();
+ seasonEpMark();
+}
+function seasonEpProgress(){
+ let unlocked=seasonEpUnlocked(),active=seasonEpActive(),p=seasonEp.p,m=active>=0&&active<2?SEASON_EPILOGUE_MISSIONS[active]:null;
+ let cur=0,need=1,label='';
+ if(active===0){cur=min(2,p.breaks||0)+(p.convoyOrBounty?1:0);need=3;label=cur+'/3'}
+ else if(active===1){cur=(p.airdropOrRed?1:0)+(p.bounty?1:0)+(p.bigExtract?1:0);need=3;label=cur+'/3'}
+ else if(active>=2){cur=1;need=1;label='完成'}
+ return {unlocked,active,total:2,done:seasonEp.done.slice(),claimed:seasonEp.claimed.slice(),complete:active>=2,title:seasonEp.title,chapter:m,
+  progress:{cur,need,label,flags:{...p}},claimable:active>=0&&active<2&&!!seasonEp.done[active]&&!seasonEp.claimed[active]};
+}
+function claimSeasonEpReward(){
+ let i=seasonEpActive();
+ if(i<0||i>=2||!seasonEp.done[i]||seasonEp.claimed[i])return false;
+ let m=SEASON_EPILOGUE_MISSIONS[i];
+ seasonEp.claimed[i]=1;
+ bank+=m.reward;
+ if(m.jadeBonus){
+  let id=null;
+  for(const j of SOULJADES)if(hideout.unlockedJades.indexOf(j.id)<0){id=j.id;break}
+  if(id){hideout.unlockedJades.push(id);saveHideout()}
+  else bank+=180;
+ }
+ if(i===1)seasonEp.title='云岚破风尊';
+ seasonEp.p=seasonEpBlank().p;
+ save();saveSeasonEp();seasonChime();
+ if(interactiveLoot)say(i===1?'续章完成 · 称号「云岚破风尊」':'领取 '+m.reward+' 两 · 下一幕已开启',2.2,'#fde68a');
+ if(seasonOpen)renderSeasonPanel();
+ return true;
+}
+function seasonEpWaypoint(){
+ if(!seasonEpUnlocked()||seasonEpActive()>=2)return null;
+ let i=seasonEpActive();
+ if(i===0){
+  if(convoy&&convoy.lead&&convoy.lead.hp>0)return {x:convoy.lead.x,z:convoy.lead.z,name:'金衣镖头'};
+  return {x:CONVOY_WAYPOINTS[0].x,z:CONVOY_WAYPOINTS[0].z,name:'秘宝镖道'};
+ }
+ if(airdrop&&airdrop.chest&&!airdrop.chest.used)return {x:airdrop.chest.x,z:airdrop.chest.z,name:airdrop.spot&&airdrop.spot.name||'天降秘匣'};
+ return {x:AIRDROP_SPOTS[0].x,z:AIRDROP_SPOTS[0].z,name:AIRDROP_SPOTS[0].name};
+}
+loadSeasonEp();
 const CODEX_META={
  '松烟墨':{desc:'墨香未散，落霞台书吏常用的松烟。',clue:'谷中寻常木匣 / 青玉箱'},
  '素银簪':{desc:'一支素银，曾别在赶路人的发间。',clue:'谷中寻常木匣 / 青玉箱'},
@@ -6521,6 +6751,7 @@ function dropConvoyChest(e){
  if(convoy){convoy.chest=chest;convoy.alive=false}
  lootRev++;
  convoyKills++;
+ if(typeof seasonEpEvent==='function')seasonEpEvent('convoy',e);
  sparks(e,0xfbbf24,28);
  if(typeof fx!=='undefined'&&fx)fx.push({burst:true,x:e.x,z:e.z,y:0.1,life:0.62});
  showEventBanner('◆ 斩获金衣镖头 · 掉落【押镖密匣】· 悬赏 +'+CONVOY_BOUNTY+' 两 ◆',1,3.4);
@@ -6550,6 +6781,69 @@ function stepConvoy(dt){
   }
  }
 }
+function rollBounty(seedOrIndex){
+ if(!raid||dojo)return null;
+ const n=BOUNTY_POOL.length;
+ let tpl;
+ if(typeof seedOrIndex==='string')tpl=BOUNTY_POOL.find(t=>t.id===seedOrIndex)||BOUNTY_POOL[0];
+ else if(Number.isInteger(seedOrIndex))tpl=BOUNTY_POOL[((seedOrIndex%n)+n)%n];
+ else tpl=BOUNTY_POOL[floor(Math.random()*n)];
+ bounty={id:tpl.id,name:tpl.name,desc:tpl.desc,cur:0,need:tpl.need,reward:tpl.reward,left:tpl.time,maxTime:tpl.time,status:'active',doneAt:0};
+ bountyHudKey='';
+ return bounty;
+}
+function completeBounty(){
+ if(!bounty||bounty.status!=='active')return false;
+ bounty.status='done';bounty.cur=bounty.need;bounty.doneAt=clock;
+ bountyEarned+=bounty.reward;bank+=bounty.reward;save();
+ if(typeof seasonEpEvent==='function')seasonEpEvent('bounty',bounty);
+ seasonChime();sparks(p,0xfbbf24,16);
+ showEventBanner('★ 悬赏合约达成 · '+bounty.name+' · 即时入库 +'+bounty.reward+' 两 ★',1,3.2);
+ say('悬赏达成 · +'+bounty.reward+' 两已入银库',2.4,'#fde68a');
+ bountyHudKey='';
+ return true;
+}
+function bountyEvent(type,data){
+ if(!raid||dojo||!bounty||bounty.status!=='active')return false;
+ let hit=false;
+ if(bounty.id==='elite_hunt'&&type==='kill'&&(data?.boss||data?.convoyLead||data?.airdropGuard||(data?.kind===2&&lootZoneAt(data.x,data.z)?.tier>0)))hit=true;
+ else if(bounty.id==='counter_master'&&(type==='counter'||type==='postureBreak'))hit=true;
+ else if(bounty.id==='vault_relic'&&type==='loot'&&((data?.rarity||0)>=4||((data?.rarity||0)>=3&&((data?.zoneTier||0)>0||!!lootZone))))hit=true;
+ else if(bounty.id==='finisher_trial'&&type==='finish')hit=true;
+ if(!hit)return false;
+ bounty.cur++;
+ if(bounty.cur>=bounty.need){completeBounty();return true}
+ return false;
+}
+function stepBounty(dt){
+ if(!bounty||bounty.status!=='active')return;
+ bounty.left=max(0,(bounty.left||0)-dt);
+ if(bounty.left<=0){
+  bounty.status='failed';bountyHudKey='';
+  tone(260,150,.25,.04,'triangle');
+  say('悬赏合约超时 · '+bounty.name,1.8,'#94a3b8');
+ }
+}
+function updateBountyHud(live){
+ const el=$('bountyHud');if(!el)return;
+ const show=!!(live&&raid&&!dojo&&bounty);
+ el.hidden=!show;
+ if(!show)return;
+ const sec=Math.ceil(bounty.left||0),key=bounty.id+'|'+bounty.status+'|'+bounty.cur+'|'+sec;
+ if(key===bountyHudKey)return;
+ bountyHudKey=key;
+ if(el.dataset)el.dataset.state=bounty.status;
+ el.replaceChildren?.();
+ const mm=floor(sec/60),ss=String(sec%60).padStart(2,'0');
+ const timeText=bounty.status==='done'?'已完成 +'+bounty.reward+'两':bounty.status==='failed'?'已超时':mm+':'+ss;
+ el.appendChild?.(elt('b','', '◆ '+bounty.name+'　'+timeText));
+ el.appendChild?.(elt('small','',bounty.desc||''));
+ el.appendChild?.(elt('small','','进度 '+bounty.cur+'/'+bounty.need));
+ const bar=elt('i','');
+ const pct=bounty.need?clamp(bounty.cur/bounty.need,0,1):0;
+ if(bar.style)bar.style.width=Math.round(100*pct)+'%';
+ el.appendChild?.(bar);
+}
 function advanceRaid(dt){
  if(clock>=deadline){pause('lost');return}
  stepArmorJob(dt);
@@ -6558,6 +6852,7 @@ function advanceRaid(dt){
  zoneWatch(dt);
  if(!convoyDone&&!dojo&&clock>=CONVOY_TIME)spawnConvoy(0);
  if(!airdropDone&&!dojo&&clock>=AIRDROP_TIME)spawnAirdrop();
+ stepBounty(dt);
  advanceLever(dt);
  advanceLoot(dt);
  if(!job)return;
@@ -6573,6 +6868,7 @@ function advanceRaid(dt){
   else{
    c.searched=true;opened++;populateChest(c);lootRev++;
    seasonEvent('chest',c);
+   if(c.airdrop&&typeof seasonEpEvent==='function')seasonEpEvent('airdrop',c);
    let sup=takeSupplies(c);
    if(interactiveLoot){openLoot(c);if(sup)supplyHint(sup)}else autoLoot(c,sup);
   }
@@ -7231,6 +7527,7 @@ function training(){
   practiceHits=practiceDamage=practiceBest=practiceStart=0;
   rage=ULT_MAX;ultTime=0;ultCd=0;
   equippedJades=hideout.loadoutJades.slice(0,jadeSlotCap());jadeBag=[];jadeWaves=[];swiftTimer=0;bedrockCd=0;
+  bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];
   let dummy=actor(0,14.92,0,999999);
   dummy.dummy=true;dummy.home={x:dummy.x,z:dummy.z};dummy.dir=0;
   enemies=[dummy];frameTraining(dummy);
@@ -7295,7 +7592,7 @@ function resetDrill(){
   Object.assign(enemies[0],{fly:0,vFly:0,down:0,tumble:0,drop:false,airDrift:0,launch:0,flash:0,stun:0,dir:0});
   splashes=[];windLines=[];echoes=[];frameTraining(enemies[0]);p.wings=0;p.gliding=false;counter=readyHop=zoomPulse=0;
   numbers=[];ripples=[];fx=[];banner=null;rage=ULT_MAX;ultTime=0;ultCd=0;jadeWaves=[];swiftTimer=0;bedrockCd=0;
-  chargeFollow=null;starFX=[];say('重新试招',.6)
+  chargeFollow=null;starFX=[];bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];say('重新试招',.6)
 }
 function techniqueHUD(live,model){
   let on=!model&&(mode==='ready'||mode==='run')&&!demo;
@@ -7479,6 +7776,10 @@ function strike(cast,hit){
     if(!ok)continue;
     landed=true;
     damage(t,power,big);
+    if(t.hp>0){
+     if(cast.focus)addPosture(t,16,'focus');
+     if(cast.followup)addPosture(t,14,'followup');
+    }
     if(canRise(cast)&&t.hp>0&&(!cast.liftTarget||t===cast.target))cast.liftTarget=t;
     // White hits bounce off an enemy's blue windup; a blue strike breaks guard and windup alike.
     let poised=t.focus&&t.wind>0;
@@ -7616,11 +7917,37 @@ function triggerCounter(e){
   }
   ripples.push({x:e.x,z:e.z,y:.9,life:.37,max:3.1,m:weapon,dir:p.dir,motion:'counter',tint:RED_TINT});
   sparks(e,0xff3b30,26);sparks(p,0xffe08a,12);
-  damage(e,hasJade('soulsteal')?40:28,true);
+  damage(e,hasJade('soulsteal')?40:28,true,false,true);
+  if(e.hp>0)addPosture(e,65,'counter');
   if(hasJade('soulsteal')){soulstealHeal(16,28);soulstealFX(e)}
   addRage(30);
   seasonEvent('counter',e);
+  if(raid)bountyEvent('counter',e);
   say(e.hp>0?'振刀缴械 · 按 F 处决！':'振刀绝杀！',1.8,'#ff6b6b');
+}
+function breakPosture(e){
+ if(!e||e.dummy||e.hp<=0||e.postureBreak>0)return false;
+ const hold=e.boss?2.4:3.2;
+ e.posture=postureCap(e);
+ e.postureBreak=hold;
+ e.exec=max(e.exec||0,hold);
+ e.stun=max(e.stun||0,hold);
+ e.wind=0;e.focus=false;e.focusChimed=false;e.evade=0;
+ e.cool=max(e.cool||0,hold+0.35);
+ hitstop(0.08,0.16);sparks(e,0xffd26a,20);sparks(e,0xff5a36,12);
+ ripples.push({x:e.x,z:e.z,y:.12,life:.37,max:2.6,m:weapon,dir:p.dir,motion:'counter',tint:[0xfff6d6,0xfbbf24,0xff5a36,0x7a1210]});
+ postureBreakSound();pushCallout('定力破防 · 可处决！','#fbbf24',1.35,1.15);say('定力击破 · 按 F 处决！',1.6,'#fbbf24');
+ if(typeof seasonEpEvent==='function')seasonEpEvent('postureBreak',e);
+ if(raid)bountyEvent('postureBreak',e);
+ return true;
+}
+function addPosture(e,amount,source=''){
+ if(!e||e.dummy||e.hp<=0||!(amount>0)||e.postureBreak>0)return false;
+ const cap=postureCap(e);
+ e.posture=min(cap,(e.posture||0)+amount);
+ e.postureRegen=2.4;
+ if(e.posture>=cap)return breakPosture(e);
+ return false;
 }
 // Finishers reuse each weapon's charged motion with their own damage; arts[] keeps its 18 entries.
 const finisherArts=arts.map((list,m)=>({...list[4],name:['绝影处决','贯虹处决','断岳处决'][m],
@@ -7636,7 +7963,7 @@ function executeFinisher(e){
   const art=finisherArts[weapon];
   armorJob=route=null;endMotion(true);
   p.dir=angle(p,e);duelTarget=e;lastHit=clock;
-  e.exec=e.wind=0;e.focus=false;e.stun=max(e.stun,art.duration+.5);
+  e.exec=e.wind=0;e.focus=false;e.postureBreak=0;e.posture=0;e.stun=max(e.stun,art.duration+.5);
   p.duration=p.slash=art.duration;p.cd=art.duration+.08;p.inv=max(p.inv,art.duration+.2);
   let step=max(0,dist(p,e)-(weapon===1?1.55:1.15));
   motionCast=pending={art,level:1,target:e,dir:p.dir,origin:{x:p.x,z:p.z},step,elapsed:0,hit:0,moved:0,boosted:false,focus:true,finisher:true};
@@ -7644,12 +7971,13 @@ function executeFinisher(e){
   tempo=max(tempo,.35);zoomPulse=.9;redFlash=max(redFlash,.25);
   tone(320,960,.22,.055,'triangle');burstSound(4800,.28,.18,true);
   seasonEvent('finish',e);
+  if(raid)bountyEvent('finish',e);
   say('处 决 · '+art.name,1.2,'#ff7373');
 }
 function finisherStrike(cast,hit){
   let t=cast.target,art=cast.art,last=hit===art.hits.length-1;
   if(!t||t.hp<=0||dist(p,t)>art.reach+1.2)return;
-  damage(t,art.hits[hit][1],true);
+  damage(t,art.hits[hit][1],true,false,true);
   t.stun=max(t.stun,.5);hitFlash=.2;
   hitstop(last?0.088:0.05,last?0.20:0.11);
   finisherClang(last);
@@ -8130,6 +8458,20 @@ function overlayFX(){
   if(ultTime>0){
     ctx.globalAlpha=.18+.08*sin(time*5);ctx.strokeStyle='#7de8c888';ctx.lineWidth=10;ctx.strokeRect(4,4,W-8,H-8);ctx.globalAlpha=1
   }
+  if(combatCallouts&&combatCallouts.length){
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let i=0;i<combatCallouts.length;i++){
+      let c=combatCallouts[i],u=clamp((c.life||0)/(c.maxLife||1),0,1);
+      let y=H*0.28-i*28,sz=floor(18*(c.scale||1));
+      ctx.globalAlpha=clamp(u*1.15,0,1);
+      ctx.font='800 '+sz+'px KaiTi,serif';
+      ctx.lineWidth=3;ctx.strokeStyle='#120c08cc';
+      if(ctx.strokeText)ctx.strokeText(c.text,W*.5,y);
+      ctx.fillStyle=c.color||'#ffd27a';
+      if(ctx.fillText)ctx.fillText(c.text,W*.5,y);
+    }
+    ctx.globalAlpha=1;
+  }
   ctx.restore()
 }
 // Ages each entry and rebuilds the list only when one has run out.
@@ -8148,6 +8490,7 @@ function motion(dt){
  }
   numbers=expire(numbers,'life',dt);
   if(typeof starFX!=='undefined')starFX=expire(starFX,'life',dt);
+  if(typeof combatCallouts!=='undefined')combatCallouts=expire(combatCallouts,'life',dt);
   for(let e of enemies){enemyFlight(e,dt);e.flash=max(0,(e.flash||0)-dt);e.launch=max(0,(e.launch||0)-dt*2.6)}
  airStep(dt);
  stepAttack(dt);
@@ -8405,6 +8748,9 @@ function actor(x, z, kind, hp) {
           // Blue focus, red counter, disarm/finisher windows and armor.
           focus: false, atk: 0, red: 0, zc: 0, disarmed: 0, exec: 0, focusTier: 0,
           armor: 0, armorMax: 0, armorTier: 0,
+          posture: 0, postureBreak: 0, postureRegen: 0,
+          evade: 0, evadeDir: 0, evadeCd: 0, evadeHits: 0,
+          focusChimed: false, comboChain: 0,
         };
       }
       function nextWave() {
@@ -8559,6 +8905,7 @@ function actor(x, z, kind, hp) {
  equippedJades=[];jadeBag=[];jadeWaves=[];swiftTimer=0;bedrockCd=0;
  rage=0;ultTime=0;ultCd=0;lastNewCodex=[];
  airdrop=null;airdropDone=false;convoy=null;convoyDone=false;convoyKills=0;zoneBannerDur=2.8;chargeFollow=null;starFX=[];
+ bounty=null;bountyEarned=0;bountyHudKey='';combatCallouts=[];
  $('restart').textContent='重新开始';
         takeOver();
         wasDemo = false;
@@ -8628,7 +8975,7 @@ function actor(x, z, kind, hp) {
         mode = t;
         clearInput();
         let result = t == 'won' || t == 'lost';
-        if(result){freeze=kick=0;chargeFollow=null}
+        if(result){freeze=kick=0;chargeFollow=null;combatCallouts=[]}
         // Death and timeout lose the bag, but the safe box still reaches the vault.
         if (raid && t === 'lost') {
           earned = safeTotal();
@@ -8756,19 +9103,25 @@ function actor(x, z, kind, hp) {
         tri(put(s[5], hx, hy, hz * 1.004), put(s[6], c[0] + nx * 0.4, c[1] + ny * 0.4, z * 1.004),
           put(s[7], c[0] - nx * 0.4, c[1] - ny * 0.4, z * 1.004), color(0xfff4d6));
       }
-      function damage(e,d,big=d>=35,airHit=false){
+      function damage(e,d,big=d>=35,airHit=false,noVuln=false){
  if(ultTime>0)d=Math.round(d*ULT_DMG_MULT);
  if(hasJade('swiftstep')&&swiftTimer>0)d=Math.round(d*1.25);
  if(e&&e.shred>0)d=Math.round(d*1.25);
+ if(e&&e.postureBreak>0&&!noVuln)d=Math.round(d*1.25);
  if(e.dummy)return drillHit(e,d,big);
         if(e.hp<=0||mode!=='run')return;
         if(raid) d=Math.round(d*(1+forge*.075));
  if(d<76&&!lock&&dist(p,e)<4.36&&!route)duelTarget=e;
  streak=clock-lastHit<1.7?streak+1:1;
  lastHit=clock; bestHit=max(bestHit,streak);
+ if(streak===3||streak===5||streak===8||streak===12)pushCallout('连斩 ×'+streak,streak>=8?'#7de8c8':streak>=5?'#fbbf24':'#fff1cc',.95,streak>=5?1.1:1);
  contactFX(e,d,big);
  e.hp -= d;
  e.flash=.137;
+ if(e.hp>0){
+  addPosture(e,airHit?8:big?24:12);
+  if(!airHit&&(e.boss||e.convoyLead||e.kind===2)&&e.postureBreak<=0&&e.exec<=0)e.evadeHits=(e.evadeHits||0)+1;
+ }
  if(big){e.launch=e.boss?.12:.52;e.wind=0;if(e.boss&&e.mark){e.mark=null;say('破招 · 裂地中断',.76)}}
  if(e.boss&&e.hp<=0)e.mark=null;
  // A blue windup shrugs off white hits: no flinch, the swing keeps coming.
@@ -8776,6 +9129,7 @@ function actor(x, z, kind, hp) {
         let a=angle(p,e),force=airHit?0:big?.89:.21;move(e,sin(a)*force,cos(a)*force);
         if (e.hp <= 0) {
           kills++;if(raid)loot(e.boss?3:e.kind===2?2:1);
+          if(raid)bountyEvent('kill',e);
           let spool=addSpools(e.boss?2:1);if(spool)message+=' · 线轴 +'+spool;
           if(raid&&e.boss)seasonEvent('boss',e);
           if(raid&&e.boss&&p.armorMax>0){wearArmor(4);armorPowders=min(POWDER_MAX,armorPowders+2);armorFlash=.3;say('斩镇山将 · 换上金甲',1.8,'#fbbf24')}
@@ -8799,6 +9153,7 @@ function actor(x, z, kind, hp) {
           e.stun = 1.5;
           e.wind = 0;
           damage(e, 34,true);
+          if(e.hp>0)addPosture(e,45,'parry');
           counter=1.3;p.cd=0;p.q=.35;stamina=min(100,stamina+27);p.dir=angle(p,e);
           p.inv = 0.38;
           sparks(p, 0x88ffff);
@@ -8875,7 +9230,7 @@ function actor(x, z, kind, hp) {
  if(p.y>.12&&p.ground===0||p.vy>0){endMotion(true);p.wings=0;p.gliding=false;p.ground=0;p.plunge=true;p.vy=-12;p.duration=p.slash=.35;tone(720,88,.2,.046,'triangle');return}
  lightAttack();
       }
-      const timers = ['dash', 'slash', 'block', 'cd', 'stun', 'inv', 'cool', 'red', 'disarmed', 'exec'];
+      const timers = ['dash', 'slash', 'block', 'cd', 'stun', 'inv', 'cool', 'red', 'disarmed', 'exec', 'postureBreak', 'postureRegen', 'evade', 'evadeCd'];
       function tick(dt) {
         if (demo) pilot();
         ultTime=max(0,ultTime-dt);ultCd=max(0,ultCd-dt);
@@ -8901,7 +9256,9 @@ function actor(x, z, kind, hp) {
         if (comboTimer <= 0) chain = 0;
         for (let n = -1; n < enemies.length; n++) {
           let obj = n < 0 ? p : enemies[n];
-          for (let k of timers) obj[k] = max(0, obj[k] - dt);
+          let wasBreak=(obj.postureBreak||0)>0;
+          for (let k of timers) obj[k] = max(0, (obj[k]||0) - dt);
+          if(wasBreak&&!(obj.postureBreak>0))obj.posture=0;
         }
         for (let k of ['q', 'd', 'r', 'zc']) p[k] = max(0, p[k] - dt);
         if(dojo)stamina=100;
@@ -8909,6 +9266,9 @@ function actor(x, z, kind, hp) {
         applyFootwork(dt);
         if(raid)stepConvoy(dt);
         for (let e of enemies) {
+          if(e.postureRegen<=0&&e.postureBreak<=0&&e.stun<=0&&e.posture>0){
+            e.posture=max(0,e.posture-postureCap(e)*0.16*dt);
+          }
           if (e.dummy||e.fly>0||e.down>0||e.hp <= 0 || e.stun > 0 || (e.boss && e.mark)) continue;
           if(e.convoyPatrol)continue;
           let l=dist(e,p);
@@ -8916,13 +9276,33 @@ function actor(x, z, kind, hp) {
   e.speed=0;if(dist(e,e.home)>.25){e.dir=angle(e,e.home);move(e,dt*1.9*sin(e.dir),dt*1.9*cos(e.dir));e.speed=.59;e.walk+=dt*5}
   continue
  }
+          if((e.evade||0)>0){
+            move(e,sin(e.evadeDir||0)*dt*5.8,cos(e.evadeDir||0)*dt*5.8);
+            e.dir=angle(e,p);e.speed=.8;e.walk+=dt*8;
+            continue;
+          }
+          if((e.boss||e.convoyLead||e.kind===2)&&(e.evade||0)<=0&&(e.evadeCd||0)<=0&&(e.evadeHits||0)>=3&&e.wind<=0&&e.cool>0.15&&l<3.6&&(p.slash>0||heldHeavy)){
+            e.evade=0.26;e.evadeCd=e.boss?4.2:5.5;e.evadeHits=0;e.evadeDir=(e.dir||0)+((e.atk%2?1:-1)*PI*0.5);
+            e.cool=0.12;
+            sparks(e,0x9ad7ff,8);tone(520,860,.1,.035,'triangle');
+            pushCallout((e.boss?'镇山将':e.convoyLead?'金衣镖头':'重甲')+' 侧闪反击！','#9ad7ff',.9,.95);
+          }
           e.dir = e.wind > 0 ? e.lock : angle(e, p);
           e.speed = 0;
           if (e.wind > 0) {
             e.wind -= dt;
+            if(e.focus&&!e.focusChimed&&e.wind>0&&e.wind<=0.36){
+              e.focusChimed=true;
+              if(l<12)enemyCounterWindowCue(e.boss);
+              if(l<4.8)pushCallout('★ 可振刀 [Z] ★','#7ceeff',0.45,1.05);
+            }
             if (e.wind <= 0) {
               e.slash = e.duration = 0.39;
               e.cool = 1.21 + e.kind * 0.26;
+              let blueDone=e.focus;
+              if(!blueDone&&(e.boss||e.convoyLead||e.kind===2)&&(e.hp<e.maxhp||e.convoyRole)&&((e.atk+1)%2===0)){
+                e.cool=e.boss?0.34:0.44;e.comboChain=1;
+              }else e.comboChain=0;
               if(e.kind===0){move(e,.73*sin(e.lock),.73*cos(e.lock));l=dist(p,e);burstSound(1870,.18,.086,true)}
               if (e.kind === 1){
                 for(let offset of (e.volley?[0,-.225,.225]:[0]))shots.push({
@@ -8951,7 +9331,7 @@ function actor(x, z, kind, hp) {
           } else if (e.cool <= 0) {
             // Melee foes open with white strikes; every 3rd swordsman / 2nd heavy or boss swing is a blue focus.
             let n=e.kind===1?0:++e.atk,blue=n>1&&n%(e.kind===2?2:3)===0;
-            e.focus=blue;
+            e.focus=blue;e.focusChimed=false;
             e.wind = e.total = blue?(e.boss?1.12:e.kind===2?1.28:.96):e.boss&&e.hp<e.maxhp*.5?.67:[0.63,0.85,1.14][e.kind];
             e.lock = e.dir;
             if(blue){
@@ -11206,6 +11586,11 @@ void main(){
               if (e.focus) {
                 vfxRing(e.x, e.z, 0.74 + 0.08 * sin(time * 12), (e.fly || 0) + 0.9, [0.3, 0.8, 1], 0.55, 20);
                 vfxRing(e.x, e.z, 0.88, (e.fly || 0) + 1.45, [0.2, 0.55, 1], 0.4, 20);
+                if (hot && Number.isFinite(e.x) && Number.isFinite(e.z)) {
+                  const fy = e.fly || 0;
+                  vfxBillboard(e.x, fy + 1.35, e.z, 0.38 + 0.08 * sin(time * 24), [0.85, 0.98, 1], 0.85);
+                  vfxRing(e.x, e.z, 0.55, fy + 1.25, [0.85, 0.98, 1], 0.72, 18);
+                }
               }
               if (e.kind === 1) {
                 const lock = e.lock || e.dir || 0;
@@ -11225,6 +11610,8 @@ void main(){
               vfxBillboard(e.x, (e.fly || 0) + 2.15, e.z, 0.16, [1, 0.9, 0.4], 0.6);
             }
             if (e.exec > 0) vfxRing(e.x, e.z, 0.8 + 0.1 * sin(time * 8), 0.08, [1, 0.84, 0.35], 0.55, 20);
+            if ((e.postureBreak || 0) > 0 && Number.isFinite(e.x) && Number.isFinite(e.z))
+              vfxRing(e.x, e.z, 0.92 + 0.08 * sin(time * 10), 0.1, [1, 0.76, 0.25], 0.65, 22);
             if (e.slash > 0 && e.kind !== 1) vfxSlash(e.x, e.fly || 0, e.z, e.dir || 0, e.boss ? 2.2 : 1.7, e.boss ? [1, 0.4, 0.15] : [0.85, 0.9, 1], 0.45, 0.12);
           }
         if (pull) {
@@ -12120,6 +12507,11 @@ void main(){
                 let g = .74 + .08 * sin(time * 12), y0 = (e.fly || 0) + .9;
                 strip(e.x, e.z, g, .055, hot ? 0xe0ffff : 0x38b6ff, y0, 22, time * 8, time * 8 + 4.2);
                 strip(e.x, e.z, g + .14, .04, 0x1b7cff, y0 + .55, 22, -time * 7, -time * 7 + 4.2);
+                if (hot && dist(e, p) < 15) {
+                  strip(e.x, e.z, g * .62, .06, 0xffffff, y0 + .95, 18);
+                  strip(e.x, e.z, .42, .03, 0xe0ffff, 0.05, 8);
+                  strip(e.x, e.z, .18, .028, 0xffffff, 0.06, 6);
+                }
               }
               if (e.kind === 1)
                 for(let dev of (e.volley?[0,-.225,.225]:[0]))rod(
@@ -12170,9 +12562,13 @@ void main(){
               l = clamp(k * F * 0.9, 34, 106);
             if (k > 0 && x > 0 && x < W && y < H && y >= 0) {
               let ly=e.boss?y-25:y-6;
-              if(e.exec>0&&e.hp>0){ctx.font='bold 16px serif';ctx.lineWidth=3;ctx.strokeStyle='#1a0505';ctx.strokeText('[F] 处决',x-30,ly);ctx.fillStyle=(time*6|0)%2?'#ff6b6b':'#ffd27a';ctx.fillText('[F] 处决',x-30,ly)}
+              if(e.exec>0&&e.hp>0){ctx.font='bold 16px serif';ctx.lineWidth=3;ctx.strokeStyle='#1a0505';ctx.strokeText(e.postureBreak>0?'破防 · [F] 处决':'[F] 处决',x-(e.postureBreak>0?52:30),ly);ctx.fillStyle=(time*6|0)%2?'#ff6b6b':'#ffd27a';ctx.fillText(e.postureBreak>0?'破防 · [F] 处决':'[F] 处决',x-(e.postureBreak>0?52:30),ly)}
               else if(e.shred>0){ctx.font='bold 14px serif';ctx.fillStyle='#c084fc';ctx.fillText('破甲',x-16,ly)}
-              else if(e.wind>0&&e.focus){ctx.font='bold 15px serif';ctx.fillStyle=e.wind<.36&&(time*10|0)%2?'#ff7373':'#6be7ff';ctx.fillText('蓝霸体 · Z 振刀',x-50,ly)}
+              else if(e.wind>0&&e.focus){
+                if(e.wind<=0.36){ctx.font='bold 16px serif';ctx.lineWidth=3;ctx.strokeStyle='#062033';ctx.strokeText('★ 可振刀 [Z] ★',x-62,ly);ctx.fillStyle=(time*12|0)%2?'#ffffff':'#7ceeff';ctx.fillText('★ 可振刀 [Z] ★',x-62,ly)}
+                else{ctx.font='bold 15px serif';ctx.fillStyle='#6be7ff';ctx.fillText('蓝霸体蓄力',x-40,ly)}
+              }
+              else if(e.evade>0){ctx.font='bold 14px serif';ctx.fillStyle='#9ad7ff';ctx.fillText('侧闪',x-14,ly)}
               else if(e.wind>0&&e.kind!==1&&e.wind<.44){ctx.fillStyle='#ffe398';ctx.font='bold 14px serif';ctx.fillText('招架',x-14,ly)}
             if(e.convoyLead){ctx.fillStyle='#fde68a';ctx.font='bold 15px serif';ctx.fillText('金衣镖头',x-32,y-5)}
             else if(e.boss){ctx.fillStyle='#ffdf92';ctx.font='bold 16px serif';ctx.fillText('镇山将',x-24,y-5)}
@@ -12180,6 +12576,15 @@ void main(){
               ctx.fillRect(x - l / 2 - 1, y - 1, l + 2, 6);
               ctx.fillStyle = e.stun > 0 ? '#9affef' : '#ff6549';
               ctx.fillRect(x - l / 2, y, (l * e.hp) / e.maxhp, 4);
+              {
+                const cap=typeof postureCap==='function'?postureCap(e):80,pRatio=clamp((e.posture||0)/cap,0,1);
+                if(pRatio>0||e.postureBreak>0){
+                  ctx.fillStyle='#1b1410cc';
+                  ctx.fillRect(x-l/2-1,y+5,l+2,5);
+                  ctx.fillStyle=e.postureBreak>0?((time*12|0)%2?'#ff6b6b':'#fde047'):pRatio>=0.75?'#fb923c':'#fbbf24';
+                  ctx.fillRect(x-l/2,y+6,l*(e.postureBreak>0?1:pRatio),3);
+                }
+              }
             } else {
               let left = (e.x - cx) * co - (e.z - cz) * si < 0;
               ctx.fillStyle = '#ff966a';
